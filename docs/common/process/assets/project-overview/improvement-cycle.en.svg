@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="338" viewBox="0 0 1200 338" role="img" aria-labelledby="title desc">
+<title id="title">Use each review to improve the next task</title>
+<desc id="desc">Start with a real question and evidence. Check sources and results independently. Classify the cause and fix search, rules, or code. Regenerate, run related regression checks, and carry the lesson forward.</desc>
+<defs><marker id="end" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9Z" fill="#558495"/></marker></defs>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="0" y="0" width="1200" height="338" rx="0" fill="#ffffff" stroke="none" stroke-width="1.5"/>
+<text x="28" y="44" text-anchor="start" font-size="30" font-weight="700" fill="#17364a">Use each review to improve the next task</text>
+<text x="28" y="75" text-anchor="start" font-size="18" font-weight="400" fill="#506875">Record what went wrong, address the cause, and verify the next result.</text>
+<rect x="28" y="113" width="265" height="116" rx="14" fill="#f1f6ff" stroke="#cbd9f0" stroke-width="1.5"/>
+<text x="46" y="147" text-anchor="start" font-size="20" font-weight="700" fill="#285ec7">1   Draft from evidence</text>
+<text x="46" y="177" text-anchor="start" font-size="16" font-weight="400" fill="#344e61">Start with a real task.</text>
+<text x="46" y="202" text-anchor="start" font-size="16" font-weight="400" fill="#344e61">Record evidence and scope.</text>
+<rect x="321" y="113" width="265" height="116" rx="14" fill="#f5f8fa" stroke="#d2e0e7" stroke-width="1.5"/>
+<text x="339" y="147" text-anchor="start" font-size="20" font-weight="700" fill="#17364a">2   Check and review</text>
+<text x="339" y="177" text-anchor="start" font-size="16" font-weight="400" fill="#344e61">Compare source and output.</text>
+<text x="339" y="202" text-anchor="start" font-size="16" font-weight="400" fill="#344e61">Review independently.</text>
+<rect x="614" y="113" width="265" height="116" rx="14" fill="#eef9f6" stroke="#c5e1d9" stroke-width="1.5"/>
+<text x="632" y="147" text-anchor="start" font-size="20" font-weight="700" fill="#007f7a">3   Fix the cause</text>
+<text x="632" y="177" text-anchor="start" font-size="16" font-weight="400" fill="#344e61">Classify the defect.</text>
+<text x="632" y="202" text-anchor="start" font-size="16" font-weight="400" fill="#344e61">Improve search, rules, or code.</text>
+<rect x="907" y="113" width="265" height="116" rx="14" fill="#eef9f6" stroke="#c5e1d9" stroke-width="1.5"/>
+<text x="925" y="147" text-anchor="start" font-size="20" font-weight="700" fill="#007f7a">4   Regenerate and test</text>
+<text x="925" y="177" text-anchor="start" font-size="16" font-weight="400" fill="#344e61">Regenerate the result.</text>
+<text x="925" y="202" text-anchor="start" font-size="16" font-weight="400" fill="#344e61">Rerun related cases.</text>
+<path d="M295 171 H317" fill="none" stroke="#558495" stroke-width="2" marker-end="url(#end)"/>
+<path d="M588 171 H610" fill="none" stroke="#558495" stroke-width="2" marker-end="url(#end)"/>
+<path d="M881 171 H903" fill="none" stroke="#558495" stroke-width="2" marker-end="url(#end)"/>
+<path d="M1039 233 V263 H160 V233" fill="none" stroke="#558495" stroke-width="2" marker-end="url(#end)" stroke-dasharray="6 5"/>
+<rect x="28" y="276" width="1144" height="46" rx="12" fill="#17364a" stroke="none" stroke-width="1.5"/>
+<text x="600.0" y="304" text-anchor="middle" font-size="20" font-weight="700" fill="#ffffff">Carry verified lessons into the next retrieval, draft, and review.</text>
+</g>
+</svg>

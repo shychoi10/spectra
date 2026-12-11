@@ -1,0 +1,2740 @@
+# Feature Planning 레이어 축 지도 — 기계 소비 정본 (SoT)
+#
+# 사람용 해설은 glossary.md에 있다. 기계가 적용하는 규칙은 이 파일을 기준으로 한다.
+#
+# SoT 분업 (R52 계약 준수):
+#   - spec → WG → 컬렉션 이름 해석의 정본은 spec_chapter_map.yaml + spec_registry.py 로더다.
+#     이 파일의 axes[].specs 는 "이 축이 어느 spec 을 회수 대상으로 삼는가"의 선언이며,
+#     파이프라인은 각 (spec, kind) 를 spec_registry.collection_for_spec() 으로 해석한다.
+#     코드가 이 파일에서 컬렉션 이름 리터럴을 읽어 하드코딩하는 것은 금지.
+#   - 이 파일이 담는 것 = 축 정의 · 크로스레이어 교환 수단 · 절차 순서 근거 축 ·
+#     컬렉션별 회수 mechanics(본문 키·필터·chunkId 형태) · census 규약 ·
+#     앵커 식별자 종류 · WI 매칭 규약.
+#
+# 필드와 적재 현황 설명에는 기존 로컬 Qdrant/Neo4j 관측이 포함돼 있다
+# (근거 상세 = current_state_assessment.md). 새 환경에서는 선택한 수집 범위와 현재
+# 컬렉션을 확인한다. 필드 표본은 scroll로, 적재 범위·누락률은 해당 전체 조회로 확인하고
+# 선언을 갱신한다. 아래의 과거 건수를 새 환경의 현재 측정값으로 사용하지 않는다.
+
+schema_version: 2
+
+# ---------------------------------------------------------------------------
+# 1. 레이어 축 16개 — probe 의 단위. 각 축의 이름·spec 은 표준 용어, 묶음만 coined.
+#    collection_kinds 값은 spec_registry.collection_for_spec(spec, kind) 의 kind 인자와
+#    동일 토큰이다: sections | asn1_chunks | capabilities | ie_descriptions | cr_chunks.
+#    cr_chunks는 일부 축과 cross_cutting에서 함께 사용한다.
+#    tdoc_chunks·tr_sections는 cross_cutting에서 사용한다.
+#
+#    축 목록은 feature 와 무관한 스윕 전량(universe)이다. 특정 feature 가 어떤 축을
+#    건드리지 않는다는 사실은 그 축을 목록에서 빼서가 아니라 verdict 로 표기한다:
+#      recovered      회수 근거(chunkId+score) 있음
+#      absent         전수 census(matched/total) 로 부재를 근거화함 — corpus 안인데 없음
+#      out_of_corpus  해당 spec 계열이 애초에 적재돼 있지 않음 — 부재가 아니라 범위 밖
+#      inconclusive   프로브 어휘 3갈래를 소진하지 않음 → absent 를 주장할 수 없음
+#    corpus_membership: not_loaded 인 축의 verdict 는 out_of_corpus 로 고정된다.
+# ---------------------------------------------------------------------------
+axes:
+  - id: stage2_overall
+    standard_concept: "Overall description (Stage 2)"
+    specs: ["38.300"]
+    collection_kinds: [sections]
+
+  - id: rrc
+    standard_concept: "RRC (Radio Resource Control)"
+    specs: ["38.331"]
+    collection_kinds: [sections, asn1_chunks]
+    notes: "IE field-description 산문 표는 ie_descriptions 에 반드시 있지는 않다 — LTM 9종 IE 실측 0건. asn1_chunks 가 IE 정본."
+
+  - id: mac
+    standard_concept: "MAC (Medium Access Control)"
+    specs: ["38.321"]
+    collection_kinds: [sections]
+
+  - id: phy_procedures
+    standard_concept: "Physical layer procedures"
+    specs: ["38.213", "38.214"]
+    collection_kinds: [sections]
+
+  - id: phy_channels
+    standard_concept: "Physical channels / DCI, multiplexing and channel coding"
+    specs: ["38.211", "38.212"]
+    collection_kinds: [sections]
+    notes: >-
+      이 축은 약어 단독 프로브로 거짓 결손이 났던 축이다. LTM 은 38.212 본문에 약어가
+      한 번도 등장하지 않지만 DCI format 1_0(PDCCH order) 안의 조건부 필드로 실재하며,
+      앵커 식별자 EarlyUL-SyncConfig 로 프로브하면 38.212-Rel-18-7.3.1.2.1-001 이
+      verbatim 회수된다. 규범 본문은 feature 약어가 아니라 IE 이름·필드명으로 기술되는
+      경우가 있으므로 이 축은 3갈래 어휘 중 앵커 식별자 갈래를 반드시 소진해야 한다.
+
+  - id: ue_capability
+    standard_concept: "UE radio access capability"
+    specs: ["38.306"]
+    collection_kinds: [sections, capabilities, ie_descriptions]
+    notes: "capability 는 capabilities + ie_descriptions 팬아웃 필수(한쪽만으로 miss 실측). 정의 chunk 부재 capability 실재(예 ltm-interFreqL1-OnlyInBC-r18) — mention≠definition."
+
+  - id: rrm
+    standard_concept: "Requirements for support of radio resource management"
+    specs: ["38.133"]
+    collection_kinds: [sections]
+
+  - id: ng_ran_interfaces
+    standard_concept: "NG-RAN 노드 간 시그널링 (F1AP·XnAP)"
+    specs: ["38.473", "38.423"]
+    collection_kinds: [sections, asn1_chunks]
+
+  - id: architecture
+    standard_concept: "NG-RAN architecture description"
+    specs: ["38.401"]
+    collection_kinds: [sections]
+
+  - id: conformance
+    standard_concept: "UE conformance testing"
+    specs: ["38.523-1", "38.508-1", "38.533"]
+    collection_kinds: [sections, ie_descriptions, cr_chunks]
+    notes: >-
+      38.533 = RRM 적합성 짝(LTM WI 의 RAN5 CR 193건 최다 귀속 실측). 테스트 적용성(38.522)은
+      CR cross_cutting 에서만 등장 — 축 spec 으로는 미포함.
+      38.508-1 은 TS 본문과 CR 파티션이 갈리는 축이다: LTM 은 TS 본문 3갈래 census 0/1,180
+      이면서 CR 파티션에 38건이 실재하며(테스트용 기준 파라미터 Table 4.6.3-67B~67I),
+      그 CR에는 테스트용 IE·설정값의 변경 내용이 담겨 있다. 해당 값의 적용 여부는 대상 TS 판본과 대조한다.
+      TS 본문만 세고 이 축을 닫지 말 것.
+
+  - id: core_network
+    standard_concept: "CN 방향 RAN 인터페이스 (NGAP·E1AP)"
+    specs: ["38.413", "38.463"]
+    collection_kinds: [sections]
+
+  - id: l2_rlc_pdcp
+    standard_concept: "RLC · PDCP (L2 상위 서브레이어)"
+    specs: ["38.322", "38.323"]
+    collection_kinds: [sections, cr_chunks]
+    notes: >-
+      feature 전용 절이 없어도 설계 사실이 사라지지 않는 축이다. 상위 절차가
+      "as specified in TS 38.322" 처럼 이 축의 일반 절차를 호출하면, 축 verdict 는
+      absent 이더라도 그 호출 자체가 crosslayer join(clause_citation)으로 남아야 한다.
+      축 결손과 레이어 무관을 등치하지 말 것.
+      LTM 실측이 이 축의 census_partitions 규약을 만든 사례다: 38.322 는 TS 본문 0/131
+      이지만 CR 파티션에서 회수된다(clause 7.1 을 바꾸는 CR 이 LTM cell switch·fast recovery
+      시 전 RLC SDU 의 RETX_COUNT 초기화를 기술). 해당 변경의 적용 여부는 대상 TS 판본과 대조한다.
+      38.323 은 TS+CR 전 파티션 3갈래 소진 0/630
+      으로 absent. 같은 축의 두 spec 이 서로 다른 verdict 를 갖는 것이 정상이며,
+      spec 단위로 판정하지 축 단위로 뭉개지 않는다.
+
+  - id: idle_mobility
+    standard_concept: "UE procedures in idle / inactive mode"
+    specs: ["38.304"]
+    collection_kinds: [sections]
+
+  - id: measurements
+    standard_concept: "Physical layer measurements (측정량 정의)"
+    specs: ["38.215"]
+    collection_kinds: [sections, cr_chunks]
+    notes: >-
+      38.215 의 WG 귀속은 RAN1 이다(spec_chapter_map.yaml `wg: RAN1`, 적재 파티션도 ran1_*).
+      "측정 = RAN4" 같은 통념으로 파티션을 고르면 조회가 total=0 을 내고 그 0 이 결손으로
+      오독된다. 축의 파티션은 항상 docs/tsg/build/standards/spec_chapter_map.yaml 로 확정하며
+      spec 번호대에서 WG 를 추정하지 않는다.
+
+  - id: multi_rat_dc
+    standard_concept: "Multi-connectivity (MR-DC)"
+    specs: ["37.340"]
+    collection_kinds: [sections, cr_chunks]
+    ts_body_loaded: false
+    notes: >-
+      🔴 이 축의 TS 본문은 corpus 에 아예 없다: ran2_ts_sections 의 specNumber=37.340 청크가
+      0건이고 spec_chapter_map.yaml 에도 미등재다. 반면 ran2_cr_chunks 에는 37.340 대상 CR 이
+      실재한다(LTM 기준 dedup 후 45/831). 따라서 이 축의 결손은 "이 spec 이 feature 를
+      규정하지 않는다" 가 아니라 "TS 본문이 미적재" 이며, 두 진술을 바꿔 쓰면 안 된다.
+      verdict 는 CR 근거로 recovered 를 줄 수 있으나 산출물 본문에 "TS 본문 미적재" 를
+      반드시 병기한다. cross_cutting 의 cr_impact 를 항상 병행한다.
+
+  - id: security
+    standard_concept: "Security architecture and procedures (5G)"
+    specs: ["33.501"]
+    collection_kinds: [sections]
+    corpus_membership: not_loaded
+    notes: >-
+      이 선언은 33-시리즈를 미적재 범위로 설정하므로 이 축의 verdict는 out_of_corpus로
+      표시한다. 판단에 사용할 외부 원문은 web_reinforcement로 보강하고 corpus 근거와
+      출처를 구분한다. 새 환경에서 이 계열을 구축하면 실제 적재 범위와 함께 선언도 갱신한다.
+
+# ---------------------------------------------------------------------------
+# 2. 크로스레이어 교환 수단 — 전부 표준 용어. 산출물에서 자유 산문 분류 금지.
+# ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# 2-1. 축 제목과 실제 인용의 대응 — 선언한 spec과 실제 인용한 spec을 대조한다.
+# ---------------------------------------------------------------------------
+axis_title_correspondence:
+  measured_at: "산출물의 축 소절이 인용한 chunkId 의 spec 번호 (합성 입력이 아니라 chunkId 자체)"
+  absence_marker: "대상 spec의 규범 본문을 인용한 항목이 없어"
+  no_own_body_state: no_own_body_evidence
+  no_own_body_rule: >-
+    근거 상태 줄과 표의 근거 상태 칸에는 대상 표준의 규범 본문에서 근거를 찾았는지 표시한다.
+    검색 결과가 모두 대상 표준의 규범 본문 밖에서 왔다면 no_own_body_state 표기를 사용한다.
+    이는 대상 spec의 검색 결과가 0건이거나 기고·CR만 수집한 경우에 해당한다.
+    recovered는 검색 결과를 확보했다는 뜻이며, 대상 표준의 규범 본문을 확보했다는 뜻과 구분한다.
+    종전에는 "표준 근거 있음"과 "대상 spec 을 인용한 항목이 한 건도 없다"가 함께 표시됐다.
+    검사 = check_feature_layer_coverage.py `axis.state_matches_evidence`.
+  absence_note: >-
+    이 레이어의 대상 spec의 규범 본문을 인용한 항목이 없어 이 절의 규정 설명은 비워 둔다.
+    다른 spec에서 찾은 관련 규정은 해당 spec을 선언한 절에 싣고, 아래 구현 전제에서 참조한다.
+  binding:
+    - id: declared_spec_cited_at_least_once
+      rule: >-
+        축 이름(standard_concept)을 소절 제목으로 사용하려면 해당 축의 specs 중 하나를
+        최소 한 번 인용해야 한다. 선언 spec의 인용이 0건이면 해당 레이어의 규정 설명으로 표시하지 않는다.
+    - id: axis_absence_is_a_finding
+      rule: >-
+        선언 spec 인용이 0건이면 검색한 자료 범위와 사용한 검색어를 함께 적고,
+        "이 범위에서 해당 레이어 spec의 인용 근거를 찾지 못했다"고 설명한다.
+        표준 자체의 미규정 여부는 원문의 명시적 진술로 확인한다(absence_vocabulary).
+        다른 spec에서 찾은 근거는 해당 spec을 밝히고 그 축의 근거와 구분한다.
+    - id: title_follows_cited_spec
+      rule: >-
+        다른 spec에서 찾은 내용을 설명할 때는 실제 인용한 spec과 규정 내용이 드러나도록
+        소절 제목을 정하거나, 해당 spec을 선언한 축으로 내용을 옮긴다.
+  cross_axis_content: >-
+    한 축의 spec 이 다른 레이어의 동작을 규정하는 일은 흔하다(38.331 이 MAC 초기화를 지시하는 식).
+    해당 항목은 인용 spec의 축에 배치하고, 수행 주체는 normative_actor_rules에 따라 본문의
+    규범적 주어로 판정한다. 별도로, 축이 선언한 spec의 인용이 있는지 검사한다.
+
+exchange_means:
+  - id: rrc_configuration_ie
+    direction: "NW→UE, RRC→하위 레이어"
+    axis: rrc
+  - id: rrc_uplink_message
+    direction: "UE→NW"
+    axis: rrc
+    notes: >-
+      UE 가 올려보내는 RRC 메시지(MeasurementReport · UECapabilityInformation ·
+      RRCReconfigurationComplete 등). rrc_configuration_ie 는 방향이 NW→UE 로 선언돼 있어
+      상향 RRC 메시지를 담을 수단이 없었고, 산출물이 그 공백을 각주로 표시한 채 발행됐다.
+      상향 RRC 메시지를 rrc_configuration_ie 로 적는 것은 방향 선언 위반이다.
+  - id: mac_ce
+    direction: "NW↔UE L2"
+    axis: mac
+  - id: dci
+    direction: "NW→UE L1"
+    axis: phy_channels
+  - id: random_access
+    direction: "UE↔NW (preamble·RAR)"
+    axis: phy_procedures
+    notes: >-
+      Random Access 절차 자체를 하나의 교환 수단으로 센다. TS 38.213 절 8.1 은 Random Access 가
+      상위 계층 요청뿐 아니라 PDCCH order 또는 LTM Cell Switch Command MAC CE 로도
+      개시된다고 적고 있어, 개시 신호(mac_ce · dci)와 그 뒤에 이어지는 preamble·RAR
+      교환은 서로 다른 매개다. 이 수단이 없으면 절차 갈래의 단계 표가 Random Access 왕복을
+      개시 신호로 접어 넣게 되고, RACH-less 갈래와 RACH-based 갈래가 같은 수단으로
+      적혀 구분이 사라진다. 이동성·복구 기능 전반에 공통으로 해당한다.
+  - id: l1_measurement_report
+    direction: "UE→NW L1 (PUCCH·PUSCH)"
+    axis: phy_procedures
+    notes: >-
+      단말 물리 계층이 올리는 L1 측정 보고. 상향 RRC 메시지로 나르는 L3 측정 보고와 나르는
+      자리도 주기도 다르므로 같은 수단으로 적으면 두 Trigger Path 가 표에서 겹쳐 보인다.
+      LTM 은 이 둘이 갈리는 지점이 곧 Path 의 분기라, 수단을 갈라 두지 않으면 단계 표가
+      분기를 잃는다.
+  - id: intra_ue_indication
+    direction: "UE 내부, 하위 레이어→상위 레이어"
+    axis: mac
+    notes: >-
+      단말 안에서 하위 레이어가 상위 레이어에 알리는 통보(38.321 의 "indicate to upper
+      layers"). 무선 구간을 건너지 않지만 규범이 지시하는 교환이고, 이 수단이 없으면 단말
+      내부 단계가 교환 없음으로 적혀 규범 지시가 표에서 사라진다.
+  - id: ue_capability_transfer
+    direction: "UE→NW"
+    axis: ue_capability
+  - id: inter_node_message
+    direction: "gNB↔gNB, CU↔DU"
+    axis: ng_ran_interfaces
+  - id: requirements
+    direction: "규범 요구사항 (수치·수식)"
+    axis: rrm
+  - id: test_case
+    direction: "적합성 판정"
+    axis: conformance
+
+# ---------------------------------------------------------------------------
+# 3. 절차 순서(MSC) 근거 축 — 레이어를 가로지르는 "순서" 를 어느 축에서 읽는가.
+#    feature 마다 새로 고르지 않는다. spec 의 구성 성질에서 오는 선언이다.
+# ---------------------------------------------------------------------------
+procedure_order:
+  rule: >
+    이 선언은 순서를 읽어 낼 자리를 지정할 뿐 순서 자체를 말하지 않는다. 코드는 지정된 축의
+    판정과 인용을 모아 제시하고, "그러므로 순서는 이렇게 된다" 는 서술은 합성 주체가 그 인용을
+    읽고 쓴다. 지정된 축이 recovered 가 아니면 그 사실을 순서 절에 그대로 적고 단계 표는
+    비워 둔다 — 근거 없는 순서를 코드가 지어내지 않는다.
+  sources:
+    - axis: stage2_overall
+      role: stage2_narrative
+      rank: 1
+      why: "Stage 2 서술은 노드와 레이어를 가로지르는 절차 흐름을 산문으로 담는다."
+    - axis: architecture
+      role: architecture_procedure
+      rank: 2
+      why: "노드 간(gNB·CU·DU) 절차를 아키텍처 관점의 단계로 담는다. Stage 2 서술과 교차 확인용."
+    - axis: conformance
+      role: test_procedure
+      rank: 3
+      why: "테스트 절차는 단계를 관측 가능한 형태로 적으므로, 서술된 순서가 무엇으로 관측되는지 대조된다."
+  caveat: >
+    여기 없는 축이 순서 근거가 없다는 뜻이 아니다. 다른 축의 spec 도 그 레이어 안의 단계 순서를
+    담을 수 있고 그것은 각 축 섹션에서 읽는다. 이 선언이 정하는 것은 레이어를 가로지르는 순서를
+    어디서 읽을지 하나뿐이다.
+  step_table:
+    columns: ["#", "단계", "선행 조건", "주체 → 상대", "교환 수단", "근거"]
+    number_column: "#"
+    step_column: "단계"
+    precondition_column: "선행 조건"
+    precondition_rule: >-
+      규격이 이 단계의 선행 조건으로 다른 단계의 결과를 요구하면, 규격의 조건 문장과
+      그 조건을 만족시키는 단계 번호를 이 칸에 적는다. 단계 설명과 선행 조건을 구분해
+      단계 번호와 의존 관계를 표에서 대조할 수 있도록 한다.
+    precondition_absent_surface: "선행 조건 없음"
+    one_sentence_rule: >-
+      단계 칸은 한 문장으로 요약하고, 규격 인용과 절차 분기 설명은 표 아래 주석에 적는다.
+      한 문장으로 줄였을 때 «주체 → 상대» 칸의 주체와 어긋나면 subject_rule에 따라
+      주체의 행위가 포함될 때까지 다음 문장을 함께 표시한다.
+    party_word: {ue: "단말", network: "망"}
+    party_word_rule: >-
+      단말·망의 대표 표기다. 주어를 대조할 때 이 표기와 주체 등록부의 surface를 함께 사용한다.
+      «Source gNB 가» · «Target gNB-DU 가»처럼 개별 주체 이름으로 적힌 문장도 해당 side로
+      인식해야 한다. 대표 표기만 찾으면 올바른 주체를 불일치로 판정할 수 있다.
+    subject_markers: ["이", "가", "은", "는"]
+    subject_marker_rule: >-
+      주어 표지는 이름 바로 뒤에 붙거나 한 칸 띄고 붙는다(«단말이» · «gNB 가»). 표지 뒤가
+      다른 낱말로 이어지면 그것은 표지가 아니라 낱말의 일부이므로, 표지 다음이 공백 ·
+      쉼표 · 문장 끝인 자리만 주어로 읽는다.
+    subject_rule: >-
+      단계 칸이 한 문장으로 줄면 그 문장의 주어가 단계의 주체와 다를 수 있다. 한 단계가
+      «망이 지시하고 단말이 보낸다» 처럼 두 쪽의 행위로 이루어질 때, 첫 문장이 지시 쪽만
+      적으면 칸은 망의 행위를 적고 옆 칸은 «단말 → 망» 을 적는다. 독자가 한 행에서 보는
+      것은 서로 어긋난 두 주장이고, 어느 쪽이 이 단계의 주체인지 표에서 가릴 수 없다.
+      첫 문장의 주어가 선언한 주체와 다른 쪽에 속하고 선언한 주체의 행위가 아직 나오지
+      않으면, 해당 주체가 주어인 문장까지 이어서 표시한다. 어느 쪽도 주어로 나타나지
+      않으면 첫 문장만 표시한다. 주체의 구분에는 등록부의 side와 party_word를 사용한다.
+      모든 문장을 확인해도 선언한 주체가 주어로 나오지 않으면 서술과 주체 선언의
+      불일치로 판단해 렌더링을 중단한다.
+    footnote_marker: "†"
+    footnote_label: "단계 주석"
+    actors_column: "주체 → 상대"
+    means_column: "교환 수단"
+    evidence_column: "근거"
+    column_roles_rule: >-
+      열은 역할 이름으로 찾는다. 열 번호로 읽으면 중간에 새 열을 추가할 때 다른 칸을
+      검사할 수 있다. 완료 판정 표와 단계 표에 같은 열 선택 규칙을 적용한다.
+    contract: >
+      '교환 수단' 칸은 exchange_means 의 id 만 쓴다(자유 산문 분류 금지). '근거' 칸은 spec 의 절
+      번호와 chunkId 를 함께 적는다. 행은 인용에서 나오는 만큼만 쓰고, 근거가 없는 단계는 적지
+      않는다 — 빠진 단계는 그 축 섹션의 '미결 항목' 으로 보낸다.
+    means_rule: >-
+      이 칸이 이 표의 요지다. 단계마다 무엇이 오가는지 — RRC 설정 IE 인지 MAC CE 인지 DCI 인지
+      UE capability 전달인지 — 를 선언된 표기로 적어야, 독자가 절차와 그 절차를 실어 나르는
+      제어 수단을 한 줄에서 맞춰 읽는다. 자유 산문으로 적으면 같은 수단이 표마다 다른 말로
+      불려 대조가 끊기고, 그 순간 이 표는 단계 나열로 되돌아간다.
+    actors_peer_separator: " → "
+    actors_peer_rule: >-
+      '주체 → 상대' 칸에서 주체와 상대를 구분하는 표기다. 렌더러와 검사기는 이 선언을
+      함께 사용한다. 표기가 달라 검사기가 상대를 누락된 것으로 판단하는 오류를 방지한다.
+    means_alternation_separator: " 또는 "
+    means_alternation_rule: >-
+      한 단계가 여러 수단 가운데 하나로 이루어진다고 규격이 적으면 그 수단들을 이 표기로 잇는다.
+      하나만 골라 적으면 규격이 허용한 다른 갈래가 표에서 사라지고, 둘을 서로 다른 단계로 쪼개면
+      규격에 없는 순서가 생긴다. 규격이 대안이라고 적은 자리에만 쓴다.
+    means_absent_surface: "교환 없음(자기 처리)"
+    means_absent_rule: >-
+      주체가 상대에게 무엇을 보내지 않고 자기 안에서 처리하는 단계에만 이 표기를 쓴다. '주체 →
+      상대' 칸에 상대가 적힌 단계는 무엇을 주고받았는지가 반드시 있으므로 이 표기를 쓸 수 없다.
+      빈 칸을 `-` 로 채우면 '오간 것이 없다' 와 '분류를 빠뜨렸다' 가 같은 모양이 되어, 빠뜨린
+      쪽이 검사 대상 밖으로 빠진다. 두 경우를 다른 표기로 갈라 두는 것이 이 선언의 목적이다.
+
+# ---------------------------------------------------------------------------
+# 4. 범-축(cross-cutting) 회수 축 4종 — 특정 레이어가 아니라 feature 활동 전체를 본다.
+# ---------------------------------------------------------------------------
+cross_cutting:
+  - id: work_item_activity
+    source: neo4j
+    notes: "축 정본. 기고량 시계열·회사 구성·WG 확산 폭·CR status 분포 산출. mechanics 는 아래 wi_matching."
+
+  - id: contributions
+    source: qdrant
+    collection_kind: tdoc_chunks
+    notes: "Tdoc 본문 의미검색. spec_field가 없어 규격 필터는 적용할 수 없다. WI 연결은 Neo4j에서 조회한다."
+
+  - id: change_requests
+    source: qdrant_and_neo4j
+    collection_kind: cr_chunks
+    notes: "본문=Qdrant, spec 귀속=Neo4j MODIFIES/MODIFIES_SECTION. 기존 로컬 관측은 spec 연결 누락 0건·절 연결 일부 미연결이었다. 현재 범위의 연결률을 측정해 절 단위 주장에 함께 명시한다."
+
+  - id: study_phase
+    source: qdrant
+    collection_kind: tr_sections
+    notes: "TR(study) 절. TSG_RAN 파티션 tsgran_tr_sections 포함 — 단 TSG_RAN Neo4j 인스턴스는 WorkItem/Tdoc/Meeting 라벨 자체가 없다(TechnicalReport/Release/TRImpact/Spec 만)."
+
+# ---------------------------------------------------------------------------
+# 5. 컬렉션 계약 — kind 별 본문 키·필터 키·chunkId 형태 (라이브 실측)
+# ---------------------------------------------------------------------------
+collection_contracts:
+  sections:
+    reader_surface: "TS 본문"   # 독자용 표시값. 컬렉션 이름은 내부 키다
+    body_field: text
+    body_field_overrides:
+      ran5_ts_sections: content
+    body_fields: [text, content]
+    body_field_rule: >-
+      최신층과 release-aware 층의 산문 키를 점마다 읽는다. 한 점의 두 산문 키가 서로
+      다르면 중단한다. 어휘 census와 실제 회수는 각 키 안에서 토큰 AND, 키끼리 OR로
+      조회하여 같은 점을 한 번만 센다. 첫 점의 키를 컬렉션 전체에 고정하지 않는다.
+    spec_field: specNumber          # exact 값 "38.331" (접두사 "TS " 붙이면 0건 실측)
+    section_field: sectionNumber    # 순수 dotted ("5.3.5.18.1")
+    latest_filter: {field: isLatest, value: true}
+    latest_filter_measured_on: [ran2_ts_sections, ran5_ts_sections]
+    chunk_id_format: "{spec}-{Rel-NN}-{section}-{seq} (최신판은 Rel 세그먼트 생략)"
+    p12_shards:
+      collections: [ran3_ts_sections_p12, ran5_ts_sections_p12]   # 전 WG 아님 — 이 둘뿐
+      rule: "본체와 합집합 후 chunkId dedup (부분집합/부분중복 여부가 WG 마다 갈림)"
+    fanout_hazard: "release 변종이 top-k 를 잠식 — dedup 후 유효 top 확보(top>=16 권장 실측)"
+
+  asn1_chunks:
+    reader_surface: "ASN.1 정의"   # 독자용 표시값. 컬렉션 이름은 내부 키다
+    partitions: [RAN2, RAN3]        # spec_registry.asn1_wg_numbers() 와 일치해야 함
+    body_field: asn1                # 구조 객체 — searchable_text의 어휘 대조에 직렬화
+    body_fields: [asn1, text]       # verbatim·MatchText는 문자열인 산문 text를 쓴다
+    section_field_literal: "sectionNumber='asn1'"
+    spec_field: specNumber
+    spec_field_measured_on: [ran2_ts_asn1_chunks, ran3_ts_asn1_chunks]
+    chunk_id_format: "{spec}-asn1-{IE이름}-{seq}"
+    notes: "asn1 없는 WG spec 은 spec_registry 가 rrc_spec() WG 로 리라우트."
+
+  capabilities:
+    reader_surface: "UE capability 정의"   # 독자용 표시값. 컬렉션 이름은 내부 키다
+    partitions: [RAN2]              # ran2_ts_capabilities 단독 실측
+    body_field: capability          # 구조 객체 (capabilityGranularity 포함)
+    body_fields: [capability, text] # verbatim·MatchText는 문자열인 산문 text를 쓴다
+    spec_field: specNumber
+    spec_field_measured_on: [ran2_ts_capabilities]
+    exact_filter_key: capability.feature
+    chunk_id_format: "{spec}-cap-{정의 절}-{기존 이름 또는 물리 table-row 키}-{seq}"
+    granularity: source_row_per_chunk
+    granularity_evidence: >-
+      원문 65개 표의 1996개 행을 각각 완전한 정의 단위로 보존한다. 공동 정의의 members는
+      원문 이름별 검색 키이며 동일값이나 엔티티 동치를 뜻하지 않는다. 행 단위 회수는 top 절단에서 보존한다.
+
+  ie_descriptions:
+    reader_surface: "IE 설명"   # 독자용 표시값. 컬렉션 이름은 내부 키다
+    partitions: [RAN2, RAN5]
+    body_fields: [asn1, text]       # 둘 다 보유 실측 (ran2)
+    spec_field: specNumber
+    notes: "IE field-description 수록 여부는 spec·IE 마다 다름 — 0건=미수록이지 부재 증거 아님."
+
+  tdoc_chunks:
+    reader_surface: "회의 기고문"   # 독자용 표시값. 컬렉션 이름은 내부 키다
+    partitions: [RAN1, RAN2, RAN3, RAN4, RAN5]
+    body_field: content
+    spec_field: null                # specNumber 없음 — 공용 로더가 spec 필터 요청을 거부한다.
+    body_field_measured_on: [ran2_tdoc_chunks]
+
+  cr_chunks:
+    reader_surface: "CR"   # 본문 표와 열 이름의 표시값. 약어 풀이는 부록 용어 대조에서 한 번 설명한다.
+    partitions: [RAN1, RAN2, RAN3, RAN4, RAN5]
+    body_field: text
+    spec_field: specNumber          # CR 이 개정하는 spec. 이 키가 비면 spec 조건이 무조건 빈
+                                    # 리스트가 되어 필터가 사라진다 — 그러면 한 WG 의 CR 전량이
+                                    # 어느 축의 질의에도 걸리고, 서로 다른 spec 을 선언한 축들이
+                                    # 같은 hit 수를 받는다(실측: ran2_cr_chunks 에서 38.322 축과
+                                    # 37.340 축이 lexical 435 / semantic 174 로 동일).
+    section_fields: [clausesAffected, sectionIds]   # 둘 다 list
+    body_field_measured_on: [ran2_cr_chunks]
+    spec_field_measured_on: [ran1_cr_chunks, ran2_cr_chunks]
+
+  tr_sections:
+    reader_surface: "TR 본문"   # 독자용 표시값. 컬렉션 이름은 내부 키다
+    partitions: [RAN1, RAN2, RAN3, RAN4, RAN5, TSG_RAN]
+    body_field: text
+    spec_field: trNumber            # specNumber 아님
+    latest_filter: {field: isLatest, value: true}
+    extra_fields: [release, status, specReleases, isAnnex, level]
+    chunk_id_format: "{TR}-{section}-{seq}"
+    body_field_measured_on: [ran1_tr_sections]
+
+  email_chunks:
+    reader_surface: "이메일 토론"   # 독자용 표시값. 컬렉션 이름은 내부 키다
+    partitions: [RAN1, RAN2, RAN3, RAN4, RAN5]
+    spec_field: null                # payload 에 spec 식별 필드 없음(실측). 키를 생략하면
+                                    # "없다"와 "안 적었다"가 구분되지 않으므로 명시한다.
+    spec_field_measured_on: [ran2_email_chunks]
+    notes: "Email Layer E 소산 — feature planning 기본 스윕 범위 밖(회의 사이 심의 맥락이 필요할 때만 opt-in)."
+
+  resolution_chunks:
+    reader_surface: "회의 결정문"   # 독자용 표시값. 컬렉션 이름은 내부 키다
+    partitions: [RAN1, RAN2, RAN3, RAN4, RAN5]
+    spec_field: null                # payload 에 spec 식별 필드 없음(실측).
+    spec_field_measured_on: [ran2_resolution_chunks]
+    notes: "기본 스윕 범위 밖 — opt-in."
+
+# ---------------------------------------------------------------------------
+# 6. census 규약 — 결손(부재) 주장의 유일한 근거 형식
+# ---------------------------------------------------------------------------
+census:
+  rule: "회수 실패 ≠ 부재. 결손 주장은 대상 컬렉션 full scroll 전수 카운트(matched/total)를 부착할 때만 허용."
+  claim_format: "{spec} · `{collection}` 검색어 {identity_terms}종 일치 {matched}/{total} 원문 구간"
+  # 발췌본 표기 — absent 가 아닌 축은 기록에 (collection, spec) 당 대표 행만 남으므로 그 census
+  # 로는 어휘 종수를 셀 수 없다. 전수 표기를 그대로 쓰면 "식별 어휘 1종" 이 실제로 훑은 종수인
+  # 것처럼 읽힌다. 셀 수 없는 수는 적지 않는다.
+  claim_format_partial: "{spec} · `{collection}` 일치 {matched}/{total} 원문 구간 (전수 아님 · 대표 행만)"
+  notes: "정규식 기반 카운트는 하한값임을 명시(표기 변형 미포착 가능)."
+
+  # 지면 표기 — census 행은 어휘 한 종당 한 행이므로 그대로 실으면 같은 줄이 되풀이된다.
+  display:
+    rule: >
+      결손 주장의 census는 (spec, collection)별로 묶고 식별 어휘 행의 일치 수 중 최대값을
+      표시한다. 검색어 수와 collection도 함께 표시해, 한 검색어의 결과를 전체 결과로
+      읽거나 서로 다른 파티션을 혼동하는 일을 방지한다. 행을 생략할 때는 생략 건수를 명시한다.
+    columns: ["확인 범위", "spec", "검색어 수", "검색어 일치 원문 구간", "단어만 겹침 원문 구간 (최대)", "전체 원문 구간"]
+    note: "검색어는 이 기능을 지목하는 말이다. 검색어 수는 그 말을 몇 종 두었는지이고, 나머지 세 칸은 확인한 원문 구간 수다. '단어만 겹침' 은 일반 표현까지 포함한 수여서 없음 판정의 근거가 아니다 — 판정에는 검색어 일치 원문 구간이 0건이라는 조건을 사용한다."
+
+  # absent verdict 의 3조건 — 하나라도 미충족이면 inconclusive 다.
+  conditions:
+    - id: full_scroll
+      rule: "샘플이 아니라 full scroll 전수 카운트여야 한다(matched/total 부착)."
+    - id: probe_vocabulary_exhausted
+      rule: "retrieval.probe_vocabulary 3갈래(acronym · expanded_or_descriptive · anchor_identifier)를 전부 돌려야 한다."
+    - id: partitions_exhausted
+      rule: "census_partitions 규약대로 그 spec 이 존재하는 모든 컬렉션을 분모에 넣어야 한다."
+
+  census_partitions:
+    rule: >-
+      분모는 "그 spec 이 적재된 전 컬렉션의 합집합" 이다. TS 파티션(*_ts_sections)만 세고
+      absent 를 선언하는 것이 이 트랙의 관측된 오판 형태이며 금지한다.
+    required_kinds: [sections, cr_chunks]
+    also_when_declared: [ie_descriptions, asn1_chunks, capabilities, tr_sections]
+    shard_rule: "sections 는 *_p12 샤드까지 합집합한 뒤 chunkId dedup 한다(collection_contracts.sections.p12_shards)."
+    partition_selection: "WG 파티션은 spec_chapter_map.yaml / spec_registry 로 확정한다. spec 번호대에서 WG 를 추정하면 total=0 이 결손으로 위조된다."
+    ts_absence_is_not_axis_absence: >-
+      🔴 TS 본문 청크가 0건인데 CR 파티션에 그 spec 대상 CR 이 있는 경우가 실재한다(37.340).
+      이때 정확한 진술은 "TS 본문 미적재" 이고 verdict 는 CR 근거로 recovered 다.
+      "TS 0건" 을 그대로 absent 로 옮겨 적는 것을 금지한다.
+
+  borderline_adjudication:
+    rule: >-
+      어휘가 걸린 hit 을 matched 로 세기 전에 본문 verbatim 을 읽어 그 feature 를 가리키는지
+      판정한다. 판정 결과가 무관이면 기각 사유를 로그에 남긴다(무기록 드롭 금지 — Rule 33).
+    example_shape: "'candidate cell' · 'cell switch' 같은 일반 표현은 다른 절차(inter-system HO report, 셀 재선택, energy saving)에서도 쓰인다."
+
+  # 하나의 축 판정에 여러 대상 spec의 검색 결과가 포함될 수 있다. 축이 recovered 인데 대상
+  # spec 중 하나가 그 축 probe 에서 hit 0건이면, 헤딩의 spec 나열과 "표준 근거 있음" 이
+  # 겹쳐 그 spec 도 근거를 댄 것처럼 읽힌다. 회수 0건인 spec 을 이름으로 적어야 그 오독이
+  # 닫힌다. 미적재(적재 범위 밖 · TS 절 미적재)는 다른 표기가 이미 맡으므로 적재분만 본다.
+  zero_recovery_spec:
+    rule: >-
+      recovered 축의 대상 spec 중 corpus 적재분인데 그 축에서 근거로 채택한 hit(used) 이 0건인
+      spec 은 본문 소절에 이름으로 밝힌다. 판정 기준을 회수량이 아니라 used 로 두는 것은,
+      회수됐지만 무관 판정으로 전부 기각된 spec도 본문의 근거로 사용할 수 없기
+      때문이다. 렌더러는 아래 note 를 그대로 싣고 게이트는 같은 자리를 읽어 대조한다 —
+      코드 어느 쪽에도 사본을 두지 않는다.
+    marker: "근거 0건"
+    note: >-
+      근거 0건: {specs} — 이 레이어의 대상 spec이지만 이 feature 검색 결과에서 채택한
+      근거가 없다. 아래 서술은 나머지 대상 spec의 근거로 작성했다. 이 spec의 규정 내용은
+      해당 원문에서 별도로 확인한다.
+    violation: >-
+      근거 0건인 적재 spec 을 밝히지 않은 recovered 소절 — 축 판정이 그 spec 까지 덮은
+      것으로 읽힌다.
+
+  # 대상 spec이 적재돼 있어도 해당 spec의 hit이 모두 기고·CR·TR에서 왔을 수 있다.
+  # 이 검사는 probe의 전체 hit에서 컬렉션 종류를 모으며 채택·기각 여부로 거르지 않는다.
+  # 조회 결과를 확보한 사실과 대상 TS의 규범 본문을 확인한 사실을 구분해 표시한다.
+  cross_axis_only_spec:
+    rule: >-
+      recovered 축의 대상 spec 중 spec_registry에서 적재된 것으로 분류한 spec을 검사한다.
+      probe의 전체 hit에서 spec별 컬렉션 kind를 모으며 채택·기각 여부는 구분하지 않는다.
+      kind가 하나 이상 있고 모두 cross_cutting의 kind에 속하면 해당 spec을 본문 소절에 밝힌다.
+      대상 kind는 이 파일 cross_cutting[].collection_kind에서 읽으며, 렌더러와 게이트가
+      같은 판정과 고지 문구를 사용한다. 문서 내용의 의미는 인용 원문에서 별도로 확인한다.
+    surface_from: absence_vocabulary
+    marker: {axis: not_found, object: 규범 본문 절}
+    note: >-
+      {marker}: {specs} — 이 레이어의 대상 spec으로 분류된 검색 결과가 기고·CR·TR에서만
+      나왔다. 각 인용은 해당 문서 종류와 원문 내용에 따라 해석하며, 대상 TS의 규범 본문을
+      직접 확인한 결과와 구분한다.
+    violation: >-
+      범-축 자료에서만 근거를 찾은 적재 spec을 밝히지 않은 recovered 소절 — "규범 본문에 있다"
+      와 "기고·CR 에서 논의됐다" 가 한 칸에 뭉개진다.
+
+# ---------------------------------------------------------------------------
+# 7. 앵커 식별자 5종 — 크로스레이어 조인의 키 (glossary §3.1 과 1:1)
+# ---------------------------------------------------------------------------
+anchor_identifier_kinds:
+  - {id: asn1_ie_or_field, example: "LTM-Config-r18", source_axes: [rrc, ue_capability]}
+  - {id: mac_ce_name, example: "LTM Cell Switch Command MAC CE", source_axes: [mac]}
+  - {id: dci_format_or_field, example: "DCI format 1_0 (PDCCH order) 의 조건부 필드 — 조건 IE 이름 EarlyUL-SyncConfig", source_axes: [phy_channels]}
+  - {id: clause_citation, example: "Conformance requirements: TS 38.331 §…", source_axes: [conformance]}
+  - {id: signalling_message_or_procedure, example: "F1AP UE CONTEXT MODIFICATION REQUEST", source_axes: [ng_ran_interfaces]}
+join_rule: "양쪽 chunk 본문에서 verbatim 발견 + chunkId 짝 기록일 때만 조인. span 은 본문에서만(payload 메타데이터 금지)."
+
+# ---------------------------------------------------------------------------
+# 7.1 근거 원장 표 계약 — 원장을 쓰는 쪽과 되읽는 쪽이 같은 선언을 본다
+# ---------------------------------------------------------------------------
+evidence_ledger:
+  citation_binding:
+    input: synthesis.evidence_bindings
+    fields: [collection, body_sha256]
+    rule: >-
+      같은 chunkId가 여러 컬렉션에서 실제 used로 회수되면 지속층은 인용할 컬렉션과 그 회수 본문
+      UTF-8 바이트의 SHA256을 명시한다. 합성은 명시한 자리의 실제 used 처분과 같은 본문 해시를
+      함께 확인하고, 근거 표·원장·색인 모두 그 컬렉션을 사용한다. 명시가 없으면 모호성으로
+      중단하며, 명시만으로 미회수·dropped 근거를 used로 바꾸지 않는다. 원 회수 기록은 보존한다.
+  span_rule: >-
+    원장의 verbatim 은 그 chunkId 의 본문에서 그대로 떠온 문자열이어야 한다. payload
+    메타데이터(제목 · 절 번호 · 태그)를 span 으로 올리면 본문 근거가 아니라 색인 값을
+    인용하는 것이고, 그 chunk 본문 어디에도 없는 문장을 올리면 지어낸 인용이다. 원장은
+    독자가 되짚는 유일한 통로이므로, 되짚어서 같은 문자열이 나오는지를 회수 시점(합성)과
+    검증 시점(게이트) 양쪽에서 같은 규약으로 판정한다.
+  normative_tree:
+    line_pattern: '^[ \t]*([0-9]+)>'      # 3GPP 규범 본문이 조건 트리를 적는 형식. 숫자가 깊이다
+    depth_group: 1
+    rule: >-
+      `N>` 형식의 조건 트리가 있는 본문에서는 동작을 규정한 트리 줄을 인용한다.
+      절 소개 문장만으로 조건부 동작의 근거를 대신하지 않는다. 인용한 줄의 깊이가 2 이상이면
+      상위 조건까지 포함한 연속 구간을 사용한다. 합성과 검사기가 같은 규칙을 적용한다.
+    anchor_projection: >-
+      verbatim이 포함된 줄이 트리 줄이면 해당 줄을, 그 밖에는 가장 가까운 트리 줄을 선택한다.
+      선택한 줄에서 역방향으로 탐색하며 깊이가 더 작은 줄을 상위 조건으로 수집한다.
+      중간 깊이가 생략된 경우에도 상위 조건을 찾도록 깊이가 정확히 1씩 감소할 것을 요구하지 않는다.
+    cut_chain_rule: >-
+      chunk가 트리 중간에서 시작해 선택한 줄의 상위 조건을 깊이 1까지 확보할 수 없으면
+      `cut_tree`를 표시한다. 깊이 1까지 연결되는 다른 줄을 대신 인용하면 해당 행과 다른
+      조건을 근거로 쓰게 된다. 검사기는 동일한 줄 선택과 역방향 탐색으로 잘림 여부를 확인한다.
+  placeholder:
+    surface_from: absence_vocabulary   # 공통 표기를 참조한다 (no_local_minting)
+    states:
+      - id: no_body
+        axis: not_found
+        object: 인용할 본문
+      - id: no_tree
+        axis: not_found
+        object: 이 원문 구간의 본문에서 이 근거가 걸리는 조건
+        object_rule: >-
+          대상은 독자가 찾는 것으로 적는다. `N>` 트리는 우리가 조건을 떠오는 자료 구조이지
+          독자가 표준에서 찾는 물건이 아니다. 트리를 대상으로 적으면 칸은 트리를 쓰지 않는
+          문서(노드 간 인터페이스 규격·PHY 절차 규격처럼 조건을 산문과 표로 적는 문서)에
+          대고도 "트리를 못 찾았다" 고 말하게 되고, 독자는 있지도 않은 것을 찾으러 간다.
+          어디까지 뒤졌는지를 대상에 함께 적어 이 칸이 chunk 본문 범위의 판정임을 밝힌다.
+      - id: cut_tree
+        axis: not_found
+        object: 이 원문 구간이 조건 트리 중간에서 시작해, 이 줄에 걸리는 상위 조건이 앞 구간에 있다
+    none: "-"                             # 축이 아니다 — 그 열에 실을 값이 없다는 표 기호
+  destination:
+    rule: >-
+      위치 열에는 원문을 찾을 위치를 적는다. 규격 절은 절 번호, ASN.1 정의는 IE 이름,
+      CR 본문은 개정 대상 절을 사용한다. 검색과 렌더링은 ladder에 선언된 필드를 순서대로
+      확인하고, 처음 확보한 유효한 값으로 위치를 표시한다.
+    ladder:
+      - key: sectionNumber
+        yields: clause
+      - key: chunkSectionId
+        yields: clause
+      - key: asn1.ieName
+        yields: identifier
+      - key: clausesAffected
+        yields: cr_scope
+    clause_head_rule: >-
+      절 필드의 값에 탭으로 구분한 제목이 붙어 있으면 탭 앞의 절 번호만 사용한다.
+      앞부분이 자리표(`–`)이면 절 번호 대신 뒤따르는 이름으로 위치를 표시한다.
+    clause_placeholder_head: "–"
+    yields:
+      clause: "§{value}"
+      identifier: "§{value}"
+      cr_scope: "CR 개정 절 {value}"
+    cr_scope_separator: "·"
+    cr_scope_rule: >-
+      CR 본문 chunk 가 제 절을 적지 않으면 그 CR 이 고치는 절 전체가 독자의 자리다. 그 값은
+      이 근거 한 줄의 자리가 아니라 CR 의 범위이므로 절 번호와 다른 표기로 적는다 — 같은
+      표기로 적으면 독자는 이 근거가 그 절에 있다고 읽는다.
+    absent: "§-"
+    absent_rule: >-
+      ladder의 모든 위치 필드가 비었을 때만 이 표기를 쓴다. 존재하는 위치 필드를 읽지 못한
+      경우와 원문에 위치 정보가 없는 경우를 구분한다.
+    absent_cr: "CR 개정 절 미기재"
+    absent_cr_rule: >-
+      CR 본문 chunk 가 제 절도, 그 CR 이 고치는 절 목록도 달지 않은 자리다. 그때 절 번호가
+      없는 까닭은 회수가 못 읽어서가 아니라 그 CR 이 개정 범위를 적지 않았기 때문이므로,
+      chunk 가 아예 없는 행의 표기와 갈라 적는다. 갈라 적지 않으면 독자는 두 사정을 같은
+      «자리 없음» 으로 읽고 어느 쪽이 우리 결함인지 물을 자리를 잃는다.
+    chunk_bearing_rule: >-
+      chunkId가 있는 행은 해당 원문의 위치를 표시해야 한다. CR 본문 이외의 chunk에서
+      ladder의 위치 필드를 모두 확보하지 못하면 렌더링을 중단한다. 위치 정보 수집 실패를
+      원문에 위치가 없는 상태로 표시하지 않는다.
+  tables:
+    chunk:
+      columns: ["#", "주장", "원문 구간 ID", "원문 그대로", "조건", "위치"]
+      align: rlllll
+      id_column: "원문 구간 ID"
+      span_column: "원문 그대로"
+      condition_column: "조건"            # 트리 안에서 떠온 조건 사슬. 트리가 없는 본문은 no_tree 자리표
+      location_column: "위치"
+      fold: reversible           # 값은 표 위에 보존하고 공용 파서가 원래 열 구성을 복원한다
+    join:
+      columns: ["#", "연결 지점", "잇는 레이어", "원문 그대로", "채택 근거", "근거 ID", "위치"]
+      align: rllllll
+      id_column: "근거 ID"
+      span_column: "원문 그대로"
+      location_column: "위치"      # 원문 조회에는 chunkId와 검색한 컬렉션이 함께 필요하다.
+      fold: reversible           # 값은 표 위에 보존하고 공용 파서가 원래 열 구성을 복원한다
+    study:
+      columns: ["#", "성격", "본문 표현", "관련 레이어", "근거 ID", "위치"]
+      align: rlllll
+      id_column: "근거 ID"
+      span_column: null                   # 성격은 본문 표현을 대소문자 무시로 매치해 붙었다 — 본문 표기와 형태가 달라 원문 열을 두지 않는다
+      location_column: "위치"
+      fold: reversible           # 값은 표 위에 보존하고 공용 파서가 원래 열 구성을 복원한다
+  body_citation:
+    columns: ["근거", "원문 구간", "원문 구간 ID"]   # 본문 표에서 근거 조각 ID 를 싣는 칸의 머리글
+    tail: " — "                          # 행위 항목 bullet 이 근거를 잇는 자리
+    separator: " · "                     # 한 칸에 여러 chunkId 를 실을 때
+    # 표 밖에서 근거를 다는 줄의 머리말, 그리고 근거가 아니라 정의 자리를 가리키는 칸.
+    # 표기를 여기 다시 적지 않고 그 표기의 정본 자리를 가리킨다 — 같은 낱말이 두 군데 있으면
+    # 한쪽만 다듬는 순간 게이트가 그 자리를 못 보고 조용히 통과한다.
+    line_prefix_sources: ["procedure_lanes.render.trigger_label"]
+    pointer_column_sources: ["control_artifact_map.table.evidence_column"]
+    rule: >-
+      본문이 chunkId 를 싣는 자리는 여기 선언된 것뿐이다. 게이트는 이 자리에서만 인용을 떠서
+      원장과 맞대고, 렌더러도 같은 선언으로 그 자리를 만든다. 자리 표기가 한쪽에서만 바뀌면
+      게이트가 뜨는 인용이 0건이 되는데, 0건은 위반 없음과 구분되지 않는다 — 그래서 인용을
+      한 건도 뜨지 못한 상태 자체를 위반으로 판정한다.
+    seat_kinds_rule: >-
+      주장 근거와 정의 위치 참조를 구분한다. 주장 근거(`columns` · `tail` · `line_prefix_sources`)는
+      근거 목록에 대응 행이 있어야 한다. 정의 위치 참조(`pointer_column_sources`)는 정의된
+      위치를 안내하므로 대응 행을 요구하지 않는다. 두 종류 모두 실제 조회 기록
+      (`retrieval_log.json`)에 포함된 chunkId를 사용해야 한다.
+  rule: >-
+    표의 열 이름은 여기가 정본이다. 렌더러와 게이트가 각자 열 이름을 리터럴로 들면 한쪽
+    머리글만 다듬는 순간 다른 쪽 파싱이 조용히 0행이 되고, 0행은 위반 없음과 구분되지 않는다.
+    placeholder 도 같다 — 인용을 세우지 못한 자리를 게이트가 지어낸 인용으로 오인하지 않으려면
+    그 문구가 한 자리에서 나와야 한다.
+
+# ---------------------------------------------------------------------------
+# 8. WorkItem 매칭 규약 — feature 키워드와 WI 코드의 연결 (기존 Neo4j 관측 기준)
+# ---------------------------------------------------------------------------
+harvested_value_repair:
+  applies_to: 코퍼스에서 뽑아 그대로 지면에 싣는 식별자 값
+  rule: >-
+    적재된 값이 식별자를 실수 꼴로 담고 있으면 꼬리를 떼고 적는다. 값을 바꾸는 것이
+    아니라 같은 값의 다른 표기로 되돌리는 것이며, 되돌릴 수 있는 꼴일 때만 손댄다.
+    되돌릴 수 없는 꼴은 손대지 않고 그대로 실어 독자가 이상을 본다 — 조용히 고친 값과
+    조용히 망가진 값은 지면에서 구별되지 않기 때문이다.
+  why: >-
+    문서 조회에 사용할 수 있는 식별자 표기를 제공한다. 예를 들어 정수 CR 번호가
+    `162.0`으로 표시되면 조회에 사용할 번호와 달라지므로 정수 표기로 정리한다.
+  root_is_upstream: >-
+    기존 로컬 관측에서는 RAN1의 CR 번호 4,315건이 실수 꼴 문자열이었고 RAN2~5는
+    정수 꼴이었다. 이 규칙은 입력값의 표시 형식을 정리한다. 원본 적재값을 바꾸려면
+    해당 수집·적재 경로를 별도로 확인한다.
+  seats:
+    - seat: cr_number
+      produced_by: step 3 WI 활동 조사 (`cr_catalog.rows[]`)
+      repair: integral_float_tail
+      shape_after: 정수 문자열
+  repairs:
+    integral_float_tail:
+      matches: '^([0-9]+)\.0+$'
+      keep_group: 1
+      note: >-
+        소수부가 0 뿐일 때만 되돌린다. 0 이 아닌 소수부는 정수 식별자로 되돌릴 근거가
+        없어 그대로 둔다.
+
+wi_matching:
+  entry_relation: "(:Tdoc)-[:RELATED_TO]->(:WorkItem)"   # 유일한 진입 관계. CR 은 Tdoc:CR 멀티라벨로 동일 경로
+  do_not_route_via: "Feature 온톨로지 클래스 (Tdoc/CR/Spec 엣지 0행 실측)"
+  code_match: "toLower(w.workItemCode) STARTS WITH toLower(<base 코드>)"   # 대소문자 변종 노드 실재 (NR_mob_enh2-Core, RAN3·RAN4)
+  code_properties: [workItemCode, id]
+  suffix_axes:
+    "-Core": "기능 본체 (RAN1/2/3)"
+    "-Perf": "rrm 축 (RAN4)"
+    "-UEConTest": "conformance 축 (RAN5, 단일 접미사)"
+  meeting_timeline:
+    relation: PRESENTED_AT          # 전 WG 동일 (RAN3 의 MADE_AT 은 WI-Tdoc 매치 0건)
+    order: "m.meetingNumberInt DESC"
+  company_attribution: "(t)-[:SUBMITTED_BY]->(:Company {companyName})"   # Tdoc 프로퍼티 아님
+  cr_impact:
+    spec_level: "MODIFIES → Spec (기존 로컬 관측에서 연결 누락 0건; 현재 범위 별도 측정)"
+    section_level: "MODIFIES_SECTION → Section (기존 로컬 관측에서 일부 미연결; 현재 연결률 % 명시)"
+    section_id_format: "{spec}-Rel-{NN}-{절}"
+
+  # CR 목록. cr_impact 가 "몇 건이 어느 spec 을 고쳤나" 를 답한다면 이쪽은 "그 중 어느
+  # CR 인가" 를 답한다. 목록은 집계와 다른 위험을 진다 — 행이 보이는 순간 독자는 그것을
+  # 전수로 읽는다. 그래서 무엇을 왜 뺐는지는 행 옆 각주가 아니라 목록 머리에 온다.
+  cr_catalog:
+    population: "WI 연결 CR 전량 (cr_impact 의 분모와 동일)"
+    row_predicate: "WI 연결 ∧ 제목에 식별 어휘(abbreviation)가 어절 경계로 등장"
+    predicate_rule: >-
+      제목 술어는 release별 연결 판정과 **같은 것**을 쓴다. 층을 연 어휘와 목록을 고른 어휘가
+      다르면 "Rel-NN 층 N건" 과 "Rel-NN 목록 M행" 이 서로를 검증하지 못하고, 두 수가
+      어긋나도 어느 쪽이 틀렸는지 판정할 근거가 없다.
+      두 술어(WI ∧ 제목) 를 모두 요구한다 — WI 연결만이면 같은 WI 의 다른 주제 CR 이
+      섞이고, 제목 매칭만이면 WI 밖의 동명 문자열을 끌어온다.
+    aggregate:
+      key: [release, spec]
+      cutoff: none      # 집계는 전량. 자르면 독자가 목록의 모집단을 볼 수 없다.
+    row_filter:
+      status: agreed
+      status_rationale: >-
+        행 목록에는 수집한 상태값이 agreed인 CR을 싣는다. 표준 버전에 실제 반영됐는지는
+        해당 버전과 변경 이력으로 확인한다. (spec, CR번호) 키가 같은 revised/agreed의
+        상태 공존율을 함께 싣고, 실제 개정 순서와 승계는 원문으로 확인한다.
+        agreed가 함께 없는 revised 키의 잔여 건수도 표시한다.
+      spec_scope: "이 산출물이 렌더한 레이어의 대상 spec"
+      spec_scope_rationale: >-
+        문서가 다루지 않는 레이어의 CR 을 목록에 실으면 읽는 사람이 그 레이어도 이 문서가 답한
+        것으로 읽는다. 그래서 목록의 범위는 이 문서가 실제로 연 레이어의 대상 spec 까지다.
+    mandatory_disclosure:
+      - "모집단 → 목록 행수의 좁힘 폭과 그 규칙"
+      - "status 분포 전량 — 어떤 상태를 뺐는지 독자가 직접 센다"
+      - "동일 키의 revised/agreed 상태 공존율과 agreed가 함께 없는 revised 키의 잔여 건수"
+      - "절 엣지 커버리지 — 빈 절 칸은 '안 고쳤다' 가 아니라 '엣지가 없다'"
+      - "제목에 feature 이름을 적지 않은 CR 은 목록에 없다 — 목록은 하한이며 전체가 아니다"
+  out_of_scope_instances: [TSG_RAN]   # WorkItem/Tdoc/Meeting 라벨 부재
+  discovery_procedure:
+    - "feature_catalog.yaml 시드 (related_wids)"
+    - "WI 코드 substring 후보 (CONTAINS, toLower)"
+    - "Tdoc title 어휘 매칭 (domain_synonyms 확장 포함)"
+    - "후보별 Tdoc 건수 실증 후 대응 확정 — 실패 시 00_feature_scope.md 에 '표준 WI 미확정' 명시, 임의 유사 WI 부착 금지"
+
+  # 대응 확정에 실패했을 때 산출물이 적는 문구. 렌더러가 싣는 문장과 게이트가 대조하는
+  # 문구는 같은 문장이어야 하는데, 둘이 각자 리터럴을 들고 있으면 한쪽만 다듬는 순간
+  # 조용히 어긋난다(독자 어휘 교정 때 실제로 어긋났다). 문구는 여기 한 자리에만 둔다.
+  disclosure:
+    unbound: "표준 WI 미확정"
+    rule: >-
+      렌더러는 이 문구를 그대로 싣고 게이트는 같은 자리를 읽어 대조한다. 문구를 다듬으려면
+      이 한 자리만 고친다 — 코드 어느 쪽에도 사본을 두지 않는다.
+
+  # 카탈로그 시드는 discovery_procedure의 첫 후보이며, WI 연결은 Tdoc/CR 조회로 확인한다.
+  # Feature 정의의 원문 검증과 시드 WID의 그래프 연결 검증은 서로 다른 절차다.
+  # 시드 WID를 그래프에서 찾지 못하면 미검증 후보로 표시하고 확정 연결의 근거에서 제외한다.
+  catalog_seed:
+    file: "ontology/config/feature_catalog.yaml"
+    status: "후보 목록. validated=false 를 그대로 기록하는 것은 정상이며 위반이 아니다."
+    validation: "시드 WID 가 그래프에서 WorkItem 으로 해석되면 validated=true. 해석 실패 시 시드를 특정 근거에서 빼고 실측 건수로 특정한다."
+    unvalidated_disclosure_markers: ["시드 미검증", "미검증 시드", "특정 근거에서 제외", "후보로만"]
+    # 미검증 시드를 적을 때 산출물이 쓰는 문장. 생산자가 문장을 따로 지으면 위 마커와
+    # 어긋나므로(같은 사실을 두 자리에서 각자 리터럴로 적는 구조), 문장도 여기서 준다.
+    unvalidated_note: >-
+      출발점 WID 에 대응하는 Tdoc 이 SPECTRA 수집 범위에서 확인되지 않음 — 특정 근거에서
+      제외하고, 표준 문서 제목 검색어로만 이 feature 를 특정했다
+    empty_note: >-
+      카탈로그 항목에 출발점 WID 없음 — 확인할 대상이 없다(표준 문서 제목 검색어로만 이
+      feature 를 특정했다)
+    validated_note: "출발점 WID 가 그래프에서 WorkItem 으로 확인됨"
+    violations:
+      - "미검증 시드 외에 독립 조회 근거가 없는 연결 — 후보 목록만으로 연결을 판정한 경우"
+      - "미검증 시드 WID 를 00_feature_scope.md 에 자격 표기(위 마커) 없이 인용 — 후보가 근거로 승격된다"
+      - "SoT 카탈로그가 시드를 가진 feature 인데 retrieval_log 에 catalog_seed 블록이 없거나 시드 WID 가 누락 — 삭제로 검사 회피"
+
+# ---------------------------------------------------------------------------
+# 9. 임베딩·검색 계약
+# ---------------------------------------------------------------------------
+retrieval:
+  semantic:
+    module: "scripts/capability/answer/answer_pipeline/board_semantic_probe.py"
+    embedding_model: "컬렉션별 인코더 선언이 정한다 (scripts/common/common/embedding_registry.py)"   # 로컬 인코더; CPU/GPU 선택은 로더 설정을 따른다.
+    notes: "retrieve.py 의 search_with_catalog_enum 은 scroll 기반 enum 전용 — 벡터 검색 아님."
+  lexical_enum:
+    module: "scripts/capability/answer/answer_pipeline/retrieve.py"
+    api: "search_with_catalog_enum(ie_prefixes, section_prefixes, capability_patterns)"
+  gate: "의미검색 증거(score-bearing hits) 없이 lexical-only 로 '회수' 주장 금지 (§0.6 semantic probe 게이트와 동일 취지)."
+
+  # 프로브 어휘 3갈래 — absent 판정의 전제조건
+  # 근거: LTM 을 약어 단독으로만 probe 해 phy_channels 축을 '결손' 으로 오판했다.
+  # WID 원본 본문에 "LTM" 은 0회, "L1/L2" 는 12회였고, 앵커 식별자로 재프로브하자
+  # 38.212 §7.3.1.2.1 이 즉시 회수됐다(chunk 38.212-Rel-18-7.3.1.2.1-001, top1 0.6063).
+  probe_vocabulary:
+    lanes:
+      - {id: acronym, lexical_class: abbreviation, desc: "feature 약어 그대로 (예: LTM)"}
+      - {id: expanded_or_descriptive, lexical_class: descriptive, desc: "풀네임·서술형 표준 표현 (예: lower layer triggered mobility, L1/L2 triggered mobility)"}
+      - {id: anchor_identifier, lexical_class: anchor_identifier, desc: "이미 회수된 축에서 얻은 앵커 식별자 (ASN.1 IE·MAC CE·필드 이름)"}
+    lexical_class_note: >-
+      `lexical_class` 는 retrieval_log 스키마의 `probes[].lexical_class` 어휘다(process.md §3.1).
+      갈래 id 와 이름이 다른 자리가 있어서(acronym → abbreviation) 코드가 번역표를 들고 있으면
+      스키마와 갈라진다. 갈래 선언 자리에서 한 번만 적고, 생성기는 여기서 읽어 그대로 싣는다.
+    exhaustion_rule: "세 갈래를 모두 소진하기 전에는 absent 를 주장할 수 없다. 미소진 상태의 verdict 는 inconclusive."
+    ordering: "anchor_identifier 갈래는 다른 축의 회수 결과에 의존하므로 축 스윕 1회전 뒤 2회전으로 돌린다."
+
+  # 팬아웃·필터 함정 — 전부 거짓 부재를 만든다
+  fanout_rules:
+    release_variants: "동일 절이 release 별 변종 chunk 3벌로 존재해 top-k 를 잠식한다. chunkId 기준 dedup 후 유효 top≥16 을 확보할 것."
+    variant_ride_along: >-
+      유효 top 은 회수한 **자리**(spec + 절)를 센다. 이미 남긴 자리의 release 변종은 한도에
+      넣지 않고 함께 싣는다. 상한의 목적이 "변종이 다른 절을 밀어내는 것" 을 막는 데 있으므로
+      변종은 예산을 먹지 않아야 하고, 변종을 예산에 넣어 세면 그 자리의 **어느 변종이 남는지**
+      가 회수 순서로 갈린다. 그러면 특정 release 를 주장하는 행이 자기 release 의 근거를 잃는다
+      — 실측: 38.321 §5.7 의 Rel-18 변종이 상한에 잘려, Rel-18 칸에 선 행이 Rel-19 만 싣는
+      chunk 두 벌을 근거로 들었다.
+    item_granularity_exempt: >-
+      유효 top 은 "같은 절의 release 변종"이 top-k 를 잠식하는 것을 막는 장치다. 청크 1개가 항목 1개인
+      컬렉션(collection_contracts.*.granularity가 item_per_chunk 또는 source_row_per_chunk)에는 잠식할 변종이 없고, 절단은 중복이
+      아니라 서로 다른 항목을 지운다. 그러므로 그런 컬렉션의 probe 에는 top 절단을 적용하지 않는다.
+      실측 근거: capability 컬렉션 단일 probe 가 used 38건을 냈고 top=16 절단으로 22건이 잘려,
+      축 전체로도 회수된 capability 44건 중 3건(ltm-FastUE-Processing-r18 / skipSSB-L1-RSRP-Meas-r19 /
+      pdcch-RACH-AffectedBands-TargetBandList-r18)이 인용 가능 집합에서 사라졌다.
+    isLatest_filter: "isLatest=true 단독 필터 금지. 수식·조건문이 특정 release 변종 chunk 에만 존재한 실측이 있다(38.133 지연 수식). 변종 전량을 회수한 뒤 chunkId 합집합으로 dedup 한다."
+    shard_union: "*_p12 샤드는 WG 마다 완전 부분집합/부분 중복이 갈린다. 본 컬렉션과 샤드를 각각 조회해 chunkId 합집합만 안전."
+    spec_filter_scope: "규격 필터 키는 collection_contracts의 spec_field를 따른다. TS/CR은 specNumber, TR은 trNumber를 사용한다. spec_field가 null인 tdoc_chunks 등은 규격 필터 대신 해당 연결 경로로 범위를 정한다."
+    body_field: "collection_contracts의 후보 필드에서 점마다 실제 산문 문자열을 확인한다. 서로 다른 산문 값이 있으면 중단한다. asn1·capability 구조 객체는 어휘 대조에만 직렬화하며 verbatim span의 출처는 산문 문자열이다."
+    phrase_match: "MatchText 다중 단어 프레이즈는 인덱스 부재로 조용히 0건 → 단일 토큰 AND 로 분해."
+    section_key_confusion: "절 필터 키는 sectionNumber(bare dotted, '4.2.7.4') 이고 sectionId 는 spec 접두를 포함한다('38.306-4.2.7.4'). sectionId 에 bare 절번호를 넣으면 조용히 0건 → 결손으로 오독된다."
+    partition_by_registry: "조회 파티션(ranN_*)은 spec_chapter_map.yaml / spec_registry 로 확정한다. 통념으로 WG 를 고르면 total=0 이 나오고 그 0 이 결손 근거로 위조된다."
+
+# ---------------------------------------------------------------------------
+# 10. 규범적 주체 어휘 — 행위 항목의 주어. 닫힌 집합이며 자유 산문 금지.
+#
+#     3GPP 절 본문은 주체를 문장 안에 명시한다("The MAC entity shall",
+#     "The RRC configures", "from lower layer", "the network may configure").
+#     회수 축(그 문장이 실린 spec 이 무엇인가)과 규범적 주체(그 문장이 누구에게
+#     의무를 지우는가)는 다른 축이며, 후자를 전자로 대체하면 레이어 오배정이 난다.
+#     그래서 행위 항목은 주체를 스스로 들고 다닌다.
+#
+#     surface  = 산출물 본문에 렌더되는 표기. 개발팀이 쓰는 표준 엔티티 이름만 쓴다.
+#     side     = 문서 챕터 귀속 (ue | network | test). document_skeleton 이 이 값으로 가른다.
+#     axes     = 이 주체가 주어가 될 수 있는 레이어 축. ["*"] 는 서브레이어를 특정하지
+#                않은 총칭 주체(예 "the UE shall")로, 어느 축에서도 허용된다.
+#                이 목록은 기본 허용 범위다. 수동 목록만으로 본문 전체를 반영할 수 없으므로
+#                검사는 여기에 회수 본문에서 그 주체가 실제로 주어로 선 축을 합쳐 판정한다
+#                (actor_axis_correspondence). 목록에 축을 더하는 것은 관측을 앞질러 여는
+#                일이므로, 실측이 이미 여는 자리를 손으로 더 적지 않는다.
+#     subject_name = 근거 본문에서 이 주체가 주어로 설 때 쓰이는 이름. cue_form 과 합쳐져
+#                검사가 읽는 정규식이 된다. 참고 문자열이 아니다.
+#     subject_pattern = 같은 주체가 번호를 달고 등장하는 경우의 명시 정규식. 생략하면
+#                subject_name을 문자 그대로 사용한다. 주체 이름의 다른 낱말과는 구분한다.
+#     owning_axes = 이 주체의 의무를 규정하는 축. 그 축의 specs 가 이 주체의 소유 spec 이며,
+#                본문이 총칭 주어로만 부를 때 레이어 태그가 서는 두 번째 길이 된다.
+# ---------------------------------------------------------------------------
+normative_actors:
+  cue_contract: >-
+    주체 대조는 검사가 읽는 자리다. 이 자리를 손으로 적은 표현 목록으로 두었더니 두 방향으로
+    틀렸다. 한쪽은 corpus 에 없는 표현이다 — 이 케이스가 회수한 본문 1408건에서
+    "the gNB shall" 0건, "the AMF shall" 0건, "RRC (?:configures|shall)" 0건으로, 그 주체를
+    단 한 항목도 대조하지 못했다. 다른 쪽은 너무 넓은 표현이다 — "the physical layer",
+    "lower layers?" 는 주어가 아니라 이름이 스쳐 지나간 자리에도 떠서, 38.331 RRC 본문만 인용한
+    항목 8건이 UE-PHY 로 대조에 성공했다. 그래서 표현 목록을 걷어내고 자리를 둘로 나눈다 —
+    ① 주체의 이름(subject_name) ② 그 이름이 문장에서 주어로 서는 꼴(cue_form). 이름은 주체마다
+    다르고 꼴은 모든 주체가 공유하므로, 새 주체를 들일 때 손으로 적을 것은 이름 하나뿐이다.
+    표기는 정규식이며 대소문자를 구분한다.
+  cue_form:
+    modifier: '(?:[A-Za-z][A-Za-z0-9-]* ){0,2}'
+    guard: '(?![\w/-])'
+    patterns:
+      - {id: sentence_subject,   regex: '(?:^|\n|[.;:]\s*|-\s+|>\s+)[Tt]he {modifier}{subject}{guard}'}
+      - {id: obligation_subject,
+         regex: '[Tt]he {modifier}{subject}{guard}[^.\n]{0,40}?\b(?:shall|may)\b'}
+      - {id: governing_subject, open_subject: true,
+         regex: '[Tt]he {modifier}{subject}{guard}\s+(?:shall|may)\b'}
+    modifier_reason: >-
+      spec 문장은 주어 앞에 한정어를 붙인다("the candidate gNB-DU", "the transmitting PDCP entity").
+      한정어 자리를 열어 두지 않으면 변종을 주체마다 손으로 나열하게 되고, 그 목록이 다시 corpus 를
+      재지 않은 선언이 된다. 슬롯은 두 낱말로 닫아 한 문장을 건너뛰지 못하게 한다.
+    open_subject_reason: >-
+      이 꼴은 이름 자리를 열어 두고도 쓸 수 있다 — 이름을 임의의 명사구로 두면 "선언된 주체의
+      주어가 하나도 서지 않은 본문" 과 "규범 주어는 서 있는데 그 주체가 선언 어휘 밖인 본문" 이
+      갈린다. 두 상태를 한 칸에 접으면 뒤엣것이 앞엣것의 이름으로 통과한다. 여는 자리를 의무
+      꼴에만 두는 이유는 실측이다 — 회수 본문에서 문장 첫머리 꼴을 열면 서로 다른 명사구 636종 ·
+      5247회가 뜨고 그 대부분이 "the length of the ...", "the field is absent" 처럼 주어가 아닌
+      자리다. 의무 동사를 직접 받는 자리로 좁히면 43종 · 1026회로 줄고, 가장 많이 뜨는 것들이
+      "NG-RAN node" 계열(765회)처럼 실제 규범 주체다. 여는 것은 이름뿐이고 꼴은 넓히지 않는다.
+      의무 꼴 그대로가 아니라 동사를 바로 받는 꼴(governing_subject)에 여는 이유도 같은 자리에서
+      쟀다 — 이름이 박혀 있을 때는 주어와 동사 사이 40자를 열어 두어도 주어가 고정되지만, 이름을
+      열면 그 사이가 다른 명사구를 주어 자리로 끌어온다("the field is absent, UE shall" 의 field,
+      "the LTM CONFIGURATION UPDATE message may" 의 message). 회수 본문의 미대조 항목 31건에
+      대조했을 때 주어와 동사 사이 문자를 허용한 패턴은 9건에 일치했고 그중 5건이 이런 사례였다.
+      동사가 바로 이어지는 패턴은 4건에 일치했다. 그중 3건은 실제 규범 주체("NG-RAN node" 계열)이고
+      1건은 기전("pseudo-random sequence generator")이다. 열린 이름 자리는 행위 주체와 기전을
+      구분하지 못하므로 이 패턴의 일치는 오귀속 확정이 아니라 "추가 대조가 필요한 항목"
+      까지다. governing_subject 의 일치 집합은 obligation_subject 의 부분집합이라 이름이 박힌
+      대조에는 아무 것도 더하지 않는다.
+    guard_reason: >-
+      이름 뒤에 낱말 문자가 이어지면 그것은 다른 낱말이다. 가드가 없을 때 "SS" 가
+      "SS/PBCH index ... may" 에 붙어 물리계층 항목 2건이 테스트 시스템 문장으로 잡혔다.
+      붙임표까지 막는 이유도 같은 자리에서 쟀다 — 붙임표를 허용하면 "The procedure uses
+      UE-associated signalling" 의 IE·수식 이름이 UE 주어로 잡혀 본문 8건이 늘고
+      gNB 는 14건에서 56건으로 뛴다. 이름이 다른 이름의 앞토막으로 쓰인 자리는 주어가 아니다.
+    separator_reason: >-
+      문장 시작 자리를 마침표 뒤 공백으로만 잡으면 spec 이 번호를 붙여 적은 단계
+      ("2.The gNB-CU-CP sends a BEARER CONTEXT SETUP REQUEST message")를 놓친다. 공백을
+      0회 이상으로 열어 실측한 차이는 UE 518→561, NW 49→50이고 늘어난 자리는 전부
+      "4.The UE moves ...", "NOTE:The UE does not expect ..." 처럼 실제 문장 시작이다.
+  verification_frame:
+    side: test
+    patterns:
+      - {id: purpose_block, regex: 'ensure that\s*\{'}
+      - {id: purpose_head,  regex: 'Test [Pp]urpose'}
+    reason: >-
+      테스트 항목의 근거는 테스트 목적 틀(TTCN 유사 표기)로 적혀 있다 — "with { UE in RRC_Connected }
+      ensure that { when { UE receives ... } then { UE takes ... } }". 이 틀의 주어는 전부 단말이고
+      SS 는 한 번도 주어로 서지 않는다. 그러나 틀 자체가 테스트 시스템에게 무엇을 확인시키라고 적은
+      규정이므로, 틀이 본문에 서 있으면 그것이 테스트 편 주체의 주어 자리를 대신한다.
+    measured: >-
+      회수 본문 1408건에서 중괄호를 낀 'ensure that {' 은 67건이고 전부 conformance 축이며,
+      'Test Purpose' 는 92건 중 91건이 conformance · 1건이 rrm 이다. 중괄호를 뺀 'ensure that' 은
+      rrc 5 · ng_ran_interfaces 5 · multi_rat_dc 2 로 새어 채택하지 않았다.
+    binding: >-
+      이 조건은 side가 test인 주체에만 적용하며, 패턴이 일치한 본문의 축이 해당 주체의
+      owning_axes에 포함돼야 한다. 38.331 본문만 인용한 항목에 테스트 시스템 태그를 달면 여전히 오귀속이다.
+  actors:
+    - {id: ue,        surface: "UE",       side: ue,      axes: ["*"],
+       subject_name: "UE"}
+    - {id: ue_rrc,    surface: "UE-RRC",   side: ue,      axes: [rrc, stage2_overall, idle_mobility, multi_rat_dc, l2_rlc_pdcp],
+       subject_name: "RRC", owning_axes: [rrc]}
+    - {id: ue_mac,    surface: "UE-MAC",   side: ue,      axes: [mac, stage2_overall],
+       subject_name: "MAC entity", owning_axes: [mac]}
+    - {id: ue_phy,    surface: "UE-PHY",   side: ue,      axes: [phy_procedures, phy_channels, measurements, stage2_overall],
+       subject_name: "physical layer", owning_axes: [phy_procedures, phy_channels, measurements]}
+    - {id: ue_rlc,    surface: "UE-RLC",   side: ue,      axes: [l2_rlc_pdcp],
+       subject_name: "RLC entity", owning_axes: [l2_rlc_pdcp]}
+    - {id: ue_pdcp,   surface: "UE-PDCP",  side: ue,      axes: [l2_rlc_pdcp],
+       subject_name: "PDCP entity", owning_axes: [l2_rlc_pdcp]}
+    - {id: network,   surface: "NW",       side: network, axes: ["*"],
+       subject_name: "network"}
+    - {id: gnb,       surface: "gNB",      side: network, axes: ["*"],
+       subject_name: "gNB"}
+    - {id: ng_ran_node, surface: "NG-RAN node", side: network, axes: ["*"],
+       subject_name: "NG-RAN node", subject_pattern: 'NG-RAN node(?:\d+)?'}
+    - {id: gnb_cu,    surface: "gNB-CU",   side: network, axes: [architecture, ng_ran_interfaces, core_network, stage2_overall],
+       subject_name: "gNB-CU", owning_axes: [ng_ran_interfaces, architecture, core_network]}
+    - {id: gnb_cu_cp, surface: "gNB-CU-CP", side: network, axes: [architecture, ng_ran_interfaces, stage2_overall],
+       subject_name: "gNB-CU-CP", owning_axes: [ng_ran_interfaces, architecture]}
+    - {id: gnb_du,    surface: "gNB-DU",   side: network, axes: [architecture, ng_ran_interfaces, stage2_overall],
+       subject_name: "gNB-DU", owning_axes: [ng_ran_interfaces, architecture]}
+    - {id: amf,       surface: "AMF",      side: network, axes: [core_network],
+       subject_name: "AMF", owning_axes: [core_network]}
+    - {id: test_system, surface: "테스트 시스템", side: test, axes: [conformance, rrm],
+       subject_name: "SS", owning_axes: [conformance, rrm]}
+  attribution:
+    direct: >-
+      근거 본문에서 태그된 주체의 subject_name이 cue_form 중 하나와 일치하면
+      해당 주체 태그를 인정한다.
+    by_owning_spec: >-
+      세분 주체(axes가 "*"가 아닌 주체)는 본문에 같은 side의 총칭 주체(axes == ["*"])가
+      주어로 나오고 항목이 owning_axes의 spec을 인용한 경우에도 태그를 인정한다. 3GPP 는
+      레이어 의무를 그 레이어의 spec 에 적고 다른 spec 에서는 총칭 주어로 부른다
+      ("the UE shall ... in accordance with TS 38.321"). 소유 spec 인용은 어느 레이어의 규정을
+      가리키는지 스스로 지목하므로, 총칭 주어 + 소유 spec 은 세분 태그의 근거가 된다. 이 길은
+      본문에서 주체의 주어 표현을 확인해야 하며, 주어 표현이 없는 본문에는 적용하지 않는다.
+    verification_frame: >-
+      side가 test인 주체는 근거 본문이 normative_actors.verification_frame의 테스트 목적
+      패턴과 일치하고 해당 축이 owning_axes에 포함될 때도 인정한다. 테스트 목적 문장에서
+      대상 단말이 주어로 나오는 경우를 테스트 시스템의 검증 의무로 구분하기 위한 규칙이다.
+    mismatch: >-
+      본문에 다른 주체의 주어만 있고 적용 가능한 인정 조건이 없으면 주체 태그 불일치다.
+      태그를 본문에서 확인한 주체로 고치거나 해당 주체의 규범 서술을 담은 근거를 추가 검색한다.
+    uncontrasted: >-
+      capability 목록·ASN.1 정의·서술형 개요 등 주체의 주어 표현이 없는 근거만 인용하면
+      주체를 대조할 수 없다. 해당 항목은 미대조로 집계한다.
+  cue_absent_meaning: >-
+    이 케이스의 근거 본문에서 해당 주체의 주어 표현을 찾지 못하면 주체 태그의 근거가 부족한 상태다.
+    본문에서 확인한 주체로 항목을 옮기거나, 해당 주체의 규범 서술을 담은 근거를 추가 검색한다.
+    대상 spec이 수집 범위에 없어 검색할 수 없으면 그 범위를 명시한다. 태그를 통과시키기 위해
+    주어 인식 패턴을 넓히지 않는다.
+
+normative_actor_rules:
+  item_label: "해야 하는 동작"
+  tag_surface: "- **[{surface}]** …"
+  scope: "행위 항목(레이어별 '해야 하는 동작' 블록의 각 bullet)과 절차 단계 표의 주체 칸."
+  binding:
+    - id: actor_required
+      rule: >-
+        행위 항목은 주체 태그를 하나 갖는다. 태그 없는 행위 항목은 주체 미판정이며 발행 불가.
+        검사 = check_feature_decidability.py `actor.tag_present`.
+    - id: actor_in_vocabulary
+      rule: >-
+        태그는 normative_actors[].surface 중 하나여야 한다. 자유 산문 주체 금지.
+        검사 = check_feature_decidability.py `actor.tag_vocabulary`.
+    - id: actor_axis_correspondence
+      rule: >-
+        태그된 주체는 해당 레이어의 허용 주체여야 한다("*"는 모든 레이어 허용).
+        허용 레이어는 선언된 axes와, 검색한 근거 본문에서 그 주체의 subject_name이
+        cue_form과 함께 주어로 확인된 레이어의 합집합이다. 선언 한 자리만 보던 판은
+        아래 logical_ownership_not_stack_layer 와 정면으로 부딪쳤다: 해당 규칙이 명령하는 태그
+        (MAC 축에 실린 RRC 동작 → UE-RRC)가 UE-RRC.axes 에 mac 이 없다는 이유로 blocking
+        FAIL 로 떨어지고, 통과하는 유일한 길이 축 이름을 그대로 주체로 옮기는 것 — 해당 규칙이
+        금지한 바로 그 동작 — 이 된다. 규칙 문서가 이 행을 "형식 검사로만 센다" 고 적어 두었으나
+        집행은 blocking 이어서, 적힌 위계와 실제 위계가 반대였다. 회수 본문 1408건을 재니 유한
+        축 주체 10종 중 5종이 선언 밖 축에서 규범 주어로 서 있었다(UE-RRC→mac · UE-MAC→
+        conformance · UE-PHY→rrm · UE-PDCP→conformance · 테스트 시스템→ue_capability). 선언은
+        기본 허용 목록이며 검색 본문에서 확인한 축을 추가한다. 넓히는 것은 "어느 축에서 세는가" 뿐이고 "무엇을 주어로
+        보는가"(cue_form)는 넓히지 않으므로, 그 주체의 주어가 그 축의 본문 어디에도 선 적이
+        없으면 여전히 FAIL 이다.
+        검사 = check_feature_decidability.py `actor.axis_correspondence`.
+    - id: subject_from_body_not_source
+      rule: >-
+        주체는 인용 chunk 의 spec 번호가 아니라 그 chunk 본문의 규범적 주어에서 읽는다.
+        한 절이 여러 주체를 규정하면 항목을 주체 수만큼 쪼갠다.
+        검사 = check_feature_decidability.py `actor.cue_in_evidence_body`(이 규칙을 실제로
+        강제하는 자리는 아래 actor_cue_in_evidence_body 가 지목한다).
+    - id: actor_cue_in_evidence_body
+      rule: >-
+        태그된 주체는 그 항목의 근거 chunk 본문에서 주어로 서야 한다(normative_actors.attribution
+        의 direct, 또는 세분 주체에 한해 by_owning_spec). 이것이 subject_from_body_not_source 를
+        실제로 강제하는 자리다 — 앞의 규칙은 옳은 말을 하고도 검사가 한 줄도 구현하지 않아 오귀속을
+        그대로 통과시켰다. 대조 자리는 본문(step1_bodies.json)이며 합성 입력이 아니다. 합성 입력을
+        대조 자리로 쓰면 렌더러가 쓴 값을 렌더러의 검사가 확인하는 자기참조가 된다.
+        검사 = check_feature_decidability.py `actor.cue_in_evidence_body`.
+    - id: logical_ownership_not_stack_layer
+      rule: >-
+        3GPP 가 어느 spec 에 규정했는가(논리적 소유)와 그 동작을 어느 프로토콜 스택 레이어가
+        수행하는가는 다른 물음이다. 회수 축은 전자를 따라 나뉘므로, 축 이름을 그대로 수행 주체로
+        옮기면 MAC 축에 실린 RRC 동작이 UE-MAC 으로 태그된다. 항목이 실린 축과 태그된 주체가
+        다를 수 있으며, 그때 정본은 본문의 규범 주어다.
+        검사 = check_feature_decidability.py `actor.cue_in_evidence_body`(태그가 본문의 주어와
+        맞는가) + `actor.axis_correspondence`(축과 주체가 달라도 회수 본문이 그 축의 주어로
+        세운 자리면 막지 않는가). 뒤 행이 선언만 보던 동안 이 규칙은 집행되지 않는 정도가
+        아니라 **반대로 집행**되고 있었다.
+
+# ---------------------------------------------------------------------------
+# 11. 산출물 골격 — 독자의 분해축. 렌더러와 검사가 함께 읽는 선언.
+#
+#     1차 축은 구현 담당(누가 만드는가)이고 spec 레이어는 담당 장 안의 소절로 내려간다.
+#     레이어를 1차 축에 두면 한 사람이 자기 몫을 읽으려고 문서 전체를 훑어야 한다 —
+#     담당은 레이어를 가로지르기 때문이다. 축을 뒤집는 것이 이 선언의 요지다.
+# ---------------------------------------------------------------------------
+owner_groups:
+  rule: >-
+    담당 그룹은 주체(normative_actors)의 묶음이다. 그룹이 소유하는 축은 소속 주체의
+    owning_axes 합집합으로 정해지며 여기서 다시 적지 않는다 — 같은 사실을 두 자리에
+    적으면 한쪽만 고쳐지고 대조할 상대가 없다.
+  route: >-
+    항목은 세 경로로 담당에 배정된다. ① 항목이 세분 주체 태그를 달고 있으면 그 주체가
+    속한 그룹 ② 태그가 없거나 총칭 주체(axes 가 전체)면 그 항목이 실린 축을 소유한 그룹
+    ③ 소유 그룹이 없으면 fallback 그룹. 어느 경로로 배정됐는지는 산출물에 적는다 —
+    적지 않으면 배정이 옳은지 독자가 확인할 길이 없고, 배정은 검사 대상 밖으로 빠진다.
+  fallback: ue_common
+  groups:
+    - {id: ue_phy,    surface: "단말 물리계층",  short: "PHY",  side: ue,      order: 1,
+       actors: [ue_phy]}
+    - {id: ue_mac,    surface: "단말 MAC",       short: "MAC",  side: ue,      order: 2,
+       actors: [ue_mac]}
+    - {id: ue_l2u,    surface: "단말 RLC·PDCP",  short: "L2-U", side: ue,      order: 3,
+       actors: [ue_rlc, ue_pdcp]}
+    - {id: ue_rrc,    surface: "단말 RRC",       short: "RRC",  side: ue,      order: 4,
+       actors: [ue_rrc]}
+    - {id: ue_common, surface: "단말 공통",      short: "공통", side: ue,      order: 5,
+       actors: [ue]}
+    - {id: nw,        surface: "망",             short: "NW",   side: network, order: 6,
+       actors: [network, gnb, ng_ran_node, gnb_cu, gnb_cu_cp, gnb_du, amf]}
+    - {id: test,      surface: "테스트",           short: "TEST", side: test,    order: 7,
+       actors: [test_system]}
+  empty_group_rule: >-
+    배정된 항목이 없는 담당 그룹도 장을 갖는다. 장을 지우면 "이 담당은 할 일이 없다" 와
+    "회수가 이 담당을 놓쳤다" 가 같은 모양이 된다. 비어 있으면 비어 있다고 적고 그 담당이
+    소유한 축의 근거 상태를 함께 적어, 어느 쪽인지 독자가 가릴 수 있게 한다.
+  brief_rule: >-
+    담당 장은 첫머리에 그 담당이 무엇을 소유하는지(축·항목 수·배정 경로 분포)를 한 표로
+    적고 시작한다. 장 안에서 자기 몫을 다 읽었는지 독자가 스스로 판정할 수 있어야 한다.
+
+document_skeleton:
+  primary_axis: owner
+  primary_axis_term: >-
+    담당은 이 기능의 구현이 들어가는 자리다. 표준 본문이 «단말은 …해야 한다» 처럼 의무를
+    지우는 주체를 그대로 따서, 구현이 놓이는 단위로 묶은 것이다. 사람이나 사내 조직을 뜻하지
+    않는다 — 사람을 가리킬 때는 담당자라고 적는다.
+  primary_axis_term_form: >-
+    이 문서의 담당은 {count}개이고, 담당 하나가 장 하나다 — {list}.
+  secondary_axis_term: >-
+    레이어는 근거를 찾을 때 표준 문서를 갈라 읽은 단위다. 레이어마다 읽을 spec 이 정해져
+    있고, 이 문서는 {count}개를 하나도 빼지 않고 훑는다(목록과 각 레이어의 근거 상태는
+    §{ref}). 담당과 이름이 겹치는 레이어가 있는데, 레이어는 «어느 표준을 읽었는가», 담당은
+    «누가 구현하는가» 를 말한다.
+  # 레이어를 1차 기준으로 되돌리려면 primary_axis 와 이 문구를 함께 바꾼다.
+  # (독자가 읽을 문장이므로 선언을 고치는 법은 본문에 적지 않는다.)
+  primary_axis_rule: >-
+    장은 담당으로 나뉘고, 레이어는 그 장 안의 절로 들어간다. 그래서 한 레이어가 여러 담당
+    장에 나뉘어 나타나는 것은 정상이다 — 같은 spec 이 여러 담당의 의무를 함께 규정하기
+    때문이다.
+  chapters:
+    - {id: reading,   title: "이 문서를 읽는 법",          side: null,    owner: null,      order: 1,
+       content: [navigation]}
+    - {id: scope,     title: "만드는 범위",            side: null,    owner: null,      order: 2,
+       content: [overview_table, release_scope, out_of_scope]}
+    - {id: flow,      title: "절차 — 담당이 만나는 자리",  side: null,    owner: null,      order: 3,
+       content: [lanes, judgment_order]}
+    - {id: ue_phy,    title: "단말 물리계층",              side: ue,      owner: ue_phy,    order: 4,
+       content: [owner_brief, judgment_novelty, judgment_value_novelty, judgment_impact, judgment_open, layers]}
+    - {id: ue_mac,    title: "단말 MAC",                   side: ue,      owner: ue_mac,    order: 5,
+       content: [owner_brief, judgment_novelty, judgment_value_novelty, judgment_impact, judgment_open, layers]}
+    - {id: ue_l2u,    title: "단말 RLC·PDCP",              side: ue,      owner: ue_l2u,    order: 6,
+       content: [owner_brief, judgment_novelty, judgment_value_novelty, judgment_impact, judgment_open, layers]}
+    - {id: ue_rrc,    title: "단말 RRC",                   side: ue,      owner: ue_rrc,    order: 7,
+       content: [owner_brief, judgment_novelty, judgment_value_novelty, judgment_impact, judgment_open, layers]}
+    - {id: ue_common, title: "단말 공통",                  side: ue,      owner: ue_common, order: 8,
+       content: [owner_brief, judgment_novelty, judgment_value_novelty, judgment_impact, judgment_open, layers]}
+    - {id: nw,        title: "망",                         side: network, owner: nw,        order: 9,
+       content: [owner_brief, judgment_novelty, judgment_value_novelty, judgment_impact, judgment_open, layers]}
+    - {id: test,      title: "테스트",                       side: test,    owner: test,      order: 10,
+       content: [owner_brief, completion_rollup, judgment_novelty, judgment_value_novelty, judgment_impact, judgment_open, layers]}
+    - {id: impact,    title: "표준 변경 영향",             side: null,    owner: null,      order: 11,
+       content: [impact, cr_list]}
+  appendices:
+    - {id: anchors,   title: "부록 A. 이름으로 찾기",      side: null,    owner: null,
+       content: [anchor_index]}
+    - {id: terms,     title: "부록 B. 용어 대조",          side: null,    owner: null,
+       content: [glossary]}
+  side_surface: {ue: "단말", network: "망", test: "테스트"}
+  side_surface_rule: >-
+    side 를 산문 한가운데서 부를 때 쓰는 말. 챕터 제목은 그 자체가 문장이라 문장 안에
+    끼워 넣으면 읽히지 않으므로, 코드가 산문에서 역할을 지칭할 때는 이 표기를 쓴다.
+    담당 그룹의 표기는 owner_groups.groups 의 surface 가 따로 정한다.
+  content_rule: >-
+    content 는 그 챕터가 담는 블록의 목록이며 렌더러의 블록 등록부 키다. 등록부에 없는
+    키가 선언되면 렌더러는 조용히 빈 챕터를 내지 않고 멈춘다 — 선언과 구현이 갈리는 것을
+    산출물이 아니라 실행 시점에 드러낸다. layers 블록은 그 챕터의 owner 로 걸러진 레이어
+    소절이고, lanes 블록은 owner 가 선언된 챕터에서는 그 담당이 등장하는 갈래만, owner 가
+    없는 챕터에서는 전 갈래를 낸다.
+  rule: >-
+    세 경로는 이렇게 갈린다. 주체 태그는 규격 본문이 «단말은 …» 처럼 행위 주체를 직접
+    적어 그대로 그 담당으로 간 것, 레이어 소유는 본문이 주체를 적지 않아 그 절이 속한
+    레이어를 가진 담당으로 간 것, 기본 담당은 앞의 두 경로에 해당하지 않아 마지막으로
+    남은 것이다.
+    뒤로 갈수록 «누가 구현하는가» 가 표준 본문에서 온 것이 아니므로, 레이어 소유·기본
+    담당으로 들어온 몫은 각 장 첫머리에서 다시 확인할 자리로 표시된다.
+  ue_first: >-
+    단말 담당 장이 망·테스트 장보다 먼저 온다. 이 트랙의 1차 독자가 단말 구현자이기
+    때문이며, 장 순서는 document_skeleton.chapters 의 order 값으로 정한다.
+  navigation:
+    columns: ["자리", "장", "이 장의 주체", "이 장이 담는 레이어", "항목 수"]
+    place_column: "자리"
+    owner_column: "이 장의 주체"
+    owner_column_rule: >-
+        담당 열에는 장 제목 대신 규격에 쓰인 주체 이름을 적는다.
+        독자가 자신의 담당 영역에 해당하는 장을 찾을 수 있어야 한다.
+    count_column: "항목 수"
+    appendix_place: "부록"
+    unknown_count: "-"
+    count_rule: >-
+      담당 장의 항목 수는 그 담당으로 배정된 행위·경계·완료 항목의 합이고, 절 장은 갈래
+      수, 만드는 범위 장은 레이어 수, 이름 부록은 앵커 수다. 셀 수 있는 것이 정해지지
+      않은 장은 unknown_count 를 적는다 — 0 을 적으면 "비었다" 로 읽혀 셀 수 없는 것과
+      아무것도 없는 것이 한 모양이 된다.
+  navigation_rule: >-
+    «이 장의 주체» 는 규격 본문이 그 담당을 부르는 이름이고, «이 장이 담는 레이어» 는
+    그 담당이 맡은 표준 영역이다. 자기 이름이 보이는 줄의 장부터 읽으면 된다.
+# ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# 표 렌더링 — 모든 행에서 값이 같은 열은 표 위에 한 번 표시한다.
+# 원래 열과 값을 복원할 수 있을 때만 열을 제거해 검사 입력을 보존한다.
+# ---------------------------------------------------------------------------
+table_rendering:
+  constant_column:
+    rule: >-
+      데이터 행이 둘 이상인 표에서 한 열의 값이 한 종류뿐이면 그 열은 행을 가르지 않는다.
+      가르지 않는 열은 표의 성질이므로 표 위에 한 번 적고 표에서는 뺀다.
+    action: fold
+    action_rule: >-
+      접는다 = 열을 지우고 그 값을 표 바로 위 인용 줄로 옮긴다 — 접힌 열마다 한 줄씩.
+      값은 그대로 남으므로 정보는 보존되고 되풀이만 사라진다. 값을 버리는 것이 아니다.
+    note_form: "아래 표에서 «{column}» 열은 모든 행이 같다 — 값은 {value}."
+    empty_form: "아래 표에서 «{column}» 열은 모든 행이 비어 있다."
+    verdict_form: >-
+      아래 표에서 «{column}» 열은 {count}행이 모두 같다 — 값은 {value}. 적용한 도출 규칙 — {rule}
+    note_form_rule: >-
+      문구에는 제거한 열 이름, 제거 이유, 공통값을 적는다.
+      파서는 접두문구("아래 표에서 «")로 여러 문구를 구분하므로 형식을 유지한다.
+      접두문구가 일반적인 한 글자이면 값 안의 글자까지 구분자로 인식할 수 있다.
+    verdict_form_rule: >-
+      판정 열이 상수일 때 쓰는 문구. 나머지 상수 열과 같은 머리("«{column}» 열은 …
+      모두 같다")로 시작해 접기 문구를 읽는 쪽이 한 꼴만 알면 되게 하고, 뒤에
+      verdict_rule 이 요구하는 두 가지 — 대조한 건수와 실제 도출 규칙 — 를 잇는다.
+      판정 종류의 constant_rule 이 있으면 그 문장을 쓰고, 행마다 도출 규칙을 기록하는
+      종류는 evidence_roles.rule 이 지목한 열의 실제 규칙을 값 그대로 모은다. 어느 쪽도
+      없으면 렌더를 멈춘다. 관측된 행들의 공통 판정을 모든 입력에서 성립하는 불변식으로
+      확대하지 않으며, 렌더러가 규칙을 새로 짓지 않는다.
+      지면에는 판정 열을 왜 세우지 않는지를 적지 않는다 — 그 사정은 이 선언의 것이지
+      독자의 것이 아니다. 독자에게 남는 것은 무엇이 몇 행에서 같았고 어떤 도출 규칙을 적용했는가이다.
+    min_rows: 2
+    min_columns_left: 1
+    verdict_rule: >-
+      모든 행의 판정이 같으면 판정 열 대신 공통 판정, 검사한 건수, 실제 도출 규칙을
+      표 위에 적는다. 이는 해당 행들의 공통 결과이며 모든 입력에 대한 통과 보장을 뜻하지 않는다.
+      행별 근거와 규칙을 보존하고, 공용 파서가 원래 표를 유일하게 복원할 수 있어야 한다.
+    contract_tables:
+      applies: reversible
+      reason: >-
+        evidence_ledger.tables 의 열 구성은 검사기가 읽는 계약이다. 같은 값인 열은 표 위
+        문구에 보존하고, 공용 파서가 그 값과 원래 열 구성을 정확히 복원할 때만 접는다.
+        원문과 조건을 대조하는 검사는 복원한 표를 읽으므로 접힌 값도 모든 행에서 검사한다.
+        복원할 수 없어 표에 남은 상수 열은 별도로 알린다.
+        어느 표가 여기 드는지는 표 자신이 `fold` 로 말한다. 이름을 여기 다시 적으면 표
+        이름이 바뀔 때 이 목록만 낡고, 낡은 목록은 「대상 0건」 으로 보여 위반 없음과
+        구분되지 않는다.
+    binding:
+      - id: fold_at_render
+        rule: >-
+          공용 표 렌더러가 상수 열을 처리한다. 각 표에서 개별적으로 열을 제거하면
+          새 표에 같은 처리를 누락할 수 있다.
+      - id: constant_verdict_not_a_table
+        rule: >-
+          판정 열이 한 종류뿐인 표는 판정 표로 세우지 않는다.
+      - id: contract_shape_is_machine_read
+        rule: >-
+          계약이 정한 열은 되돌릴 수 없으면 렌더 시점에 지우지 않는다. 되돌릴 수 없게
+          지우면 그 계약을 읽는 검사기가 말없이 0 행을 세고, 0 행은 위반 없음과 구분되지
+          않는다.
+      - id: fold_only_if_reversible
+        rule: >-
+          접기는 되돌릴 수 있을 때만 한다. 선언된 열 구성은 표 위 문구와 선언 목록만으로
+          원래 구성이 정확히 하나로 복원될 때 접고, 선언 밖 열 구성은 어떤 선언된 구성으로도
+          복원될 여지가 없을 때 접는다. 복원할 수 없거나 둘 이상의 구성으로 해석되면 접지 않는다.
+        rule_reason: >-
+          독자는 반복 열을 제거한 표를 읽고, 검사기는 `plan_doc.tables`가 복원한 표를 읽는다.
+          표 위 문구의 열과 값을 정확히 복원하면 가독성을 높이면서 원래 검사 입력도 유지할 수 있다.
+
+# 11-2. 판정 — 근거 A, 근거 B, 도출 규칙, 판정을 함께 기록한다.
+# 근거를 인용한 문장과 두 근거를 비교해 도출한 판정을 구분한다.
+# ---------------------------------------------------------------------------
+judgments:
+  evidence_form:
+    roles: ["a", "b", "rule", "verdict"]
+    role_rule: >-
+      네 칸이 무엇인지는 판정 종류마다 다르므로 종류별 evidence_roles 가 어느 열이 어느
+      칸을 맡는지 지목한다. 값이 표 전체에 하나뿐인 칸은 열로 두지 않는다 — 그 역할을
+      null 로 두고, rule 이면 constant_rule 을, 나머지 역할이면 constant_roles 의 같은
+      이름 아래에 문장을 선언한다. 렌더러는 그 문장을 표 밖에 한 번 적고, 선언이 없으면
+      표를 만들지 않고 멈춘다 — 열을 빼면서 값을 표 밖에 적지 않으면 접기가 아니라 정보
+      삭제다. 열을 늘려 같은 값을 행마다 되풀이하지 않는 이유는 되풀이가 대조를 만들지
+      않기 때문이다.
+    columns: ["근거 A", "근거 B", "도출 규칙", "판정"]
+    rule: >-
+      판정 행은 네 역할을 모두 채운다. 하나라도 비면 해당 행을 판정으로 싣지 않는다.
+      도출 규칙 칸에는 이 선언의 규칙 id를 적어 실행 간 판정 근거를 비교할 수 있게 한다.
+    undecided_rule: >-
+      판정하지 못한 것은 판정하지 않았다고 적고 건수를 함께 센다. 판정 못 한 것을 표에서
+      빼면 판정률이 늘 100% 로 보이고, 무엇을 못 했는지가 산출물 밖으로 사라진다.
+  kinds:
+    - id: novelty
+      title: "이름의 release 표기 대조"
+      question: >-
+        이 담당이 사용하는 이름에 어떤 release 표기가 있으며 feature의 release 범위와
+        어떻게 대응하는가.
+      columns: ["이름", "판정", "관측한 release 표기", "도출 규칙", "쓰이는 곳"]
+      name_column: "이름"
+      verdict_column: "판정"
+      rule_column: "도출 규칙"
+      evidence_roles: {a: "관측한 release 표기", b: null, rule: "도출 규칙", verdict: "판정"}
+      constant_roles:
+        b: >-
+          대조할 상대 — 이 feature 의 release 범위는 {span} 이다. 위 판정은 모두 왼쪽
+          칸에서 관측한 release 접미사를 이 범위에 대조한 결과다. 이름의 표기와 기능의
+          실제 도입 시점은 각각 확인한다. 공통 비교 범위는 표 밖에 한 번 적는다.
+      verdicts:
+        feature_new:   "feature 범위의 release 표기"
+        later_release: "feature 범위 이후의 release 표기"
+        pre_existing:  "feature 범위 이전의 release 표기"
+        undecided:     "판정 못 함"
+      registry_surface:
+        suffix_min_release: "관측한 최소 접미사 Rel-{release}"
+        bare_seen: "release 표시 없는 이름이 표준 문서에 있음"
+        not_in_registry: "확인한 ASN.1 이름 목록에 없음"
+      span_surface:
+        range: "Rel-{low} ~ Rel-{high}"
+        single: "Rel-{low}"
+        unknown: "선언된 release 없음"
+      judged_kinds: [asn1_ie]
+      scope_rule: >-
+        이름의 release 표기는 식별자 등록부가 관할하는 종류에서만 대조한다. 등록부는 corpus 의 ASN.1
+        식별자로 만들어지므로 MAC CE 이름·DCI 포맷·노드 간 메시지 이름·절 참조는 애초에
+        관할 밖이고, 그것들을 "판정 못 함" 으로 적으면 관할 밖인 것과 관할 안인데 확인이
+        안 된 것이 한 모양이 된다. 뒤엣것만 다음 회전이 집어야 할 일이다.
+      out_of_scope_surface: >-
+        {n}건은 이 판정의 관할 밖이라 표에 세우지 않았다({kinds}) — 표준의 ASN.1
+        식별자만 대조하기 때문이며, 이름은 모두 이름 부록에 있다.
+      rule_cell:
+        suffix_min_release: "이름에서 관측한 최소 release 접미사를 feature 범위와 대조"
+        bare_seen: "접미사 없는 이름의 관측만으로 도입 시점을 확정할 수 없음"
+        not_in_registry: "확인한 이름 목록에 release 표기 근거가 없음"
+      rules:
+        suffix_min_release: >-
+          이름이 `-rNN` 접미사를 갖거나 corpus 의 같은 이름이 접미사를 갖는다. 접미사가
+          나타내는 release 중 관측한 최소값을 feature의 release 범위와 대조한다.
+          실제 최초 도입이나 해당 feature와의 인과관계는 판본·변경 이력으로 확인한다.
+        bare_seen: >-
+          같은 이름이 corpus에 접미사 없이도 존재한다. 이 관측은 이름의 표기 형태를
+          보여 주며 실제 최초 도입 시점은 확인 필요로 남긴다.
+        not_in_registry: >-
+          이름이 식별자 등록부(ASN.1 IE · 단말 능력) 밖이다. MAC CE 이름이나 절 제목이
+          여기 든다. 판정하지 않고 그렇게 적는다.
+      binding: >-
+        이름을 나열할 때 관측한 release 표기와 확인 필요 항목을 함께 적는다.
+        실제 구현 변경 범위는 이 대조 결과와 표준 판본·변경 이력을 함께 확인해 정한다.
+    - id: value_novelty
+      title: "값의 도입 시점 확인 근거"
+      question: "이 담당이 맞춰야 하는 값의 도입 시점을 확인할 때 어떤 원문과 이름 표기를 참고할 수 있는가."
+      columns: ["값 항목", "판정", "값이 선 자리", "이름·조건의 표준 문서 release", "도출 규칙", "근거"]
+      name_column: "값 항목"
+      verdict_column: "판정"
+      rule_column: "도출 규칙"
+      evidence_roles:
+        a: "값이 선 자리"
+        b: "이름·조건의 표준 문서 release"
+        rule: "도출 규칙"
+        verdict: "판정"
+      verdicts:
+        feature_new: "feature 범위에서 도입 확인"
+        pre_existing: "feature 이전 도입 확인"
+        later_release: "feature 이후 도입 확인"
+        undecided: "판정 못 함"
+      verdicts_from_rule: >-
+        값의 도입 시점은 이 블록의 표기를 사용한다. 원문·판본 비교 근거와 도출 규칙을
+        갖춘 authored 경로에서 도입 시점을 확인한다. 이름의 release 표기만 관측한
+        registry 경로의 값은 판정 못 함으로 남긴다.
+      routes:
+        authored: "합성이 그 값 행에 도출을 적어 두었다"
+        registry: "값 행이 부르는 이름을 식별자 등록부와 대조했다"
+        undecided: "값 행이 이름도 조건도 부르지 않아 대조할 것이 없다"
+      route_cell:
+        authored: "값의 도입 시점에 대한 원문·판본 근거를 확인"
+        registry: "이름의 release 표기를 관측했으며 값의 도입 시점은 별도 비교 필요"
+        undecided: "대조할 이름도 조건 서술도 없음"
+      route_rule: >-
+        값은 식별자 등록부에 이름으로 등록된 대상과 구분한다. 합성이 직접 도출을 적는
+        authored 경로에서는 해당 값의 원문·판본과 도출 근거를 함께 확인한다. 고정값인지,
+        feature 설정에 따라 달라지는지만으로 도입 시점을 정하지 않는다. registry 경로는
+        값 행이 부르는 이름에서 관측한 release 접미사를 참고 근거로 싣고, 실제 값의 도입
+        시점은 확인 필요로 남긴다.
+      name_form: "`([^`]+)`"
+      name_form_rule: >-
+        값 행이 부르는 이름을 어디서 읽는지의 선언. 항목 이름과 단위 서술에 백틱으로 적힌
+        토큰을 이름 후보로 삼고, 식별자 등록부에 있는 것만 남긴다.
+      site_column_rule: >-
+        "값이 선 자리" 칸에는 해당 값의 적용 범위를 적어 무엇을 대상으로 판정했는지 표시한다.
+      scope_rule: >-
+        authored 경로는 값 행에 기록된 원문·판본 비교 근거를 사용한다. registry 경로에서
+        이름 후보는 항목과 단위의 백틱 안 토큰으로 제한한다(name_form). authored 도출도
+        없고 대조할 이름도 없는 값은 이름 등록부의 대조 범위 밖으로 분리해 건수를 표시한다.
+        지연 예산·테스트 경로 수처럼 이름이 없는 값 자체는 해당 장의 제약 표에서 확인한다.
+        백틱 밖의 일반 낱말은 이름 후보로 추가하지 않는다. `LTM`·`Cell`·`Report`처럼
+        일반 표현이 등록부의 식별자와 철자만 같은 경우를 구분하기 위한 규칙이다.
+      out_of_scope_surface: >-
+        {n}건은 이 판정의 관할 밖이라 표에 세우지 않았다 — 값 행이 표준이 부르는 이름을 하나도
+        명시하지 않아 등록부에서 대조할 수 없다. 값 자체는 이 장의 제약 표에 그대로 있다.
+      undecided_backref: "이 장의 {site} 「{title}」 절"
+      binding: >-
+        값의 도입 시점을 확인한 근거와 추가 비교가 필요한 항목을 구분해 적는다.
+        실제 구현의 변경 범위는 값의 원문·판본 비교와 현재 구현 상태를 함께 확인해 정한다.
+    - id: impact
+      title: "다른 담당과 맞물린 자리"
+      question: "이 담당의 결정이 어느 담당의 자리와 같은 근거를 공유하는가."
+      columns: ["상대 담당", "맞물린 자리", "걸쳐 있는 이름", "근거"]
+      peer_column: "상대 담당"
+      count_column: "맞물린 자리"
+      evidence_roles: {a: "걸쳐 있는 이름", b: "근거", rule: null, verdict: "맞물린 자리"}
+      constant_rule: "같은 연결 지점을 두 담당이 함께 든 자리는 맞물린 자리다."
+      name_order_rule: >-
+        걸쳐 있는 이름은 그 이름을 함께 든 담당 수가 적은 것부터 세운다. 이름순으로 세우면
+        모든 담당이 공유하는 이름(절 참조 같은 것)이 어느 쌍에서나 앞자리를 차지해, 이 쌍
+        고유의 맞물림이 상한 뒤로 밀려 보이지 않는다.
+      rule: >-
+        같은 앵커(식별자·절)를 두 담당이 함께 든 자리를 센다. 셈의 원본은 축 교차 회수
+        결과이며, 본문에 실리지 않은 교차 자리는 부록 A 의 이름 색인이 받는다.
+      binding: >-
+        교차 회수 결과 가운데 본문에도 부록에도 실리지 않는 것이 있으면 실패다. 회수는
+        했는데 산출물에 없으면 그 자리는 회수를 안 한 것과 같고, 어느 쪽인지 독자가
+        가릴 수 없다.
+    - id: open
+      title: "구현 전에 확인하거나 정해야 하는 것"
+      question: "이 담당이 구현을 시작하기 전에 스스로 정해야 하는 것은 무엇인가."
+      columns: ["미결 질문", "열려 있는 이유", "판단 주체", "근거"]
+      question_column: "미결 질문"
+      why_column: "열려 있는 이유"
+      evidence_roles: {a: "열려 있는 이유", b: "근거", rule: null, verdict: "판단 주체"}
+      gap_kind_to_why:
+        background: search_unconfirmed
+        out_of_corpus: corpus_absent
+      gap_why_rule: >-
+        Step 4의 background 후보는 search_unconfirmed로 분류하여 기존 검색 근거부터 대조한다.
+        out_of_corpus 항목은 corpus_absent로 분류한다. 이번 검색에서 확인하지 못한 배경,
+        수집 범위 밖인 원문, 표준에 규정이 없다는 판단을 구분한다.
+      constant_rule: "why_kinds에 따라 원문 확인·해석·구현 결정·입력 보완을 구분하고 판단 주체를 적는다."
+      gap_question_form: "{claim} — 확인해야 하는 것: {action}"
+      gap_question_rule: >-
+        Step 4의 미확인 항목을 옮길 때 claim과 action을 함께 적는다.
+        확인할 행동만 적으면 어떤 주장을 확인해야 하는지 알 수 없으므로,
+        렌더러는 옮긴 칸에 해당 주장도 포함됐는지 검사한다.
+      gap_backref: "이 장의 {site} 「{layer}」 절"
+      gap_backref_rule: >-
+        검색 공백에서 옮긴 미확인 항목의 근거 칸에는 해당 레이어를 설명하는 절의
+        번호(`{site}`)와 제목을 함께 적는다. 레이어 id는 원문 인용의 chunkId와
+        구분할 수 있도록 근거 칸의 인용 식별자로 사용하지 않는다.
+      novelty_backref: "이 장의 {site} 「{title}」 절"
+      novelty_backref_rule: >-
+        근거 칸은 선언 파일의 경로 대신 같은 장의 판정 표를 가리킨다.
+        실제 문서에 있는 절 번호(`{site}`)와 제목을 함께 적고,
+        참조할 절 번호를 만들 수 없으면 렌더링을 중단한다.
+      why_kinds:
+        spec_silent:     "표준이 적지 않았다"
+        spec_ambiguous:  "표준이 여러 해석을 열어 두었다"
+        spec_elsewhere:  "표준이 다른 규격에 미뤘다"
+        corpus_absent:   "표준 근거를 찾은 범위 밖이다"
+        search_unconfirmed: "검색 근거 추가 대조가 필요하다"
+        input_missing:   "질문 원문이 전달되지 않았다"
+      binding: >-
+        why_kinds 의 id 만 쓴다. 자유 산문으로 적으면 같은 종류의 미결이 회전마다 다른
+        말로 불려 대조가 끊긴다. `표준이 적지 않았다` 와 `우리가 아직 안 찾았다` 를 가르는
+        것이 이 칸의 요지다 — 두 경우의 다음 행동이 다르다.
+    - id: order
+      title: "단계 번호와 선행 조건"
+      question: "번호를 매긴 순서가 규격이 적어 둔 선행 관계와 어긋나지 않는가."
+      columns: ["시나리오", "단계", "선행 조건", "조건을 만족시키는 단계", "판정"]
+      lane_column: "시나리오"
+      step_column: "단계"
+      precondition_column: "선행 조건"
+      satisfier_column: "조건을 만족시키는 단계"
+      verdict_column: "판정"
+      evidence_roles: {a: "선행 조건", b: "조건을 만족시키는 단계", rule: null, verdict: "판정"}
+      constant_rule: "조건을 만족시키는 단계가 그 조건 아래 달린 단계보다 앞선 번호를 갖는다."
+      verdicts:
+        consistent: "번호 순서가 종속과 일치"
+        inverted:   "번호가 종속의 반대 — 순서를 고쳐야 한다"
+        undecided:  "선행 조건 미확인"
+      rule: >-
+        단계가 규격의 조건절 아래에 달려 있으면 그 조건을 만족시키는 단계 뒤에 온다.
+        선행 조건은 단계의 근거 chunk 본문에서 그대로 따오고, 조건을 만족시키는 단계는
+        같은 갈래 안에서 지목한다. 지목이 없으면 판정하지 않는다.
+      binding: >-
+        선행 조건을 적어 놓고 번호를 그 반대로 매기는 것을 렌더러가 통과시키지 않는다.
+        문서가 종속 관계를 스스로 서술해 놓고 번호는 종속의 반대로 매긴 일이 실제로 있었다.
+    - id: routing
+      title: "항목이 담당으로 배정된 경로"
+      question: "각 항목이 어느 경로로 자기 담당 장에 배정됐는가."
+      columns: ["담당", "항목 수", "주체 태그로 배정", "레이어 소유로 배정", "기본 담당으로 배정"]
+      owner_column: "담당"
+      evidence_roles: {a: "주체 태그로 배정", b: "레이어 소유로 배정", rule: null, verdict: "담당"}
+      constant_rule: "항목은 주체 태그 · 레이어 소유 · 기본 담당 세 경로 가운데 하나로 배정된다."
+      rule: >-
+        배정 경로를 담당별로 세어 첫 장에 싣는다. 기본 담당으로 간 항목이 많으면 담당
+        선언이 축을 덜 덮고 있다는 뜻이고, 그 사실이 표에 그대로 드러나야 한다.
+  anchor_index:
+    title_key: anchors
+    columns: ["이름", "종류", "담당", "본문 자리", "근거"]
+    name_column: "이름"
+    kind_column: "종류"
+    owner_column: "담당"
+    site_column: "본문 자리"
+    absent_site: "본문 미수록 — 이 표가 유일한 자리"
+    site_form: "{owner} §{coord}"
+    site_rule: >-
+      본문 위치는 장 번호보다 구체적인 절 단위로 적는다. 한 이름이 여러 소절에 있으면
+      해당 위치를 전부 적는다. 본문에 수록했다고 표시한 항목에 절 번호가 없으면 렌더링을 중단한다.
+    rule: >-
+      표준 근거에서 찾은 연결 지점 이름을 모두 싣고, 각 이름의 담당과 본문 위치를 표시한다.
+    binding: >-
+      교차 회수 결과의 서로 다른 앵커 가운데 이 표에 없는 것이 하나라도 있으면 실패다.
+      상위 N 만 싣고 나머지를 조용히 버리면 회수량과 수록량의 차이가 산출물에서 사라진다.
+
+# 11-1. 요약 표의 숫자 — 전체 검색 건수와 본문에 수록한 건수를 구분한다.
+# 표시 상한을 적용한 수록 건수로 전체 검색 건수를 대체하지 않는다.
+# ---------------------------------------------------------------------------
+overview_table:
+  columns: ["레이어", "대상 spec", "근거 상태", "읽는 곳", "근거 건수", "근거 표에 실은 건수"]
+  axis_column: "레이어"
+  axis_id_form: "칸 안의 backtick 토큰이 축 id"
+  state_column: "근거 상태"
+  count_columns:
+    - column: "근거 건수"
+      quantity: "그 레이어에서 찾은 근거 전부"
+      log_path: "serialized.used_hits"
+    - column: "근거 표에 실은 건수"
+      quantity: "그 가운데 레이어 소절의 표준 근거 표에 실은 몫 — 유효 top 상한에 걸린다"
+      log_path: null
+      note: "렌더 시점에 세는 값이라 기록 쪽에 대응 자리가 없다. 검사는 이 칸을 대조하지 않는다."
+  log_path_rule: >-
+    log_path 는 retrieval_log 의 축 항목(axes[]) 아래 경로다. 값이 있으면 검사는 산출물의
+    그 칸과 회수 기록의 그 자리를 대조한다. null 이면 회수 기록에 대응 자리가 없다는 선언이며,
+    그 칸은 대조 대상에서 빠진다. 대조 가능한 칸이 하나도 없으면 통과가 아니라 결함이다 —
+    잴 것이 없는 상태를 통과로 적으면 표의 어떤 수도 근거를 갖지 못한다.
+  rule: >-
+    숫자 칸은 열 이름이 명명한 양을 담는다. 표시 상한에 걸린 값을 이름이 다른 칸에 싣지
+    않는다. 상한을 알려야 하면 칸을 하나 더 세우고 그 칸에 이름을 준다.
+    검사 = check_feature_layer_coverage.py `overview.count_column_matches_log`
+    (산출물 표의 칸 ↔ 회수 기록의 값).
+
+citation_order:
+  keys: [linked, axis_spec, has_span, score]
+  surface: >-
+    이 레이어에서 찾은 근거 {found}건 가운데 {cited}건을 실었다. 판정 표가 가리키는 근거를
+    먼저 세우고, 그 다음이 이 레이어 대상 spec · 정의 문장 보유 · 점수 순이다.
+  rule: >-
+    본문 근거는 판정에서 인용한 항목부터 배치한다. 이 근거가 표시 상한 때문에 누락되면
+    같은 장에서 판정의 출처를 확인할 수 없다. 상한은 유지하며 전체 결과는 이름 부록과
+    근거 목록에서 확인할 수 있게 한다.
+
+# ---------------------------------------------------------------------------
+# 11-2. 답변 범위 표 — 기본 상태 이외에는 판정 이유를 함께 표시한다.
+# ---------------------------------------------------------------------------
+scope_table:
+  columns: ["레이어", "근거 상태", "그렇게 본 이유", "경계 비고"]
+  axis_column: "레이어"
+  state_column: "근거 상태"
+  reason_column: "그렇게 본 이유"
+  reason_optional_state: recovered
+  blank_cell: "-"
+  blank_cell_rule: >-
+    빈 이유 칸은 blank_cell로 표시한다. 렌더러와 검사기가 같은 값을 사용해야
+    표기가 바뀌어도 빈 칸을 일관되게 인식할 수 있다.
+  rule: >-
+    상태가 reason_optional_state일 때만 이유 칸을 비울 수 있다.
+    다른 상태에는 판정 이유가 있어야 한다.
+    검사 = check_feature_layer_coverage.py `scope.state_reason_paired`
+    (상태 칸 ↔ 같은 행의 이유 칸).
+
+# ---------------------------------------------------------------------------
+# 12. 절차 갈래(lane) — 개시 조건이 다른 절차는 갈래로 갈라 렌더한다.
+#
+#     하나의 feature 가 서로 다른 트리거로 개시되는 복수의 절차를 가질 때, 그 절차들을
+#     한 시퀀스로 접으면 "언제 어느 쪽이 도는가" 가 문서에서 사라진다. 갈래 집합은
+#     feature 마다 다르므로 코드가 고정하지 않고 합성 주체가 근거에서 읽어 선언한다.
+#     검사가 강제하는 것은 갈래의 개수가 아니라 갈래의 형식적 완결성이다.
+# ---------------------------------------------------------------------------
+procedure_lanes:
+  declaration_site: "synthesis.json 의 procedure_lanes[] (렌더러가 lane 별로 단계 표를 낸다)"
+  lane_fields:
+    id: "lane 식별자 (kebab-case)"
+    name: "독자용 이름 — 표준 용어로만"
+    side: "이 갈래가 실리는 역할 챕터 (document_skeleton.chapters[].side 중 하나)"
+    trigger: "이 갈래를 개시시키는 조건 1문장"
+    trigger_evidence: "trigger 를 뒷받침하는 chunkId (필수)"
+    steps: "단계 행 리스트"
+  binding:
+    - id: lane_trigger_grounded
+      rule: "모든 lane 은 trigger 와 trigger_evidence 를 갖는다. 근거 없는 갈래는 선언 불가."
+    - id: step_lane_assignment
+      rule: "모든 단계 행은 정확히 하나의 lane 에 속한다. 갈래 미표기 단계 금지."
+    - id: shared_step_duplication
+      rule: >-
+        두 갈래가 공유하는 단계는 양쪽 갈래에 각각 적는다. 공유 단계를 뽑아 별도 '공통' 절로
+        빼면 독자가 자기 갈래만 떼어 읽지 못한다 — 중복 서술이 정답이다.
+    - id: lane_nonempty
+      rule: "선언된 lane 은 단계 행을 1개 이상 갖는다. 빈 갈래는 선언하지 않는다."
+  render:
+    section_prefix: "절차 — "
+    trigger_label: "개시 조건"
+    rule: >-
+      갈래 절 제목의 접두와 개시 조건 줄의 머리말이다. 렌더러와 검사가 같은 선언을 읽는다 —
+      표기를 한쪽에서만 바꾸면 검사가 갈래를 못 보고 조용히 통과한다.
+
+# ---------------------------------------------------------------------------
+# 12-1. 절차 단계 ↔ 제어 요소 대응
+# 각 단계에 사용되는 RRC IE · MAC CE · capability · 노드 간 메시지를 표시한다.
+# cross_layer_join 결과를 사용하며, 식별자의 정의 위치로 종류를 판정한다.
+# 문자열 형태로만 분류하면 gNB-DU를 ASN.1 IE로, AM DRB를 노드 간 메시지로 오분류할 수 있다.
+# ---------------------------------------------------------------------------
+control_artifact_map:
+  declaration_site: "이 선언 (synthesize.py 가 표를 세우고 검사가 셀을 원문에 대조한다)"
+  source_of_truth:
+    joins: "logs/capability/feature-planning/{case}/step2_cross_layer_join.json — 앵커와 그 앵커가 등장한 청크의 짝"
+    bodies: "logs/capability/feature-planning/{case}/step1_bodies.json — 청크 본문. 셀 대조의 정본"
+    rule: >-
+      제어 요소의 정의 위치와 단계별 연결은 조회 기록·원문 본문을 기준으로 확인한다.
+      단계 번호와 단계 서술은 synthesis.json의 procedure_lanes에서 가져오며, 서술에 등장한
+      이름을 해당 단계의 근거 본문과 정의 위치 등록부에서도 확인해야 표에 싣는다.
+      steps[].artifact_mentions는 {kind, name, role, verbatim}의 명시적 발생 위치 선언이다.
+      role은 background 또는 not_used이며, step.text에서 한 번만 나타나는 verbatim이
+      해당 이름을 한 번 포함해야 한다. 중복·겹친 구간·미선언 종류·다른 키는 거부한다.
+      이 선언은 해당 이름의 그 발생 위치만 사용 후보에서 제외한다. 단계 원문·근거는
+      그대로 확인하며 같은 이름의 다른 실사용 위치와 다른 미확인 이름은 유지한다.
+      합성 입력에 이름이 있다는 사실만으로 원문 근거가 있다고 판정하지 않는다.
+  release_suffix_key:
+    pattern: "-(r|v)[0-9]+[a-z]*$"
+    rule: >-
+      같은 IE 가 산문에서는 접미사 없이(CandidateTCI-State), ASN.1 정의에서는 접미사와 함께
+      (CandidateTCI-State-r18) 나타난다. 대조 키는 접미사를 떼고 만들되, 표에 싣는 표기는 정의
+      자리의 완전한 이름을 쓴다 — 독자가 원문에서 찾을 이름이 그쪽이기 때문이다. 접미사를 떼는
+      것은 대조할 때뿐이며 표기에서 지우는 것이 아니다(3GPP release 코드는 버전 장식이 아니다).
+      단계 서술이 접미사를 명시하면 근거 본문에서도 그 표기를 확인한다. 같은 부모 IE에 더 긴
+      다른 release 표기가 함께 있어도 대신 선택하지 않으며, 명시한 표기가 없으면 미확인으로 남긴다.
+  artifact_kinds:
+    - id: rrc_ie
+      column: "RRC IE"
+      definition_site: {collection: ran2_ts_asn1_chunks, spec: "38.331"}
+      resolution: {by: section_title, field: sectionTitle, title_form: "{식별자} IE"}
+      resolution_fallback:
+        by: body_text
+        field: text
+        confirm: field_definition
+        identifier_form: single_token
+        release_suffix_tolerant: true
+      discriminator: >-
+        38.331 ASN.1 파티션에서 절 제목이 title_form의 '{식별자} IE'와 정확히
+        일치하는 결과를 기본 정의 위치로 사용한다. 기본 조회 결과가 없으면 부모 IE의
+        본문에서 필드 선언을 찾는다. 공백이 포함된 이름은 본문 조회 대상에서 제외하며,
+        나머지는 선언 줄 첫 토큰이 해당 이름과 일치하는지 확인한다. 이때
+        release_suffix_key에 선언된 접미사를 허용한다. 전문 검색은 하이픈을
+        분리할 수 있으므로 조회 결과에 이 추가 검사를 적용한다.
+        정의 줄에서 접미사가 포함된 이름(`l1-Conditions-r19`)을 확인하면 그 이름을
+        표에 싣고, 정의 위치는 해당 청크가 속한 부모 IE로 표시한다.
+    - id: mac_ce
+      column: "MAC CE"
+      definition_site: {collection: ran2_ts_sections, spec: "38.321"}
+      resolution: {by: section_title, field: sectionTitle, title_form: "{식별자}"}
+      discriminator: >-
+        38.321 에서 그 이름을 제목으로 가진 절이 MAC CE 의 정의 자리다(6.1.3.x). 본문에 이름이
+        스치는 것과 그 이름으로 절이 서 있는 것은 다르다.
+    - id: ue_capability
+      column: "UE capability"
+      definition_site: {collection: ran2_ts_capabilities, spec: "38.306"}
+      name_from: source_label_members
+      resolution: {by: exact_field, field: "capability.feature", member_field: "capability.members"}
+      discriminator: >-
+        capability 이름은 capability.feature 또는 capability.members와 정확히 일치하는지
+        확인한다. 공동 정의의 원문과 각 이름에 대응하는 개별 값을 함께 보존한다.
+        단계와 연결하는 경로는 두 가지다 — (a) 그 단계의 근거 본문에 capability 이름이 그대로
+        등장하거나, (b) capability 정의 본문이 그 단계의 RRC IE · MAC CE 이름을 지목한다. 두
+        경로 다 없으면 unmapped_axes 가 정한 축으로 적는다. 이름이 닮았다는 이유로 잇지 않는다.
+    - id: inter_node_message
+      column: "F1AP · XnAP 메시지"
+      definition_site: {collection: ran3_ts_sections, spec: ["38.473", "38.423"]}
+      resolution:
+        by: section_title
+        field: sectionTitle
+        title_form: "{식별자}"
+        section_number_prefix: {"38.473": "9.2.", "38.423": "9.1."}
+      discriminator: >-
+        F1AP·XnAP 는 메시지마다 그 이름을 제목으로 단 절을 갖는다. 그런데 IE 도 제목을 가진 절로
+        서므로 제목만으로는 갈리지 않는다 — NR CGI 는 38.473 §9.3.1.12 에 제목으로 서 있지만
+        메시지가 아니다. 규격이 메시지와 IE 를 다른 절 묶음에 두므로(38.473 은 메시지 §9.2 · IE
+        §9.3, 38.423 은 메시지 §9.1 · IE §9.2) 절 번호가 둘을 가른다. 이 구분은 문서 구조이지
+        이름 생김새가 아니다.
+  kind_precedence:
+    rule: >-
+      같은 이름이 여러 종류에 일치하면 fallback보다 1차 조회 결과를 우선한다.
+      예를 들어 38.306의 capability 이름이 38.331의 ASN.1 필드에도 나타나면 capability를 선택한다.
+      여러 종류의 1차 조회에 동시에 일치하면 중복 분류로 기록하고 표에서 제외한다.
+    primary_over_fallback: true
+  resolution_rule: >-
+    각 종류의 resolution과 resolution_fallback에 따라 정의 위치를 확인한다.
+    section_title 경로는 선언된 title_form으로 제목을 정확히 대조하고, UE capability의
+    exact_field 경로는 capability.feature·capability.members를 대조한다.
+    RRC IE는 제목 조회로 찾지 못하면 ASN.1 본문의 필드 정의를 추가로 확인한다.
+    제목을 부분 일치로 대조하면 HANDOVER REQUEST와 HANDOVER REQUEST ACKNOWLEDGE를
+    혼동할 수 있다. 정의 위치를 확인하지 못한 이름은 미해석으로 남기고 표에서 제외한다.
+  side_columns:
+    ue:      [rrc_ie, mac_ce, ue_capability]
+    network: [inter_node_message, rrc_ie]
+    rule: >-
+      역할 챕터마다 세울 열이 다르다. 단말 쪽 독자는 자기가 파싱할 IE 와 MAC CE 를, 망 쪽 독자는
+      노드 사이에 오가는 메시지를 먼저 본다. 열을 양쪽에 다 세우면 늘 반쯤 빈 표가 된다.
+  unmapped_axes:
+    rule: >-
+      사용 대응과 배경·미사용 언급을 구분한다. 단계 서술에 해당 종류의 이름이 없으면
+      해당 없음으로 표시한다. 이름이 있지만 단계의 근거 본문에서 확인되지 않으면 근거
+      미확인으로 표시한다. 독자가 추가 원문 확인이 필요한 셀을 구분할 수 있도록 한다.
+      같은 종류에서 확인한 이름과 미확인 이름이 함께 있으면 같은 칸의 별도 줄로 모두 싣는다.
+      이름 연결 검사와 대응 확보 수는 확인한 이름만 세며 미확인 줄의 이름을 포함하지 않는다.
+      명시적 artifact_mentions의 background·not_used는 이름과 역할을 표시하되
+      실제 사용·근거 확보 이름 수에는 포함하지 않는다.
+    surface_from: absence_vocabulary   # 공통 표기를 참조한다 (no_local_minting)
+    states:
+      - id: named_but_unresolved
+        axis: not_found
+        when: 단계 서술이 그 종류의 이름을 부르는데 그 단계 근거 본문에서 다시 확인되지 않는다.
+        object_form: "단계 서술이 부른 {names}"
+        names: unresolved_display_names
+        names_rule: >-
+          셀에는 근거를 확인하지 못한 이름을 명시한다. 독자가 원문에서 같은 이름을
+          찾을 수 있도록 정의 위치 등록부의 표기를 그대로 사용한다.
+      - id: not_named
+        axis: not_applicable
+        when: 단계 서술이 그 종류의 이름을 하나도 부르지 않는다.
+        object_form: "이 단계가 부르는 {column}"
+      - id: background
+        axis: not_applicable
+        when: 검증된 artifact_mentions가 이 이름의 해당 발생을 배경 비교로 지정한다.
+        object_form: "배경 비교로 언급한 {names}"
+      - id: not_used
+        axis: not_applicable
+        when: 검증된 artifact_mentions가 이 이름의 해당 발생을 명시적 미사용으로 지정한다.
+        object_form: "사용하지 않는다고 명시한 {names}"
+    evidence_column:
+      rule: >-
+        확인한 이름이 있으면 그 정의 자리 인용을 싣는다. 모든 종류에서 확인한 이름이 없으면
+        종류 칸들이 인용 칸의 부재 축을 정한다. 이름을 부르고 못 풀었으면 정의 자리 인용을
+        못 찾은 것이고, 아무 종류도 부르지 않았으면 이 단계에 인용할 정의 자리가 성립하지 않는다.
+      objects:
+        named_but_unresolved: 이 단계가 부른 이름의 정의 자리
+        not_named: 이 단계가 세우는 정의 자리 인용
+  linkage:
+    requires: [step_text, step_evidence_body, definition_site_registry]
+    rule: >-
+      한 단계에 실을 이름은 세 자리에서 함께 확인된 것만이다 — 그 단계의 서술, 그 단계의 근거
+      본문, 그리고 정의 자리 등록부. 근거 본문만으로 고르면 청크가 단계보다 굵어서 이웃 단계들이
+      같은 목록을 받는다(단계마다 같은 덩어리가 실리면 표가 단계를 가르지 못한다 — 독자가 "이
+      단계에서 무엇을 다루나" 를 묻는데 표가 갈래 전체를 되풀이한다). 서술만으로 고르면 합성
+      주체가 적은 이름을 그대로 옮기는 셈이라 검사가 자기 입력을 되묻게 된다. 셋을 함께 요구하면
+      고르는 일은 서술이 시작하되 확인은 corpus 두 자리가 한다.
+    name_match:
+      boundary: identifier_char
+      identifier_chars: "A-Za-z0-9-"
+      release_suffix_tolerant: true
+      case_by_kind:
+        rrc_ie: exact
+        ue_capability: exact
+        mac_ce: insensitive
+        inter_node_message: insensitive
+      case_rule: >-
+        대소문자를 언제 따질지는 이름이 어느 표기 체계에 속하느냐가 정한다. ASN.1 식별자와
+        capability 이름은 `ltm-Config` 와 `LTM-Config` 가 서로 다른 것을 가리키므로 그대로 따진다.
+        MAC CE 와 노드 간 메시지는 규격 본문이 절 제목과 다른 대소문자로 같은 것을 부르므로
+        (`Event Triggered L1 Measurement Report MAC CE` ↔ 본문 `Event triggered L1 measurement
+        report MAC CE`) 따지지 않는다. 따졌다면 정작 그 MAC CE 를 정의하는 절이 자기 이름을
+        담고 있지 않다고 판정된다.
+      overlap: longest_name_wins
+      overlap_rule: >-
+        같은 종류의 두 이름이 같은 자리에서 걸리면 긴 쪽만 남긴다. 여러 낱말로 된 이름은 낱말
+        사이의 빈칸이 식별자 문자가 아니어서 경계 규칙만으로는 잘리지 않는다 —
+        `Enhanced LTM Cell Switch Command MAC CE` 가 서 있는 자리를
+        `LTM Cell Switch Command MAC CE` 의 자리로도 세면 한 단계에 아티팩트 두 개가 선다.
+        이름 자체의 포함 관계로 지우지 않고 걸린 자리의 포함 관계로 지운다 — 긴 이름이 다른
+        곳에 따로 서 있다는 이유로 짧은 이름의 제 자리를 지우면 안 되기 때문이다.
+      display_by_kind:
+        rrc_ie: matched_surface
+        ue_capability: matched_surface
+        mac_ce: definition_title
+        inter_node_message: definition_title
+      display_rule: >-
+        행에 적는 이름을 어디서 가져올지도 표기 체계가 정한다. ASN.1 식별자와 capability 이름은
+        그 단계가 든 근거 본문이 실제로 쓴 표기를 그대로 적는다 — 등록부가 고른 대표 표기를
+        쓰면 `timeToTrigger` 를 인용한 자리에 `timeToTrigger-r19` 가 적혀, 근거가 말하지 않은
+        release 가 행에 붙는다. 같은 자리에서 여러 표기가 걸리면 긴 쪽을 적는다. 반대로 MAC CE
+        와 노드 간 메시지는 규격 본문이 자리마다 다른 대소문자로 같은 것을 부르므로 본문 표기를
+        그대로 적으면 행마다 이름이 달라진다 — 이 둘은 정의한 절의 제목을 적는다.
+      rule: >-
+        이름 대조는 부분문자열이 아니라 식별자 경계로 한다. `ltm-ReferenceConfig` 를 그냥 담고
+        있는지로 물으면 `ltm-ReferenceConfiguration-r18` 이 그 이름의 자리로 잡혀, 실제로는 다른
+        아티팩트를 가리키는 행이 선다. 앞뒤 문자가 식별자 문자면 다른 이름의 일부이므로 세지
+        않는다. release 접미사는 붙어 있어도 같은 이름으로 본다 — 대조 키가 접미사를 뗀 꼴이라
+        접미사 자리를 열어 두지 않으면 정작 정의된 표기가 걸리지 않는다.
+  table:
+    number_column: "#"
+    step_column: "단계"
+    step_column_source: first_sentence
+    step_column_rule: >-
+      단계 칸에는 위 단계 표 같은 번호 행 서술의 첫 문장을 싣는다. 번호가 두 표를 잇지만 번호만
+      있는 행은 독자가 위아래를 오가게 만들고, 서술 전체를 되풀이하면 표가 같은 문단을 두 번
+      싣는다. 자르는 자리는 문장 경계이며 글자 수가 아니다.
+    evidence_column: "정의 자리"
+    evidence_rule: >-
+      이 열에는 아티팩트가 정의된 chunkId 를 싣는다. 단계 자체의 근거는 바로 위 단계 표에
+      같은 번호로 이미 실려 있어 다시 싣지 않는다. 독자가 이 표에서 원하는 다음 걸음은
+      "그래서 이 IE 는 어디에 정의돼 있나" 이고, 그 답이 여기다.
+  render:
+    position: "절차 갈래 절 안, 단계 표 바로 아래"
+    heading: "단계별 제어 요소"
+    coverage_label: "대응 확보"
+    coverage_form: "{label}: 단계 {steps} 중 {covered}"
+    coverage_form_rule: >-
+      적는 꼴을 선언에 둔다. 렌더러만 꼴을 들면 검사는 그 줄이 서 있다는 것까지만 물을 수 있고,
+      적힌 수가 표와 맞는지는 묻지 못한다 — 대응을 얻은 단계 수는 표에서 다시 셀 수 있는 값이라,
+      세지 않고 받아 적으면 표와 어긋난 수가 그대로 나간다.
+    rule: >-
+      표는 갈래 절 안에 선다. 갈래를 읽는 자리에서 그 갈래의 단계가 무엇으로 이뤄지는지 바로
+      보여야 하며, 따로 모아 두면 독자가 다시 짝을 맞춰야 한다 — 나열을 하나 더 늘리는 셈이다.
+      단계 번호는 위 단계 표와 같은 번호를 쓴다.
+  binding:
+    - id: cell_verbatim_in_evidence_body
+      rule: >-
+        칸 하나가 두 가지를 주장한다 — 이 아티팩트가 이 단계에 걸린다(연결)와 이 이름은 여기에
+        정의돼 있다(정의). 둘 다 원문에 대조한다. 연결은 같은 번호를 단 위 단계 표 행의 근거
+        본문에서 그 이름(release 접미사를 뗀 대조 키)이 확인되어야 성립하고, 정의는 이 행의
+        정의 자리 칸에 실린 chunkId 를 corpus 에서 열어 그 종류의 resolution 이 가리키는 자리에서
+        표기된 완전한 이름이 확인되어야 성립한다. 확인하는 자리를 본문 하나로 뭉뚱그리지 않는
+        이유는 규격이 이름을 세우는 자리가 종류마다 다르기 때문이다 — 노드 간 메시지 절은 본문이
+        "This message is sent by ..." 로 시작해 제 이름을 담지 않고 이름은 절 제목에 선다. 되짚는
+        자리는 corpus 이지 정의 자리를 푼 우리 기록이 아니다(FP-R25). 한쪽만 확인되는 이름은 칸에
+        적지 않는다. 표시한 이름을 원문에서 확인할 수 있어야 한다.
+    - id: unmapped_is_stated_not_blank
+      rule: >-
+        대응을 싣지 못한 칸은 빈칸이 아니라 unmapped_axes 가 정한 축으로 적는다. 빈칸은 "이 단계에는 해당
+        아티팩트가 없다" 와 "찾지 못했다" 를 구분해 주지 못한다.
+    - id: map_coverage_stated
+      rule: >-
+        갈래마다 몇 개 단계가 대응을 얻었는지 표 아래에 적는다. 전량이 빈 자리 표기인 갈래를
+        표만 세워 두고 넘어가면 검사 대상이 0건인 것을 통과로 읽게 된다.
+    - id: kind_from_definition_site_not_surface_form
+      rule: >-
+        아티팩트 종류는 정의 자리로 정한다. 앵커 문자열의 생김새(대문자 · 하이픈 · CamelCase)로
+        가르지 않는다. 언급된 자리는 정의된 자리가 아니다.
+
+# ---------------------------------------------------------------------------
+# 13. release 귀속 — 근거 chunkId 는 release 를 이미 들고 있다. 버리지 않는다.
+# ---------------------------------------------------------------------------
+release_attribution:
+  chunk_infix:                        # chunkId 가 release 를 싣는 꼴
+    - "-Rel-(\\d+)-"                   # 예 38.321-Rel-19-5.18.35-001 → 19
+  asn1_chunk_name_is_not_an_infix: >-
+    ASN.1 chunkId 의 이름 접미사(`38.331-asn1-LTM-CSI-ReportConfig-r18-001`)는 접사로 읽지 않는다.
+    그 접미사는 IE 이름에 표시된 release이며 그 chunk 안 모든 필드의 release는 아니다 — r18 IE 의
+    확장 자리에 `eventLTM4-r19` 가 들어 있는 것이 그 예다. 이름이 정하는 것은 그 이름을 말하는
+    행에서 참고할 release 표기이며, 그 대조는 identifier_registry가 맡는다.
+  inline_release_label: "\\((?:R|Rel-)(\\d{2})\\)"   # 항목 이름 뒤에 괄호로 붙는 귀속 라벨 — 예 "… (R18)"
+  inline_label_meaning: >-
+    괄호로 붙는 라벨만 귀속 주장으로 읽는다. 산문 안의 "Rel-18 과 달리" · "Rel-18 후보 설정 구조에" 는
+    다른 release 를 가리키는 대조 표현이지 이 행이 그 release 의 것이라는 주장이 아니다. 둘을 같은
+    꼴로 읽으면 멀쩡한 문장을 고치게 되므로, 귀속을 주장하는 자리만 판정한다.
+  untagged_meaning: >-
+    접사가 없는 chunkId 는 "release 무관" 이 아니라 "그 컬렉션이 release 를 키에 싣지 않는다" 이다.
+    실제 used 조회 기록의 컬렉션과 보관 본문을 현재 포인트의 본문과 바이트 단위로 대조하고, 해당 포인트의 판본 메타데이터로
+    귀속을 확인한다. 컬렉션이 여럿이면 명시된 collection·본문 SHA256 binding도 일치해야 한다.
+    이름만 같거나 생성기가 선언한 release만 있는 경우에는 귀속을 확정하지 않는다.
+  source_metadata:
+    kinds: [sections, capabilities]
+    id_field: chunkId
+    current_field: isLatest
+    release_field: specReleases
+    release_form: "^Rel-(\\d+)$"
+  binding:
+    - id: multi_release_split
+      rule: >-
+        한 서술 단위(챕터 하위 절)가 서로 다른 release 접사를 2개 이상 인용하면, 그 절은
+        release 로 갈린 하위 구조를 가져야 한다. 혼재 서술 금지.
+    - id: base_then_delta
+      rule: >-
+        가장 낮은 release 가 기본 기능이고 그 위 release 는 기본 대비 무엇이 늘었는지(delta)로 적는다.
+        확장 release 절이 기본 release 를 되풀이하면 독자가 무엇이 새 것인지 판정할 수 없다.
+    - id: release_label_surface
+      rule: "표기는 3GPP release 코드 그대로(Rel-18 · Rel-19). 자체 버전 라벨 금지."
+    - id: row_release_from_own_evidence
+      rule: >-
+        release 로 갈린 하위 절 안의 각 행은 그 행 자신의 근거가 든 release 와 일치해야 한다.
+        절 단위로만 보면 두 release 근거가 섞인 묶음 안에서 행 하나가 반대쪽 release 로 적혀도
+        통과한다 — 묶음이 두 release 를 모두 인용하고 있으므로 절 단위 검사는 만족되기 때문이다.
+    - id: identifier_suffix_carries_release
+      rule: >-
+        식별자 이름의 release 접미사(-r18 · -r19)는 그 자체가 release 근거다. 행이 인용한 식별자의
+        접미사와 그 행이 실린 release 절이 어긋나면 귀속 오류이며, chunkId 접사가 없어도 판정된다.
+        접미사는 표기에서 지우지 않는다 — 지우면 이 판정 자리가 사라진다.
+  identifier_registry:
+    rule: >-
+      식별자의 release 는 산출물이 정하는 값이 아니라 corpus 가 이미 이름에 싣고 있는 값이다.
+      ASN.1 IE 이름과 단말 능력 이름은 `-rNN` 접미사를 이름의 일부로 갖고 있으므로, 그 이름들을
+      모아 두면 "이 식별자를 말하는 행은 최소 어느 release 의 것인가" 가 산출물 밖에서 정해진다.
+      chunkId 접사가 없는 근거(예 38.214 절 본문)만 든 행도 이 자리에서는 판정된다 — 접사가
+      없다는 것은 그 컬렉션이 release 를 키에 싣지 않는다는 뜻이지 release 가 없다는 뜻이 아니다.
+    sources:
+      - collection: ran2_ts_asn1_chunks
+        name_field: sectionTitle
+        name_form: "^(\\S+)\\s"          # "<IEName> IE" 꼴의 첫 토큰
+      - collection: ran3_ts_asn1_chunks
+        name_field: sectionTitle
+        name_form: "^(\\S+)\\s"
+      - collection: ran2_ts_capabilities
+        name_field: capability.members   # 원문 공동 정의의 개별 이름; 파일 판본과 별도
+        name_form: "^(\\S+)$"
+      - collection: ran2_ts_asn1_chunks
+        name_field: text                 # 타입 본문에 선언된 필드 이름
+        names_form: "([A-Za-z][A-Za-z0-9-]*-r\\d+)(?!\\s*\\d)"
+      - collection: ran3_ts_asn1_chunks
+        name_field: text
+        names_form: "([A-Za-z][A-Za-z0-9-]*-r\\d+)(?!\\s*\\d)"
+      - collection: ran2_ts_capabilities
+        name_field: text                 # capability 본문에 선언된 하위 파라미터 이름
+        names_form: "([A-Za-z][A-Za-z0-9-]*-r\\d+)(?!\\s*\\d)"
+    # 오른쪽 경계 `(?!\\s*\\d)` — 접미사 숫자가 잘린 토큰을 이름으로 받지 않는다.
+    # 상류 본문 추출기가 `-r19` 한가운데에 공백을 넣어 `ssbFrequency-r1 9 ARFCN-ValueNR` 처럼
+    # 남긴 자리가 있다. 경계가 없으면 `-r1` 이 이름의 일부로 읽혀 그 이름의 최소 release 가
+    # Rel-1 이 되고, 신규성 표에 NR에 없는 release가 표시된다. 잘린 토큰은 이름을
+    # 온전히 담고 있지 않으므로 수집하지 않는다. 공백 뒤 숫자를 임의로 이어 붙여
+    # 원문에 없는 식별자를 생성하지 않는다.
+    body_rule: >-
+      절 제목의 IE·타입 이름에 더해 본문의 release 접미사가 있는 필드 이름도 수집한다.
+      예를 들어 `ltm-CandidateToAddModList-r18`은 타입 내부에 있어 제목만으로 확인할 수 없다.
+      본문 수집은 접미사가 있는 사례만 다루므로 접미사 없는 이름의 존재를 근거로 한 판정을
+      대신하지 않는다. 단말 능력도 `capability.feature`와 본문의 하위 파라미터
+      (`maxNumberJointTCI-AcrossCells-r18` 등)를 함께 수집한다.
+    suffix_form: "-r(\\d+)$"
+    match: case_insensitive              # 38.214 본문은 ltm-, ASN.1 은 LTM- 로 적는다
+  label_surface:
+    base:     "{release} 기본"
+    delta:    "{release} 확장 ({base} 대비 늘어난 것)"
+    untagged: "release 귀속 미확정"
+    rule: >-
+      release 로 갈린 하위 절의 제목 표기다. 가장 낮은 release 가 base, 그 위가 delta 이며
+      접사 없는 근거만 모인 묶음은 untagged 로 선다. 렌더러와 검사가 같은 선언을 읽는다.
+
+# ---------------------------------------------------------------------------
+# 14. 규정 값의 양끝 — 한쪽 끝만 적힌 수치는 구현 판정에 쓸 수 없다.
+# ---------------------------------------------------------------------------
+constraint_bounds:
+  item_label: "규정 값"
+  table:
+    columns: ["항목", "최소", "최대", "단위", "근거"]
+    item_column: "항목"
+    bound_columns: ["최소", "최대"]
+    evidence_column: "근거"
+    grounding_value_form: "^-?[0-9]+(?:\\.[0-9]+)?$"
+    cell_domain:
+      numeric: "수치"
+      symbolic: "상수 이름"
+      surface_from: absence_vocabulary
+      no_bound_in_spec: {axis: not_specified}
+      not_recovered: {axis: not_found}
+    cell_domain_forms:
+      numeric: "[0-9]"
+      symbolic: "range_declaration.symbolic_bound"
+    cell_domain_rule: >-
+      cell_domain 의 항목은 두 갈래다. cell_domain_forms 에 이름이 오른 것은 표기 문자열이
+      아니라 부류이고(값 칸이 그 형태이면 된다), 오르지 않은 것은 문자열 그대로여야 한다.
+      어느 것이 부류인지를 검사 쪽이 이름으로 알고 있으면 부류를 하나 더 늘렸을 때
+      검사가 그것을 리터럴로 대조해 조용히 전부 위반으로 만든다 — 그래서 여기서 지목한다.
+      'numeric' 은 숫자를 포함한 칸(3 · 0.5 · 1..8 · 2^n)이다. 'symbolic' 은 표준이 그 끝을
+      상수 이름으로 규정했고 그 상수의 정의가 corpus 밖일 때 쓰며, 값 자리에 상수 이름을
+      그대로 적고 '근거' 칸에 그 상수의 정의가 실린 자리를 적는다 — 구현자에게 "못 찾았다"
+      보다 "이 이름을 저기서 찾아라" 가 쓸모 있고, 둘은 다른 상태다.
+      변형 표기("미규정" · "불명")는 같은 상태를 다른 말로 적어 대조를 무력화하므로 허용하지 않는다.
+    rule: >-
+      '최소'·'최대' 칸은 반드시 채운다. 표준이 그 끝을 규정하지 않으면 "규정 없음",
+      회수하지 못했으면 "근거 못 찾음"을 적는다. 빈 칸·대시·생략은 두 상태를 구분하지 못하므로 금지다.
+  scope: >-
+    capability 상한, 타이머·카운터, 개수 제약, RRM 요구 수치 등 구현자가 크기를 결정해야 하는 값 전부.
+    ASN.1 값 범위(INTEGER (a..b) · SEQUENCE (SIZE(a..b)))가 있으면 그 범위가 곧 양끝이다.
+  identifier_form: "`"
+  identifier_form_rule: >-
+    표준 식별자(파라미터명·IE 이름)는 인라인 코드로 표시한다. 검사는 인라인 코드에서
+    식별자를 추출해 원문에서 정의를 찾는다. 일반 산문에서 식별자를 추정하지 않도록
+    추출 위치를 통일한다.
+  range_declaration:
+    forms:
+      integer: "INTEGER ( <최소> .. <최대> )"
+      enumerated: "ENUMERATED { <값> , ... }"
+      bit_string: "BIT STRING ( SIZE ( <길이> ) )"
+      sequence_size: "SEQUENCE ( SIZE ( <최소> .. <최대> ) )"
+      value_assignment: "INTEGER ::= <값>"
+    patterns:
+      integer: "INTEGER\\s*\\(\\s*([^)]*?)\\s*\\)"
+      enumerated: "ENUMERATED\\s*\\{\\s*([^}]*?)\\s*\\}"
+      bit_string: "BIT\\s+STRING\\s*\\(\\s*SIZE\\s*\\(\\s*([^)]*?)\\s*\\)"
+      sequence_size: "SEQUENCE\\s*\\(\\s*SIZE\\s*\\(\\s*([^)]*?)\\s*\\)"
+      value_assignment: "INTEGER\\s*::=\\s*(-?[0-9]+)"
+    constant_definition_forms: ["value_assignment"]
+    symbol_reference_forms: ["integer", "bit_string", "sequence_size"]
+    window: 240
+    attachment_gap: "^[\\s:=]*$"
+    symbolic_bound: "^[A-Za-z][A-Za-z0-9_-]*$"
+    prose_range_pattern: "(-?[0-9]+(?:\\.[0-9]+)?\\s*\\.\\.\\s*-?[0-9]+(?:\\.[0-9]+)?)"
+    rule: >-
+      corpus 본문이 값 범위를 선언하는 형식은 여기가 정본이다. 되짚는 쪽이 형식을 리터럴로 들면
+      한쪽만 형식을 늘렸을 때 다른 쪽이 조용히 0건이 되고, 0건은 위반 없음과 구분되지 않는다.
+      window 는 식별자 뒤 몇 글자까지를 훑을지이고, 그 안에서 어느 선언이 이 식별자의 것인지는
+      attachment_gap 이 가른다 — 이름과 그 선언 사이에 올 수 있는 것은 공백과 배정 기호(`::=`)
+      뿐이며, 사이에 다른 이름이 끼어 있으면 그 선언은 다음 필드의 것이다. 거리만으로 가르면
+      이름이 산문에 언급된 뒤 이어지는 남의 ASN.1 이 이 항목의 범위로 실린다.
+      식별자는 전체 이름으로 대조하며, 영숫자·밑줄·하이픈으로 이어진 다른 이름의 일부는
+      일치로 세지 않는다. 예를 들어 foo의 값 범위를 otherfoo나 foo-r19의 선언으로 채우지 않는다.
+      constant_definition_forms는 상수 이름에 값을 직접 대입하는 선언 형식이다.
+      상수 정의 검색에는 이 형식만 사용해, 상수를 참조하는 범위 선언과 상수 자체의
+      정의를 구분한다.
+      끝이 symbolic_bound 에 맞는 상수 이름이면 그 자리는 값이 아니라 다시 찾을 이름이다.
+      단 그 되짚기는 symbol_reference_forms 에 오른 형식 안에서만 한다. 범위를 두 끝으로
+      적는 형식(INTEGER · SIZE)의 끝만 상수를 가리킬 수 있고, 열거 형식이 중괄호 안에 나열한
+      것은 상수 참조가 아니라 열거값 이름이다. 그것을 상수로 되물으면 corpus 어딘가에서
+      같은 철자를 가진 남의 상수 정의(예: `r16 INTEGER ::= 63`)가 걸려 이 항목과 무관한 수가
+      범위로 섞인다 — 없는 위반을 만들기도 하고 범위를 넓혀 있는 위반을 덮기도 한다.
+      그 상수의 정의가 corpus 에 없으면 그것은 미회수가 아니라 코퍼스 밖이며, 표에는
+      상수 이름과 정의가 실린 자리를 적어 독자가 어디를 봐야 하는지 남긴다.
+      prose_range_pattern 은 같은 사실을 ASN.1 형식 없이 산문으로 적은 자리다(예: "N={1..128}").
+      capability 서술은 값 범위를 ASN.1 로 다시 적지 않고 산문으로만 두는 일이 흔해서, 형식
+      선언만 보면 그런 자리는 값이 없는 자리가 된다 — 값이 없어서가 아니라 형식이 달라서다.
+      이 형태는 이름에 붙었는지를 gap 으로 가를 수 없으므로 window 안에 있는지로만 본다.
+  binding:
+    - id: both_bounds_or_declared
+      rule: "제약 표의 최소·최대 칸이 cell_domain 밖이면 발행 불가."
+    - id: asn1_range_when_available
+      rule: >-
+        capability 항목의 ASN.1 정의가 corpus 에 있으면 그 값 범위를 적는다. 파라미터 이름만
+        인용하고 범위를 비우는 것은 "회수 가능한데 회수하지 않음" 이며 "근거 못 찾음"으로 위장할 수 없다.
+    - id: numeric_value_from_cited_declaration
+      rule: >-
+        수치를 적은 양끝 칸의 그 수는, 그 행이 '근거' 칸에 적은 자리에서 값 범위로 나와야 한다.
+        항목이 표준 표기를 달고 있고 그 표기가 인용한 자리에서 범위를 달고 있는데 적어 둔 수가
+        그 범위에 없으면, 그 수는 인용한 자리에서 온 것이 아니다 — 같은 이름이 다른 부모 IE
+        아래에서 다른 범위를 갖는 일이 흔하므로(이름은 유일한 키가 아니다) 그런 수는 이웃
+        선언에서 왔거나 지어낸 것이다. 범위의 끝이 상수 이름이면 그 상수의 정의값까지 범위로 친다.
+    - id: not_recovered_requires_probe_record
+      rule: >-
+        "근거 못 찾음"을 적은 행은 그 항목을 무엇으로 찾았는지가 retrieval_log 의 검색어에
+        남아 있어야 한다. 항목 이름에 표준 표기(파라미터명 · IE 명 · 수치 단위)가 하나도 없어
+        검색어로 옮길 수 없는 행 역시 미회수를 주장할 수 없다 — 찾은 기록이 없는 "못 찾음"은
+        회수 실패가 아니라 회수 미시도이며, 둘은 구현자에게 전혀 다른 상태다.
+
+# ---------------------------------------------------------------------------
+# 15. 종결 조건 — 회수에 성공한 축은 "무엇이 끝인가" 를 말한다.
+#
+#     구현자가 기획서에 대고 판정하는 것은 세 가지다: 누가 하는가(10절),
+#     얼마까지인가(14절), 언제 끝인가(이 절).
+# ---------------------------------------------------------------------------
+completion_criteria:
+  item_label: "완료 판정"
+  two_readings:
+    procedure: "절차가 성공했다고 판정하는 관측 가능한 시점 (예: 특정 메시지 수신, 타이머 정지)"
+    implementation: "이 축의 구현이 끝났다고 판정하는 기준 (적합성 테스트 케이스 · 규범 요구사항)"
+  table:
+    columns: ["판정 대상", "Path · 단계", "판정", "관측 항목", "근거"]
+    reading_column: "판정 대상"
+    anchor_column: "Path · 단계"
+    outcome_column: "판정"
+    observation_column: "관측 항목"
+    evidence_column: "근거"
+    surface_from: absence_vocabulary
+    anchor_absent_surface: {axis: not_applicable}
+    anchor_separator: " · "
+    anchor_required_readings: ["procedure"]
+    anchor_form_rule: >-
+      이 칸은 "갈래 이름 · 단계 번호" 로 적는다. 한 판정이 여러 단계에 걸치면 번호를
+      쉼표로 잇는다. 절차 판정은 실행 중 관측 시점을 다루므로 반드시 단계를 적는다
+      (anchor_required_readings). 구현 판정은 개발 종료 기준이라 특정 단계에 대응하지 않을 수
+      있고, 그때만 anchor_absent_surface 를 적는다 — 빈칸은 "묶을 단계가 없다" 와
+      "적지 않았다" 를 구분하지 못하므로 금지다. 이 표기는 독자가 읽는 칸에 그대로 실리므로
+      내부 처리 용어를 담을 수 없다. 과거에는 금지어인 '결박'이 포함된 'Path 미결박'이
+      본문 60칸에 표시됐다. 선언에 있는 독자용 표기까지 검사 대상으로 포함해 재발을 확인한다.
+    column_roles_rule: >-
+      각 열의 역할에 대응하는 이름을 선언하고, 검사는 그 이름으로 열을 찾는다.
+      열의 순서가 달라져도 판정 대상과 관측 항목을 구분하기 위한 규칙이다.
+      과거 열 추가 시 위치 인덱스를 사용한 검사가 관측 항목 대신 판정 열을 읽은 사례가 있었다.
+    reading_surface:
+      procedure: "절차"
+      implementation: "구현"
+    outcome_surface:
+      success: "성공"
+      failure: "실패"
+    rule: >-
+      '판정 대상' 칸은 reading_surface 값만, '판정' 칸은 outcome_surface 값만 쓴다.
+      두 칸의 조합이 곧 "무엇의 무엇을 판정하는가" 이며, 조합이 없으면 구현자는 그 행이
+      실행 중 관측인지 개발 종료 기준인지 구분할 수 없다.
+  rule: >-
+    절차 판정과 구현 판정을 모두 적는다. 한쪽의 근거만 확인됐으면 다른 쪽에는 "근거 못 찾음"을 명시한다.
+  binding:
+    - id: recovered_axis_needs_completion
+      rule: "verdict 가 recovered 인 축 소절은 완료 판정 블록을 갖는다(조건부 의무)."
+    - id: completion_entry_observable
+      rule: >-
+        완료 판정 항목은 관측 가능한 사건·값이어야 하고 chunkId 를 동반한다.
+        "정상 동작하면 완료" 같은 비관측 서술은 판정 불가로 취급한다.
+    - id: failure_paired
+      rule: >-
+        성공 판정을 적으면 그 짝인 실패 판정(타이머 만료·재시도 소진·복구 진입)을 같은 자리에 적는다.
+        성공만 적힌 종결 조건은 구현자가 예외 경로를 설계할 수 없다.
+    - id: completion_anchored_to_lane_step
+      rule: >-
+        완료 판정 행에는 해당하는 갈래와 단계를 함께 적는다. 준비·실행·복구의 완료 시점이
+        다를 수 있으므로, 각 판정이 어느 단계의 완료를 뜻하는지 구분해야 한다.
+    - id: completion_rows_distinguishable
+      rule: >-
+        한 산출물의 완료 판정 행들은 서로 구별돼야 한다. 축 이름만 바뀐 채 같은 판정이 되풀이되면
+        블록이 형식만 채운 것이다. 조치는 문장을 바꿔 쓰는 것이 아니라, 연결된 갈래·단계가 실제로
+        다른지 먼저 확인하고 같으면 행을 합치는 것이다.
+    - id: both_readings_present
+      rule: >-
+        완료 판정 블록을 작성한 항목은 절차·구현 판정을 모두 포함한다. 한쪽의 근거만
+        확인됐으면 다른 행에 "근거 못 찾음"을 적어, 미확인 상태와 해당 없음 상태를 구분한다.
+
+# ---------------------------------------------------------------------------
+# 16. 독자용 용어 규칙 — 산출물 본문은 독자가 이해할 수 있는 용어로 작성한다.
+#
+#     이 트랙 산출물의 독자는 레이어 구현 담당자다. 파이프라인이 corpus 를 어떻게 나누고
+#     무엇을 회수했는지는 독자의 관심사가 아니며, 그 개념어로 쓰인 문장은 내용이 맞아도
+#     의도가 전달되지 않는다. 3GPP 아키텍처 용어(gNB-CU · MAC 엔티티 · F1AP)는 이 금지의
+#     대상이 아니다 — 그것은 독자가 반드시 봐야 하는 말이다.
+# ---------------------------------------------------------------------------
+absence_vocabulary:
+  applies_to: 독자가 읽는 산출물의 표 칸과 산문에서 "없다"고 적는 모든 자리.
+  rule: >-
+    값이나 근거가 없는 상태의 표기를 이 선언에서 관리한다. 과거에는 축 제목 대조,
+    census, 원장 placeholder, 제어 요소, 제약 양끝, 완료 판정, 조어 대응어, 축 판정,
+    공백 두 종류에서 각각 다른 표기를 생성했다. 현재는 표준의 미규정, 근거 미확인,
+    해당 없음의 세 상태로 구분한다. 독자가 각각 구현 결정, 원문 확인, 추가 조치 없음으로
+    대응할 수 있도록 상태별 표기를 통일한다.
+  axes:
+    - id: not_specified
+      surface: 규정 없음
+      gloss: 표준이 이 자리의 값을 정해 두지 않았다.
+      reader_next: 구현이 정하고 그 결정을 남긴다.
+    - id: not_found
+      surface: 근거 못 찾음
+      gloss: 표준이 정했는지 여부를 SPECTRA 가 모은 문서 안에서 확인하지 못했다.
+      reader_next: 해당 표준 원문을 직접 열어 확인한다.
+    - id: not_applicable
+      surface: 해당 없음
+      gloss: 이 자리가 이 항목에 성립하지 않는다.
+      reader_next: 없다. 이 자리는 비어 있는 것이 맞다.
+  composition:
+    form: '{axis_surface} — {object}'
+    object_rule: >-
+      무엇이 없는지는 축 표기 뒤에 붙인다. 축은 이 표기가 있으면 할 일을 정하고 대상은 무엇을 찾을지를
+      정하므로 둘 다 필요하다. 대상 없이 축만 적어도 되는 자리(표 칸처럼 열 이름이 이미 대상을
+      말하는 자리)는 축 표기만 쓴다.
+    omit_object_in_column:
+      when: 대상 문구에 해당 열 이름이 그대로 포함되어 있다.
+      rule: >-
+        대상 문구에 열 이름이 포함되면 셀에서 대상 설명을 생략할 후보로 삼는다.
+        실제 생략 여부는 아래 safety와 condition에 따라 열 전체의 상태 구분을 확인해 결정한다.
+      safety: >-
+        서로 다른 상태가 같은 axis를 참조할 수 있으므로, 대상 문구를 생략하면 상태를
+        구분할 수 없게 되는지 확인한다. 예를 들어 원장의 조건 열에서 no_tree와 cut_tree는
+        모두 not_found를 참조한다. binding.one_surface_per_axis는 axis별 표기만 통일하며,
+        같은 axis를 사용하는 상태들의 의미까지 같다고 정의하지 않는다.
+      condition: >-
+        한 열에서 when 조건에 해당하는 모든 셀의 대상 문구를 생략한 결과를 계산한다.
+        원래 서로 달랐던 값들이 생략 후에도 구분되면 적용한다. 하나라도 같은 값이 되면
+        해당 열 전체에서 생략하지 않는다. 같은 열에 동일한 표시 규칙을 적용하기 위한 조건이다.
+      column_scope: >-
+        검사 범위에는 표에 실제로 표시된 값과 선언된 placeholder 표기를 모두 포함한다.
+        실제 값만 비교하면 no_tree만 있는 표와 cut_tree도 있는 표의 생략 여부가 달라질 수 있다.
+        선언된 상태까지 함께 비교해 표별 데이터와 무관하게 같은 표시 규칙을 적용한다.
+      applied_by: >-
+        열 전체를 확인할 수 있는 synthesize._fold_column_echo에서 적용한다.
+        absence_phrase는 단일 셀의 표기만 생성하므로 열 전체의 중복 여부를 판단하지 않는다.
+  binding:
+    - id: one_surface_per_axis
+      rule: >-
+        한 축에 표기 하나. 같은 축을 두 표기로 적으면 독자는 둘이 다른 상태라고 읽는다 —
+        이 선언이 막으려는 결함이 바로 그것이므로, 축이 겹치는 표기를 새로 두는 것을 금한다.
+    - id: no_local_minting
+      rule: >-
+        다른 선언은 axis id를 참조하고 표기 문자열을 중복 정의하지 않는다.
+        상태 표기를 변경할 때 이 선언 한 곳에서 관리하기 위한 규칙이다.
+    - id: reader_key_required
+      rule: >-
+        산출물은 이 세 축을 독자에게 한 번 밝힌다. 표기를 통일해도 그 표기가 무엇을 지시하는지
+        적지 않으면 독자는 여전히 다음에 할 일을 모른다.
+  retired_surfaces:
+    rule: >-
+      한때 각 자리가 제 말로 지어 쓰던 표기다. 축으로 옮긴 뒤에는 산출물의 표 칸 전체가
+      이 가운데 하나와 똑같아지는 일이 없어야 한다. 산문 안에서 같은 글자가 지나가는 것은
+      막지 않는다 — 문제는 읽는 사람이 칸 하나만 보고 뜻을 정해야 할 때 생긴다.
+    surfaces:
+      - "표준에 해당 규정 없음"
+      - "SPECTRA 수집 범위 밖"
+      - "미확정 — 추가 확인 필요"
+      - "근거 없음"
+      - "레이어 본문 근거 없음"
+      - "본문 근거 없음 — 인용 불가"
+      - "규범 조건 트리 없음"
+      - "해당 규정 없음"
+  exempt:
+    - surface: "교환 없음(자기 처리)"
+      why: >-
+        해당 단계가 외부 교환 없이 주체 내부에서 처리된다는 의미다.
+        근거 미확인이나 규정 없음과 구분하기 위해 absence 상태 검사에서 제외한다.
+
+  axis_evidence_rule:
+    principle: >-
+      측정으로 확인한 범위에 맞춰 상태를 표시한다. 어휘 검색의 0건 결과만으로
+      표준에 규정이 없다고 판정하지 않는다. 상태별 필요 근거는 licenses를 따른다.
+    licenses:
+      - axis: not_found
+        licensed_by: 어휘 일치 조사(검색어 N종 · 일치 0건) · 대상 문헌 미수집 · 원문 대조에서 근거 미확인.
+        why: >-
+          어휘가 안 걸렸다는 사실이 말하는 것은 우리가 쓴 말로는 못 찾았다는 것뿐이다.
+          같은 규정이 다른 말로 적혀 있을 수 있고, 우리가 고른 대상 문헌 목록 자체가
+          그 규정을 담은 문헌을 빠뜨렸을 수 있다. 조사 대상을 다 훑었다는 것은 목록을
+          다 훑었다는 뜻이지 표준을 다 훑었다는 뜻이 아니다.
+      - axis: not_specified
+        licensed_by: 값을 정해 두지 않았다고 적은 표준 본문 인용.
+        why: >-
+          정해 두지 않았다는 것은 표준이 스스로 말할 때만 성립하는 적극적 사실이다.
+          못 찾은 것을 안 정한 것으로 바꿔 적으면 읽는 사람은 구현 재량이 있다고 읽고
+          제 값을 정해 넣는다. 못 찾은 것이었다면 그 값은 표준 위반이 된다.
+        requires_citation: true
+      - axis: not_applicable
+        licensed_by: 그 자리가 성립하지 않는다는 구조적 사실(상대가 없는 단계 · 묶을 항목이 없는 칸).
+        why: 자리 자체가 없는 것은 세지 않아도 알 수 있다.
+    demotion: >-
+      필요한 원문 인용이 없는 not_specified는 not_found로 표시한다.
+      구현자가 결정할 수 있는 상태와 표준 원문을 더 확인해야 하는 상태를 구분하기 위한 처리다.
+    object_from_measurement: >-
+      not_found의 대상에는 실제 검색·대조한 문헌 범위를 적는다.
+      독자가 추가로 확인할 문헌을 판단할 수 있도록 조사 대상과 범위를 명시한다.
+
+  key_block:
+    heading: 빈 자리 표기가 뜻하는 것
+    intro: 이 문서에서 자리가 비어 있는 것은 세 가지 뜻 가운데 하나다.
+    columns: ['표기', '뜻', '이 표기가 있으면 할 일']
+
+audience_vocabulary:
+  # 검사 대상 산출물을 파일명 목록으로 관리한다. 목록에 없는 파일은 검사 대상에서 제외된다.
+  # 과거 검사 대상이 `01_feature_plan.md`뿐일 때 다른 산출물의 내부 처리 용어가 검출되지 않았다.
+  applies_to:
+    - 00_feature_scope.md
+    - 01_feature_plan.md
+    - 02_evidence_ledger.md
+  exempt_regions:
+    - "코드 블록 · 표의 chunkId 근거 칸 · 인용 chunkId 문자열"
+    - >-
+      `retrieval_log.json` (기계 대조용 원장이라 내부 식별자가 정본이다). 사람이 읽는 원장
+      마크다운은 면제하지 않는다 — 그 안에서 식별자를 적는 칸은 백틱 규칙이 이미 덮으며,
+      면제하는 것은 식별자이지 그것을 설명하는 산문이 아니다.
+    - "부록 '용어 대조' 절 (조어와 대응어를 나란히 적는 자리)"
+    - >-
+      기계 기록을 가리키는 각주의 파일명과 그 안의 자리(`retrieval_log.json` 의 `axes[].probes[].hits`
+      같은 경로). 표에 상위 몇 건만 실은 자리에서 전량이 어디 있는지를 알려 주는 포인터이고, 경로를
+      독자 어휘로 바꾸면 되짚을 수 없게 된다. 면제하는 것은 포인터뿐이며 그 각주가 무엇을 뜻하는지는
+      독자 어휘로 적는다.
+  screen_surfaces:
+    # 계약이 문서만 독자용 산출물로 인정하는 동안, 같은 케이스를 읽는 화면은 계약 밖에
+    # 있었다. applies_to 를 한 파일에서 세 파일로 넓혔을 때와 같은 자리다 — 그때는 다른
+    # 마크다운 산출물이 빠져 있었고, 이번에는 화면이 빠져 있었다. 범위를 산문으로만 적으면 다음
+    # 산출물이 또 빠지므로 기계가 읽는 목록으로 둔다.
+    enforced_by: check_feature_ui_view.py
+    rule: >-
+      화면의 한국어 안내에도 문서와 동일한 용어 기준을 적용한다. coined_terms와
+      protected_terms를 공통으로 참조하고 목록을 중복 정의하지 않는다(no_local_minting).
+      아래에 선언한 JS 문자열과 HTML 텍스트를 check_feature_ui_view.py에서 검사한다.
+    exempt_regions:
+      - >-
+        코드 주석(`/* */` · `//`). 내부 함수·자료 구조의 정확한 이름을 설명하는 개발자용 문장이므로
+        독자용 용어 검사에서 제외한다. 주석 자체의 명확성과 코드 일치 여부는 코드 검토에서 확인한다.
+      - "한글이 한 자도 없는 문자열(식별자 · 경로 · 선택자 · 형식 문자)"
+    surfaces:
+      - path: "ui/view.js"
+        scope: case
+        read: js_string_literals
+      - path: "index.html"
+        scope: cases_root
+        read: html_text_and_string_literals
+  protected_terms:
+    applies_to: "audience_vocabulary.applies_to 와 같다"
+    rule: >-
+      독자 어휘로 옮기지 않을 표기를 정한다. coined_terms 가 생산자 어휘를 본문에서 몰아내는
+      금지 목록이라면 이 목록은 정반대 방향이다 — 표준이 이미 정해 둔 영문 표기를 한국어로 옮겨
+      독자가 원문과 대조하지 못하게 만드는 것을 막는다. 두 목록은 한 계약의 양면이고, 조어 금지만
+      두면 그것을 지키려다 표준 용어까지 옮기는 결함이 그대로 열린다.
+    surface_forms:
+      keep_source: "영문 표기를 그대로 쓴다"
+      pair_first_mention: "첫 등장 자리에서 영문을 나란히 적고 그 뒤로는 한국어 표기를 쓴다"
+      unify: "같은 대상을 가리키는 두 표기를 하나로 모은다"
+    binding:
+      - id: identifier_bound_term_not_translated
+        rule: >-
+          3GPP 식별자(ASN.1 IE 이름 · MAC CE 이름 · capability 이름 · 절차 이름)를 이루는 영문
+          낱말은 산문에서도 그 영문 표기로 쓴다. 식별자는 영문인데 그것을 설명하는 문장만 한국어로
+          옮기면 독자가 두 표기를 잇지 못한다 — 표를 보며 원문을 되짚는 독자가 첫 번째 독자다.
+      - id: one_concept_one_surface
+        rule: >-
+          한 개념에는 한 표기만 쓴다. 같은 대상에 두 표기가 섞이면 독자는 둘이 다른 것인지
+          같은 것인지 본문만으로 판정할 수 없다.
+      - id: first_mention_pairs_source_term
+        rule: >-
+          한국어로 적기로 한 개념도 첫 등장 자리에서 표준 표기를 나란히 적는다. 병기 없는
+          한국어 표기는 원문 대조 경로를 끊는다.
+      - id: coinage_admitted_by_diff_not_memory
+        rule: >-
+          이 목록과 coined_terms 는 기억이 아니라 대조로 채운다. 본문에 등장한 표기 가운데
+          인용한 표준 원문에서 확인되지 않는 것이 새 항목 후보다. 사람이 지적해 준 항목만
+          담아 두면 지적받지 않은 같은 부류가 계속 통과한다.
+    terms:
+      - {ko: "갈래",        en: "Path",                  action: keep_source}
+      - {ko: "촉발",        en: "Trigger",               action: keep_source}
+      - {ko: "자원 집합",   en: "Resource Set",          action: keep_source}
+      - {ko: "임의 접속",   en: "Random Access",         action: keep_source}
+      - {ko: "임의접속",    en: "Random Access",         action: keep_source}
+      - {ko: "이중 접속",   en: "MR-DC",                 action: keep_source}
+      - {ko: "측정 보고",   en: "Measurement Report",    action: keep_source}
+      - {ko: "측정 결과",   en: "Measurement Result",    action: keep_source}
+      - {ko: "조기 동기",   en: "Early Synchronization", action: keep_source}
+      - {ko: "전환 명령",   en: "Switch Command",        action: keep_source}
+      - {ko: "셀 전환",     en: "Cell Switch",           action: keep_source}
+      - {ko: "조건부 LTM",  en: "CLTM",                  action: keep_source}
+      - {ko: "대상 셀",     en: "Target Cell",           action: keep_source}
+      - {ko: "서빙 셀",     en: "Serving Cell",          action: keep_source}
+      - {ko: "이웃 셀",     en: "Neighbor Cell",         action: keep_source}
+      - {ko: "소스 셀",     en: "Source Cell",           action: keep_source}
+      - {ko: "무선 베어러", en: "Radio Bearer",          action: keep_source}
+      - {ko: "엔티티",      en: "entity",                action: keep_source}
+      # 아래 여덟은 사람이 짚어 준 것이 아니라 candidate_detection 의 source_term_absent_from_body
+      # 가 잡아낸 것들이다. 인용한 원문에는 표기가 서 있는데 본문에는 한 번도 나타나지 않아,
+      # 본문이 그 개념을 한국어로 바꿔 부르고 있다는 것이 대조로 드러났다.
+      - {ko: "보고 설정",   en: "Reporting Setting",     action: keep_source,
+         note: "원문에 Report Configuration 으로도 선다 — 한국어 한 표기가 두 IE 를 덮고 있었다"}
+      - {ko: "자원 설정",   en: "Resource Configuration", action: keep_source}
+      - {ko: "측정 설정",   en: "Measurement Configuration", action: keep_source}
+      - {ko: "보안 키",     en: "Security Key",          action: keep_source}
+      - {ko: "매핑 목록",   en: "Mapping List",          action: keep_source}
+      - {ko: "프리앰블",    en: "Preamble",              action: keep_source}
+      - {ko: "초기화 설정", en: "Reset Configuration",   action: keep_source}
+      - {ko: "설정 갱신",   en: "Configuration Update",  action: keep_source}
+      # 아래 둘은 위 여덟과 같은 대조에서 뒤늦게 드러났다. 하나는 병기 갈래에서 약어를
+      # 면제하던 동안 가려져 있었고(성공 보고 ↔ SHR), 하나는 본문이 병기 없이 한국어로만
+      # 적어 원문 갈래로만 보였다(반영구 ↔ Semi-Persistent).
+      - {ko: "반영구",      en: "Semi-Persistent",       action: keep_source}
+      - {ko: "성공 보고",   en: "SHR",                   action: keep_source,
+         note: "원문 표기는 Successful Handover Report 이고 본문이 쓰는 표준 표기는 약어 SHR 이다"}
+      # 아래 하나는 식별자를 이루는 영문 낱말을 되짚는 자리에서만 한국어로 옮긴 꼴이다.
+      # 같은 문장이 앞에서는 표준 표기를 그대로 적고 뒤에서만 한국어로 바꿔 부르므로,
+      # 독자가 두 표기를 같은 것으로 잇지 못한다(identifier_bound_term_not_translated).
+      - {ko: "축약 형식",   en: "Truncated",             action: keep_source,
+         note: "MAC CE 이름 Truncated … MAC CE 를 이루는 낱말이다"}
+      # 아래 두 묶음은 번역 표기에 대한 검토에서 추가했다. 검사가 `ko` 문자열을 대조하므로
+      # 같은 개념의 다른 한국어 표기도 각각 등록한다(보안 키↔보안 열쇠 · 임의 접속↔무작위 접속 ·
+      # 엔티티↔개체 · 반영구↔반정적 · 조기 동기↔이른 동기 · 이중 접속↔다중 연결).
+      # 이 프로젝트에서는 해당 개념을 en의 원문 표기로 통일하며, 등록된 ko 표기는
+      # keep_source 검사 대상으로 삼는다.
+      - {ko: "보안 열쇠",   en: "Security Key",          action: keep_source}
+      - {ko: "보안키",      en: "Security Key",          action: keep_source}
+      - {ko: "무작위 접속", en: "Random Access",         action: keep_source}
+      - {ko: "개체",        en: "entity",                action: keep_source}
+      - {ko: "반정적",      en: "Semi-Persistent",       action: keep_source}
+      - {ko: "이른 동기",   en: "Early Synchronization", action: keep_source}
+      - {ko: "다중 연결",   en: "MR-DC",                 action: keep_source}
+      # 둘째 묶음은 같은 기준으로 산출물의 용어를 검토해 추가한 개념들이다. 판정 기준은
+      # 하나다 — 외래어로 굳은 말(빔 · 슬롯 · 심볼)은 그대로 두고, 표준이 영문 표기를 정해 둔
+      # 개념을 한자어로 옮겨 적은 자리만 되돌린다. 두 표기가 섞여 있던 자리(기준 신호 ↔ 참조신호 ·
+      # 물리채널 ↔ 물리 채널 · 무선링크 ↔ 무선 링크)는 섞인 표기를 각각 행으로 올린다.
+      - {ko: "반송파",      en: "Carrier",               action: keep_source}
+      - {ko: "부대역",      en: "Subband",               action: keep_source}
+      - {ko: "특수셀",      en: "SpCell",                action: keep_source}
+      - {ko: "논리채널",    en: "Logical Channel",       action: keep_source}
+      - {ko: "물리채널",    en: "Physical Channel",      action: keep_source}
+      - {ko: "물리 채널",   en: "Physical Channel",      action: keep_source}
+      - {ko: "기준 신호",   en: "Reference Signal",      action: keep_source}
+      - {ko: "참조신호",    en: "Reference Signal",      action: keep_source}
+      - {ko: "무선링크",    en: "Radio Link",            action: keep_source}
+      - {ko: "무선 링크",   en: "Radio Link",            action: keep_source}
+      - {ko: "제어 평면",   en: "Control Plane",         action: keep_source}
+      - {ko: "사용자 평면", en: "User Plane",            action: keep_source}
+      - {ko: "측정 갭",     en: "Measurement Gap",       action: keep_source}
+      - {ko: "재설정",      en: "Reconfiguration",       action: keep_source}
+      - {ko: "유휴",        en: "IDLE",                  action: keep_source}
+      - {ko: "처리량",      en: "throughput",            action: keep_source}
+      # 혼용 두 자리는 `unify` 로 남긴다. 한 개념에 두 한국어 표기가 섞여 있던 자리라, 표기를
+      # 영문으로 옮기는 것과 별개로 "두 표기가 섞였다" 를 잡는 행이 살아 있어야 한다.
+      - {ko: "목표 셀",     en: "Target Cell",           action: unify, unify_to: "Target Cell"}
+      - {ko: "서빙셀",      en: "Serving Cell",          action: unify, unify_to: "Serving Cell"}
+      # 아래 일곱은 식별자·절차 이름이 아닌 일반 신호 처리 개념이다.
+      # 개별 lexicon의 병기필요 판정과 first_mention_pairs_source_term binding에 따른다.
+      - {ko: "프리코딩", en: "precoding", action: pair_first_mention}  # 선형 가중 처리
+      - {ko: "변조", en: "modulation", action: pair_first_mention}  # 비트에서 성상점으로의 변환
+      - {ko: "성상점", en: "constellation point", action: pair_first_mention}  # 변조가 정한 복소 값
+      - {ko: "샘플", en: "sample", action: pair_first_mention}  # DFT 입력과 출력의 요소
+      - {ko: "채널코딩", en: "channel coding", action: pair_first_mention}  # 코드 블록 처리
+      - {ko: "스크램블링", en: "scrambling", action: pair_first_mention}  # 비트 처리
+      - {ko: "스크램블된", en: "scrambled", action: pair_first_mention}  # 그 비트 처리의 결과
+    terms_provenance: >-
+      초기 목록은 산출물 검토에서 나온 용어 지적을 바탕으로 작성했다. 당시 검토 우선순위는
+      현재 action 배정 기준으로 사용하지 않는다. 현재 keep_source는 표준에 영문 표기가 있고
+      본문에서 이를 한국어로 옮겨 적은 개념에 적용한다. 목록을 확장할 때는 candidate_detection으로
+      산출물과 인용 원문을 대조하고, 검토자가 제시한 용어에도 같은 판정 절차를 적용한다.
+
+    candidate_detection:
+      rule: >-
+        coinage_admitted_by_diff_not_memory에 따른 용어 후보 검출 규칙이다. 산출물과 인용 원문을
+        대조해 후보를 찾고, 각 후보를 보호 용어 목록 또는 non_terms로 분류한다.
+        미판정 후보가 남아 있으면 해당 검사를 통과할 수 없다.
+      sources:
+        - id: paired_in_body
+          rule: >-
+            본문이 한국어 표기 바로 뒤 괄호에 라틴 표기를 나란히 적은 자리. 본문 스스로 그
+            개념의 표준 표기를 안다고 선언한 자리이므로, 아는데도 한국어로 적기로 한 판단이
+            거기 있다. 그 판단은 본문이 아니라 이 선언에 있어야 한다.
+        - id: source_term_absent_from_body
+          rule: >-
+            인용한 표준 원문에 선 여러 낱말짜리 표기 가운데 본문에 한 번도 나타나지 않는 것.
+            본문에서 다른 표기로 옮긴 개념의 후보로 삼는다. 인용문에만 등장하고 본문이 다루지
+            않는 개념도 포함될 수 있으므로 문맥을 확인해 protected_keep_source 또는 non_terms로
+            판정한다. paired_in_body는 본문이 병기한 표기를 찾고, 이 갈래는 병기가 없는 후보를 찾는다.
+        - id: prefix_fused
+          rule: >-
+            보호 표기 앞에 다른 말이 붙어 한 어절이 된 자리(비서빙 셀 · L1측정 보고 꼴).
+            옮겨 적기를 잡는 행(protected_keep_source)의 경계가 어절 앞머리이므로, 앞말이
+            붙은 순간 그 행은 이 자리를 보지 못하고 지나간다. 앞 두 갈래도 이 자리를 잡지
+            못한다 — 병기가 없고, 원문 표기는 본문 어딘가에 이미 서 있기 때문이다. 후보는
+            붙은 앞말까지 이어 붙인 한국어 표기이고, 판정은 목록에 올리거나 non_terms 에
+            ko 로 적는 것이다. 앞말이 붙었다고 다른 개념이 되는 자리가 실제로 있으므로
+            (부정 접두 · 계층 접두), 검출은 후보를 세울 뿐 위반을 단정하지 않는다.
+      exempt_parentheticals:
+        - {id: release_code,   pattern: '^R\d+$',
+           why: "릴리스 귀속이지 개념 이름이 아니다"}
+        - {id: short_label,    pattern: '^[A-Za-z][A-Za-z0-9]?$',
+           why: "한두 글자짜리 기호·인터페이스 이름(타이머 T·계수 N·Xn) — 여러 낱말로 구성된 표준 용어 후보에서 제외한다"}
+        - {id: identifier,     pattern: '^[A-Za-z]+[0-9A-Za-z]*([-·][0-9A-Za-z\-]+)+$',
+           why: "ASN.1 IE·상수 이름 — 이미 영문 표기이므로 옮겨 적을 여지가 없다"}
+      exempt_rule: >-
+        면제 여부는 exempt_parentheticals의 표기 패턴으로 판정한다. 약어라는 이유만으로
+        일괄 면제하지 않는다. 과거 약어 일괄 면제 시 성공 보고(SHR)가 후보에서 누락됐으므로,
+        한국어와 약어를 병기한 경우에도 위 패턴에 해당하는지 확인한다.
+      phrase_boundary:
+        function_word_initial: ["The", "A", "An", "In", "On", "At", "For", "With", "By", "If",
+                                "When", "Where", "This", "That", "These", "Those", "Such",
+                                "Only", "Both", "And", "Or", "Not", "No", "It", "As", "From", "To", "Of"]
+        why: >-
+          원문에서 뽑는 표기는 첫 낱말이 대문자인 것을 이어 붙여 잡으므로 문장 첫머리의 기능어가
+          표기 앞에 붙어 따라 들어온다("The Random Access"). 기능어로 시작하는 조각은 표기가
+          아니라 문장 조각이다. 이 목록은 영어 기능어이지 이 도메인의 용어가 아니므로, 여기
+          적는 것이 검사를 특정 산출물에 맞추는 일이 되지 않는다.
+      english_inflection:
+        tail_suffix_pairs: [["ies", "y"], ["es", ""], ["s", ""]]
+        why: >-
+          라틴 표기를 본문·판정 목록과 맞댈 때는 수 변화를 함께 본다. 영어 이름은 끝 낱말이
+          수에 따라 모양을 바꾸므로, 끝 낱말만 이 짝대로 되돌린 꼴이 본문에 서 있거나 이미
+          판정을 받았다면 같은 표기로 친다. 한국어 쪽은 이미 match_rule 이 어미를 안고
+          대조하는데 라틴 쪽만 글자 그대로 맞대고 있어, 이미 판정한 이름의 복수형이 매번
+          새 후보로 다시 섰다. 되돌린 꼴이 실제로 본문이나 목록에 있을 때만 지우므로,
+          모양이 비슷하다는 이유로 후보가 조용히 사라지지 않는다. 이 짝은 영어 수 변화
+          규칙이지 이 도메인의 표기가 아니다.
+      non_terms:
+        - {en: "Network",       why: "문서가 두 주체를 가르는 이름(단말 ↔ 망)이고 표준 식별자에 매인 개념이 아니다"}
+        - {en: "may",           why: "규격 조동사 — 개념 이름이 아니다"}
+        - {en: "Update Clause", why: "원문 문장 조각(… update clause …) — 정의된 표기가 아니다"}
+        - {en: "Uu Relay",      why: "인터페이스 이름 Uu 에 낱말이 붙은 조각 — 이 산출물의 개념이 아니다"}
+        - {en: "Conditional Inter", why: "Conditional Inter-RAT … 의 잘린 앞부분 — 표기가 아니다"}
+        - {en: "Information Setup", why: "IE 이름의 잘린 조각 — 온전한 표기가 아니다"}
+        - {en: "Access Success",    why: "Random Access Success 의 잘린 조각"}
+        - {en: "Addition Preparation", why: "Secondary Node Addition Preparation 의 잘린 조각"}
+        - {en: "Addition Request",     why: "Secondary Node Addition Request 의 잘린 조각"}
+        - {en: "Change Indication",    why: "IE 이름의 잘린 조각"}
+        - {en: "Configuration Information", why: "IE 이름의 잘린 조각"}
+        - {en: "Mobility Information",      why: "IE 이름의 잘린 조각"}
+        - {en: "Random Access Resources",   why: "Random Access 가 이미 keep_source 이고 뒤 낱말은 일반명사다"}
+        - {en: "Reset Configuration List",  why: "Reset Configuration 의 목록형 IE 이름 — 그 표기로 덮인다"}
+        - {en: "Report Configuration",      why: "보고 설정 항목이 note 로 함께 안고 있다"}
+        - {en: "State-List",           why: "IE 이름 조각"}
+        - {en: "States Configurations List", why: "IE 이름 조각"}
+        - {en: "Mapping List",         why: "매핑 목록 항목이 이미 덮는다"}
+        - {en: "Triggered Mobility", why: "본문이 이 개념을 표준 약어 LTM 으로 적는다 — 한국어로 옮긴 자리가 아니다"}
+        - {en: "Random Access Preamble", why: "Random Access 와 프리앰블 이 각각 목록에 있어 두 표기로 덮인다"}
+        - {en: "Successful Handover Report", why: "본문이 쓰는 표준 표기는 약어 SHR 이고 한국어 표기 성공 보고 는 terms 에 있다"}
+        - {en: "RRC",                  why: "상위 계층(RRC) 의 괄호는 어느 계층인지 짚는 자리이지 상위 계층 을 옮긴 표기가 아니다"}
+        # 아래 여덟은 모두 같은 부류다 — 원문 이름의 머리 낱말이 약어(LTM · F1AP · UE)이거나
+        # 숫자를 안은 낱말(Case-6)이라, 대문자+소문자 어절만 이어 붙이는 추출이 머리를 자르고
+        # 뒤쪽만 후보로 세운 자리. 왼쪽으로 넓혀 온전한 이름을 세우는 길을 재어 보았으나
+        # 미판정 후보가 12종에서 30~117종으로 늘고 이미 선 판정 여럿이 도로 열려, 추출기는
+        # 그대로 두고 잘린 조각으로 판정한다. 사유에 온전한 원문 이름을 함께 적어 두면
+        # 조각만 보고도 무엇이 잘렸는지 되짚을 수 있다.
+        - {en: "Timing Request", why: "Case-6 Timing Request (MAC CE) 의 잘린 조각 — 머리 낱말이 숫자를 안아 추출이 자른 자리"}
+        - {en: "Handover Information Request", why: "LTM Handover Information Request 의 잘린 조각"}
+        - {en: "Handover Information Request Acknowledge", why: "LTM Handover Information Request Acknowledge 의 잘린 조각"}
+        - {en: "Change Information Required", why: "LTM Candidate PSCell Change Information Required IE 의 잘린 조각"}
+        - {en: "Addition Information Request", why: "LTM Candidate PSCell Addition Information Request IE 의 잘린 조각"}
+        - {en: "Addition Information Acknowledge", why: "LTM Candidate PSCell Addition Information Acknowledge IE 의 잘린 조각"}
+        - {en: "Information Update Acknowledge", why: "LTM Candidate PSCell Information Update Acknowledge 의 잘린 조각"}
+        - {en: "Context Request", why: "F1AP UE Context Request procedure 의 잘린 조각"}
+        # 아래 하나는 인용한 테스트 규격 표의 칸 이름이다(Derivation Path: TS 38.508-1 …).
+        # 표가 값을 어디서 끌어왔는지 가리키는 자리이지 이 산출물이 다루는 개념이 아니다.
+        - {en: "Derivation Path", why: "인용한 테스트 규격 표의 칸 이름 — 이 산출물이 부르는 개념이 아니다"}
+        - en: "Condition Candidate"
+          why: "38.533 테스트 표의 조건 라벨 일부다. 해당 표 인용에서만 판정하며 독립 ASN.1 IE 이름으로 보지 않는다."
+          source_context:
+            chunk_id: "38.533-6.3.5.1.4.3-001"
+            quoted_forms: ["Condition Candidate config and TCI_INFO"]
+        - en: "Condition Joint"
+          why: "38.533 테스트 표의 Joint 조건 라벨이다. 해당 표 인용에서만 판정하며 독립 ASN.1 IE 이름으로 보지 않는다."
+          source_context:
+            chunk_id: "38.533-6.3.5.1.4.3-001"
+            quoted_forms: ["Condition Joint AND Early DL Sync for test 1", "Condition Joint for test 2"]
+        - en: "Each Reporting Setting"
+          why: "Each는 해당 문장의 한정사이며 개념 이름은 이미 보호된 Reporting Setting이다. 정확한 규격 인용에서만 문장 조각으로 판정한다."
+          source_context:
+            chunk_id: "38.214-Rel-18-5.2.1.1-001"
+            quoted_forms: ["Each Reporting Setting ltm-CSI-ReportConfig is associated with a LTM-CSI-ResourceConfig"]
+        - en: "Prepared List"
+          why: "LTM Candidate PSCell Prepared List라는 원문 IE 이름의 잘린 조각이다. 이 CR의 정확한 이름 인용에서만 판정하며 일반적인 Prepared List 표기를 면제하지 않는다."
+          source_context:
+            chunk_id: "R3-258713-body-002"
+            quoted_forms: ["LTM Candidate PSCell Prepared List"]
+        - en: "Reference Configuration"
+          why: "이 원문 표의 라벨은 함께 인용된 ltm-ReferenceConfiguration 식별자를 가리킨다. 산출물은 식별자를 원문대로 사용하며 해당 표 라벨을 한국어 개념으로 옮기지 않았다."
+          source_context:
+            chunk_id: "38.423-9.1.1.1-001"
+            quoted_forms: [">Reference Configuration"]
+        - en: "Serving Cell No Security Change"
+          why: "원문 표 라벨 Serving Cell No Security Change ID에서 ID가 잘린 조각이다. 같은 인용의 ltm-ServingCellNoSecurityChangeID 식별자에 대응하며 이 문맥 밖의 표기는 다시 판정한다."
+          source_context:
+            chunk_id: "38.473-9.3.1.359-001"
+            quoted_forms: ["Serving Cell No Security Change ID"]
+      non_terms_rule: >-
+        칸은 두 가지다 — 라틴 표기로 판정하는 자리는 en, 한국어 표기로 판정하는 자리는 ko 다.
+        앞 두 갈래가 뽑는 후보는 라틴 표기이고 prefix_fused 가 뽑는 후보는 한국어 표기라,
+        같은 목록이 두 칸을 받는다. 여기 적는 것은 "옮겨 적지 않았다" 가 아니라 "이 표기로는
+        목록에 올리지 않는다" 와 그 이유다. 세 유형을 구분한다 — 표기가 아닌 것(문장 조각·조동사), 다른 표기가 이미 덮는 것,
+        본문이 표준 약어로 적어 옮긴 자리가 없는 것. 사유를 함께 적지 않은 항목은 판정이 아니라
+        목록에서 빼 둔 것이므로 사유 칸을 비우지 않는다.
+        특정 원문의 문장 조각·표 조건 라벨은 source_context의 chunk_id와 quoted_forms가 같은 원장 행에
+        모두 있을 때만 판정한다. 같은 표기가 다른 절이나 본문의 개념 이름으로 서면 다시 판정한다.
+  coined_terms:
+    - {term: "축",        replacement: "레이어 / 항목",           note: "glossary §1 [SPECTRA-coined]"}
+    - {term: "회수",      replacement: "표준 근거 확인 / 찾음"}
+    - {term: "결손",      surface_from: absence_vocabulary, replacement: {axis: not_found}}
+    - {term: "조인",      replacement: "연결 / 대응"}
+    - {term: "앵커",      replacement: "연결 지점",              note: "glossary §3.1 [SPECTRA-coined]"}
+    - {term: "전제선",    replacement: "구현 전제",                note: "glossary §4 [SPECTRA-coined]"}
+    - {term: "미결 항목", replacement: "확인 필요"}
+    - {term: "프로브",    replacement: "검색"}
+    - {term: "probe",     replacement: "검색"}
+    - {term: "census",    replacement: "전수 확인"}
+    - {term: "verdict",   replacement: "근거 상태"}
+    - {term: "disposition", replacement: "채택 근거"}
+    - {term: "corpus",    replacement: "SPECTRA 수집 범위 / 표준 문서 모음"}
+    - {term: "코퍼스",    replacement: "SPECTRA 수집 범위 / 표준 문서 모음"}
+    - {term: "결박",      replacement: "WI 대응 / 연결",       note: "feature ↔ WorkItem 을 잇는 판정. 생산자 어휘라 본문에는 '대응' 으로 적는다"}
+    - {term: "chunk",     replacement: "원문 구간",  note: "회수 단위의 내부 이름. 표준 문서에는 없는 낱말이라 본문에 서면 곧바로 생산자 어휘다"}
+    - {term: "chunkId",   replacement: "원문 구간 ID"}
+    - {term: "verbatim",  replacement: "원문 그대로"}
+    - {term: "owner_groups", replacement: "담당 그룹"}
+    # 아래 일곱은 화면(screen_surfaces)이 계약 밖에 있던 동안 흘린 것들이다. 전부
+    # 생성기가 제 부품을 부르는 이름이고, 인용한 표준 원문 어디에도 서지 않는다.
+    # 등재 시점에 본문 0건 · 화면 0건이라 지금 판정을 바꾸지 않는다 — 이 항목들이
+    # 막는 것은 다음에 같은 낱말이 다시 실리는 것이다.
+    - {term: "지면",     replacement: "문서",        note: "생성기가 기획서 본문을 부르는 이름. 독자는 자기가 보는 것을 문서라고 부른다"}
+    - {term: "원장",     replacement: "근거 목록",    note: "02_evidence_ledger.md 의 내부 이름"}
+    - {term: "전달본",   replacement: "발행한 판",    note: "산출물 한 벌을 가리키는 생산자 어휘"}
+    - {term: "계약",     replacement: "규칙",        note: "선언이 산출물에 지우는 의무의 내부 이름"}
+    - {term: "뷰",       replacement: "화면",        note: "독자에게는 화면이다. 뷰는 이 도구가 제 산출물을 부르는 이름이다"}
+    - {term: "판정어",   replacement: "판정",        note: "게이트가 쓰는 토큰의 이름"}
+    - {term: "문면",     replacement: "판정 문장",    note: "게이트 리포트가 인쇄하는 줄의 내부 이름"}
+  match_rule:
+    boundary: eojeol_affix
+    head: concatenation_of_atoms
+    tail: concatenation_of_atoms
+    allowed_prefixes: ["미", "비", "무", "불", "재"]
+    prefix_min_term_length: 2
+    allowed_suffixes: ["", "은", "는", "이", "가", "을", "를", "의", "에", "에서", "으로", "로",
+                       "와", "과", "도", "만", "마다", "별", "들", "임", "이다", "이며", "이고",
+                       "이라", "라는", "라고", "에는", "에도", "까지", "부터", "보다", "처럼",
+                       "다", "용", "는지", "음", "지만", "거나",
+                       "된", "된다", "될", "됨", "되는", "되지", "되고", "되며", "되어", "되었",
+                       "됐", "되거나",
+                       "한", "한다", "할", "함", "하는", "하지", "하고", "하며", "하여", "해야",
+                       "했"]
+    rule: >-
+      조어 검출의 경계 규칙이다. 한글은 어절 안에서 조사가 붙으므로 단순 부분문자열 대조는
+      '구축'에서 '축'을 잡는 오탐을 낸다. 그래서 어절에서 조어를 떼어 낸 뒤 앞에 남은 것이
+      허용 접두사를 이어 붙인 것이고 뒤에 남은 것이 허용 어미를 이어 붙인 것일 때만 위반으로
+      본다. 하나만 대조하지 않고 이어 붙임까지 보는 것은 한국어 어미가 겹쳐 붙기 때문이다 —
+      '에서의'는 '에서'+'의', '되었는지에'는 '되었'+'는지'+'에'다. 형태 하나씩 적어 넣는
+      목록으로는 겹침의 수만큼 빠지고, 빠진 형태는 검사 대상 밖이 되어 "위반 없음"과 구별되지
+      않는다. 목록은 조사와 서술 어미를 함께 담되 '하'·'되' 단음절은 담지 않는다(담으면
+      '축하'가 '축'+'하'로 갈린다). 그래도 한 음절 조어 뒤에 서술 어미가 그대로 이어지는 실제
+      낱말은 오탐이 될 수 있으므로, 반례가 나오면 그 원소를 목록에서 빼고 여기에 적는다.
+      ASCII 조어(probe · census · corpus)는 이 규칙 대신 단어 경계로 대조한다.
+      과거 검사는 금지어가 어절 첫머리에 있는 경우만 대조해 '미결박' 60건을 여섯
+      버전에서 검출하지 못했다. 현재는 금지어 앞뒤에 남은 문자열을 각각 허용
+      접두사·어미 목록과 대조한다. 당시 건수와 버전 수는 이 변경의 배경 기록이다.
+      allowed_prefixes 는 우리 생산자 어휘가 실제로 쓰는 부정·반복 접두사만 담는다. 뜻을
+      더하는 한자 접두사(저·고·과·초·총 …)는 담지 않는다 — 그것들은 조어를 굴절시키는 것이
+      아니라 다른 한자어를 만든다.
+      prefix_min_term_length 는 접두사 대조를 두 음절 이상 조어에만 적용한다는 뜻이다. 한
+      음절 조어 앞에 다른 형태소가 오면 굴절이 아니라 별개의 한자어일 공산이 압도적으로 크다 —
+      '축' 앞의 '비'·'저'·'압'은 '비축'·'저축'·'압축'이지 '축'의 활용이 아니다. 이 한 줄이
+      없으면 접두사 대조에서 한 음절 조어와 무관한 낱말까지 검출할 수 있다.
+  lane_surface:
+    acronym:                "약어"
+    expanded_or_descriptive: "풀이말"
+    anchor_identifier:      "연결 지점 식별자"
+  verdict_surface:
+    surface_from: absence_vocabulary
+    recovered:     "표준 근거 있음"
+    absent:        {axis: not_found, object: 검사한 자료 범위에서 검색어가 한 건도 일치하지 않음}
+    out_of_corpus: {axis: not_found, object: 대상 표준이 SPECTRA 수집 목록에 없음}
+    no_own_body_evidence: "규범 본문 근거 못 찾음 — 찾은 근거가 대상 표준의 규범 본문 밖에 있음"
+    inconclusive:  {axis: not_found, object: 검색어를 모두 확인하지 못해 추가 확인 필요}
+  gap_surface:
+    out_of_corpus: "인용한 표준 원문을 SPECTRA 수집 범위 안에서 확인할 수 없음"
+    background:    "의사결정 배경 추가 확인 필요"
+    inconclusive:  "검색어를 다 쓰지 않아 판정하지 못함"
+  gap_status_surface:
+    open:            "확인 필요"
+    return_to_step1: "검색부터 다시"
+  study_role_surface:
+    open_issue: "미결 쟁점"
+    agreement:  "합의"
+    evaluation: "평가 결과"
+    candidate:  "후보안"
+  join_tier_surface:
+    anchor: "이름 일치"          # 연결 지점 표기 자체가 그 feature 의 검색어
+    span:   "인용문 일치"        # 표기는 일반명이나 함께 뜬 인용 구간이 검색어를 담음
+  # 위 셀 값에 대응하는 공용 머리글이다. 과거 머리글 「채택 여부」는 셀 값인
+  # 「이름 일치 / 인용문 일치」와 의미가 달랐으므로 채택 근거로 통일한다.
+  join_tier_column: "채택 근거"
+  anchor_kind_surface:
+    asn1_ie:             "ASN.1 IE · 필드"
+    mac_ce:              "MAC CE"
+    dci_field:           "DCI 필드"
+    clause_citation:     "절 참조"
+    inter_node_message:  "시그널링 메시지"
+  exchange_means_surface:
+    rrc_configuration_ie:   "RRC 설정 IE"
+    rrc_uplink_message:     "상향 RRC 메시지"
+    mac_ce:                 "MAC CE"
+    dci:                    "DCI"
+    random_access:          "Random Access 절차"
+    ue_capability_transfer: "UE capability 전달"
+    inter_node_message:     "노드 간 메시지"
+    l1_measurement_report:  "L1 Measurement Report"
+    intra_ue_indication:    "단말 내부 계층 간 통보"
+    requirements:           "규범 요구사항"
+    test_case:              "적합성 테스트 케이스"
+  probe_method_surface:
+    semantic: "의미 검색"
+    lexical:  "키워드 검색"
+  probe_method_column: "검색 방식"
+  rule: >-
+    verdict 어휘는 기계 정본(retrieval_log · 게이트 앵커)에서는 영문 토큰 그대로 유지하고,
+    산출물 본문에는 verdict_surface 표기로 렌더한다. 두 표기의 대응은 이 선언이 정본이다.
+    gap_surface · gap_status_surface · study_role_surface · anchor_kind_surface ·
+    join_tier_surface ·
+    probe_method_surface 도 같은 규칙을 따른다 — 공백 식별자 `{레이어}.{종류}`, 공백 상태값,
+    study role 토큰, 연결 지점 종류 enum, 교환 수단 id, 검색 방식 enum 은 전부 기계 어휘이므로 본문에는
+    여기 적힌 표기로만 나타난다. 렌더러는 선언에 없는 토큰을 만나면 임의 표기를 짓지 않고
+    멈춘다. 한 마디 토큰(semantic · lexical)은 본문 전량 대조에 넣으면 표준 원문 인용을
+    오탐하므로 게이트가 걷지 않는다 — 그 갈래는 렌더러의 멈춤이 유일한 강제 지점이다.
+  binding:
+    - id: no_coined_term_in_body
+      rule: "coined_terms[].term 이 exempt_regions 밖의 본문에 등장하면 발행 불가."
+    - id: machine_prose_not_in_body
+      rule: >-
+        Step 1~4 가 남긴 기계 기록의 산문 필드(verdict_reason · drop 사유 등)를 본문에 그대로
+        싣지 않는다. 본문 문장은 로그의 구조 필드에서 렌더러가 독자 어휘로 짓는다. 기계 산문을
+        옮겨 붙이면 조어 금지가 데이터 경로로 우회되므로 경로 자체를 막는다.
+    - id: machine_token_not_in_body
+      rule: >-
+        verdict · 공백 종류 · 공백 상태 · study role 처럼 기계 정본이 쓰는 영문 토큰은
+        exempt_regions 밖의 본문에 그대로 나타날 수 없다. 산문 필드를 막아 둬도(위 binding)
+        식별자 필드에는 여전히 토큰이 남을 수 있으므로 별도로 검사한다.
+    - id: glossary_sync
+      rule: >-
+        glossary.md 가 [SPECTRA-coined] 로 표시한 용어는 coined_terms 에 등재돼 있어야 한다.
+        새 조어를 만들면서 이 목록에 넣지 않는 것이 이 계약의 유일한 우회 경로이므로 검사가 양방향으로 본다.
+
+# ---------------------------------------------------------------------------
+# 17. 섹션 분할 읽기 뷰 — 본체는 정본 그대로 두고, 읽은 텍스트를 헤딩에서만 자른다.
+#
+#     한 파일이 커서 자기가 읽을 자리를 못 찾겠다는 요구를 받는 자리다. 본체를 쪼개
+#     정본을 여럿으로 만들면 그때부터 어느 쪽이 진짜인지가 매번 문제가 되므로, 여기서는
+#     조각을 본체를 UTF-8로 읽은 문자열의 부분열로 정의한다 — 순서대로 이으면 개행을
+#     정규화해 읽은 본체 텍스트와 같아야 한다. 디스크의 원시 바이트나 개행 형식의 일치를
+#     보장하지는 않는다. 본체 변경 뒤 재생성하지 않았거나 손으로 고치면 뷰가 어긋날 수 있다.
+#     규칙을 여기 두는 이유는 분할 깊이와 이름 꼴을 뷰 쪽 코드가
+#     따로 들면 선언을 고쳐도 뷰만 옛 규칙으로 남기 때문이다.
+# ---------------------------------------------------------------------------
+reader_split:
+  declaration_site: "docs/capability/feature-planning/steps/layer_axis_map.yaml#reader_split (plan_split.py 가 읽는다)"
+  split_level: 2
+  index_name: "README.md"
+  part_pattern: "{index:02d}_{key}.md"
+  head_key: "head"
+  key_rule: >-
+    조각 이름의 key 는 선언된 id 에서만 온다 — 챕터·부록은 document_skeleton 의 id,
+    레이어 소절은 제목에 실린 축 id, 절차 소절은 synthesis.json 의 갈래 id 다. 소절 이름은
+    자기 챕터 id 를 앞에 달아 같은 축이 두 챕터에 나뉘어 나올 때를 구별한다. 선언에 대응이
+    없는 절은 문서 자신의 절 번호를 쓴다. 이 뷰에서 새 어휘를 만들지 않는다 — 조각 이름이
+    본문에 없는 말을 하면 그것이 곧 요약이고, 요약은 정본과 어긋날 수 있다.
+  binding:
+    - id: byte_subsequence
+      rule: >-
+        조각은 본체를 UTF-8로 읽은 문자열의 부분열이며 줄 경계에서만 잘린다. 조각을 순서대로
+        이어 붙인 결과는 개행을 정규화해 읽은 본체 텍스트와 같아야 한다. 기존 id는 유지하며,
+        이 항등식은 요약이나 재서술 없이 읽기 뷰가 본체 텍스트를 보존하는 근거다.
+    - id: regenerated_not_edited
+      rule: >-
+        분할 뷰는 합성이 본체를 낼 때마다 통째로 다시 만들어진다. 조각을 손으로 고치는 것은
+        산출물 손보수와 같은 부류이므로, 게이트가 본체에서 다시 계산한 분할과 대조해 멈춘다.
+    - id: index_present
+      rule: >-
+        조각 폴더는 인덱스 파일을 하나 갖는다. 인덱스는 정본이 어디인지 · 손대지 않는 이유 ·
+        조각 순서를 말한다. 인덱스도 생성물이라 본체에서 다시 만든 것과 같아야 한다.

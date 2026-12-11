@@ -1,0 +1,76 @@
+{
+  "_comment": "Phase-10 RAN3 설정. RAN1 config 기반 RAN3 맞춤.",
+  "scope": {
+    "wg": "RAN3",
+    "meeting_range": {
+      "start": 91,
+      "end": 133,
+      "_comment": "처리 대상 회의 범위. end 는 운영자가 수동 갱신. TSGR3_91 ~ TSGR3_133"
+    }
+  },
+  "neo4j": {
+    "uri": "bolt://localhost:7689",
+    "user": "neo4j",
+    "password_env": "NEO4J_PASSWORD",
+    "database": "neo4j"
+  },
+  "qdrant": {
+    "host": "localhost",
+    "port": 6333,
+    "collections": {
+      "tdoc_chunks": "ran3_tdoc_chunks",
+      "ts_sections": "ran3_ts_sections",
+      "cr_chunks": "ran3_cr_chunks",
+      "tr_sections": "ran3_tr_sections"
+    }
+  },
+  "ftp": {
+    "base_url": "https://www.3gpp.org/ftp/tsg_ran/WG3_Iu/",
+    "verify_ssl": true,
+    "timeout": 60
+  },
+  "paths": {
+    "source": "data/corpus/tsg/RAN/formal/meetings/RAN3/source",
+    "derived": "data/corpus/tsg/RAN/formal/meetings/RAN3/derived",
+    "logs": "logs/tsg/RAN/formal/RAN3/phase-10"
+  },
+  "phase11": {
+    "ts": {
+      "scope_specs": [
+        "38.401",
+        "38.410",
+        "38.411",
+        "38.412",
+        "38.413",
+        "38.414",
+        "38.415",
+        "38.420",
+        "38.421",
+        "38.422",
+        "38.423",
+        "38.424",
+        "38.425",
+        "38.455",
+        "38.460",
+        "38.461",
+        "38.462",
+        "38.463",
+        "38.470",
+        "38.471",
+        "38.472",
+        "38.473",
+        "38.474",
+        "38.475"
+      ],
+      "docx_input_dir": "ontology/input/tsg/RAN/formal/TS/RAN3"
+    },
+    "cr": {
+      "docx_input_dir": "data/corpus/tsg/RAN/formal/change-requests/RAN3/derived"
+    },
+    "tr": {
+      "docx_input_dir": "ontology/input/tsg/RAN/formal/TR/RAN3",
+      "tr_impact_csv": "ontology/input/tsg/RAN/formal/TR/RAN3/tr_impact_mapping.csv"
+    },
+    "state_file": "logs/tsg/RAN/formal/RAN3/phase-11/phase11_state.json"
+  }
+}

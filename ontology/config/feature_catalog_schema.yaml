@@ -1,0 +1,187 @@
+# SPECTRA Feature Catalog 항목 안내
+# =============================================================================
+# Purpose: 공통 Feature 후보 카탈로그의 정의 양식과 관계 생성 계약.
+# Curation: 22개 공통 후보에 원문·수집 데이터 대조 근거를 결합한다.
+# =============================================================================
+#
+# Usage:
+#   ontology/config/feature_catalog.yaml (feature 22개)가 본 schema 의 entry 양식을 따른다. 이 schema 파일을 읽는 코드는 없고, feature_catalog.yaml 은 scripts/common/ontology/validate_feature_catalog.py 가 따로 검사한다.
+#   현행 범위는 공통 후보 22개이며 검토 상태는 catalog curation_metadata와 evidence sidecar를 따른다.
+#
+# Validation: 신규 entry는 모두 아래 keys 만족해야 함.
+# =============================================================================
+
+schema_version: "2.0"
+schema_id: "https://w3id.org/spectra/feature_catalog_schema/2.0"
+
+# 필수 keys: name / introduced_in_release / spec_body_terms / related_sections
+# 선택 keys: related_ies_38_331 / related_ies_other / capability_items_38_306 /
+#            capability_items_other / related_wids / non_supported_contexts /
+#            related_features / disjoint_with / replaced_by / notes
+
+field_definitions:
+
+  name:
+    required: true
+    type: string
+    example: "Rel-16 Enhanced Type-II Codebook"
+    description: "Canonical feature name (1 line). Used as tdoc:Feature instance label."
+
+  introduced_in_release:
+    required: true
+    type: string
+    pattern: "^Rel-\\d+$"
+    example: "Rel-16"
+    description: "Release where this feature was first introduced. Property of tdoc:Feature."
+
+  spec_body_terms:
+    required: true
+    type: list[string]
+    example: ["typeII-r16", "eType-II", "paramCombination-r16"]
+    description: "TS 본문에서 해당 Feature를 찾는 검색어다. 검색어 확장에 사용하며, 실제 구성 관계는 별도로 원문을 검토한 assertion을 기준으로 적재한다."
+
+  related_ies_38_331:
+    required: false
+    type: list[string]
+    example: ["CodebookConfig", "CodebookConfig-r16"]
+    description: "Feature와 관련된 38.331 RRC IE 이름이다. 적재기는 feature_grounding_assertions.json의 원문 검토 결과와 이 목록이 일치하는지 확인한 뒤 Feature에서 기존 RRCParameter로 tdoc:usesIE 관계를 생성한다."
+
+  related_ies_other:
+    required: false
+    type: "list[{spec: string, ie_name: string}]"
+    example:
+      - {spec: "38.413", ie_name: "원문에서 검토한 IE 이름"}
+    description: "비RRC ASN.1 IE(NGAP / XnAP / F1AP / E1AP)를 기록하는 확장용 필드다. 현행 적재기는 이 필드를 관계 생성 입력으로 사용하지 않으므로, 확장 시 원문 검토·대상 식별·카탈로그 대조를 함께 구현한다."
+
+  related_sections:
+    required: true
+    type: "list[{spec: string, section: string, release_added: string?}]"
+    example:
+      - {spec: "38.214", section: "5.2.2.2.5", release_added: "Rel-16"}
+    description: "Feature 검색에 사용하는 TS 절 범위. Section의 구성 관계를 자동 생성하지 않는다. 실제 개념·절차·요구·시험 귀속 관계는 feature_grounding_assertions.json의 원문 근거 assertion만 적재한다. release_added는 해당 절의 최초 도입 release가 확인된 경우에 기록한다."
+
+  capability_items_38_306:
+    required: false
+    type: list[string]
+    example: ["codebookParameters", "codebookParametersAddition-r16", "codebookParametersetype2CJT-r18", "codebookParametersetype2DopplerCSI-r18"]
+    description: "38.306 capability 행의 정확한 첫 토큰이다. 적재기는 원문 검토 manifest와 이 목록을 대조한 뒤 Feature에서 CapabilityItem으로 tdoc:hasCapability 관계를 생성한다. IE와 CapabilityItem 사이의 tdoc:definedByIE 관계에는 별도 근거와 구현이 필요하다. 토큰 존재와 Feature 의미 귀속은 구분해 검토한다."
+
+  capability_items_other:
+    required: false
+    type: "list[{spec: string, item: string}]"
+    example:
+      - {spec: "38.101-1", item: "원문에서 검토한 capability 항목"}
+    description: "RAN4/RAN5 capability 항목(38.101-x, 38.508-1 등)을 기록하는 확장용 필드다. 현행 적재기는 이 필드를 관계 생성 입력으로 사용하지 않으므로, 확장 시 원문 검토·대상 식별·카탈로그 대조를 함께 구현한다."
+
+  related_wids:
+    required: false
+    type: list[string]
+    pattern: "^RP-\\d{5,7}$"
+    example: ["RP-182067"]
+    description: "Plenary WID/SID numbers. Reference only (RP-* body 미적재 정책, EP-1)."
+
+  non_supported_contexts:
+    required: false
+    type: "list[{spec: string, chapter: string, reason: string}]"
+    example:
+      - {spec: "38.211", chapter: "8", reason: "sidelink CSI-RS does not support eType-II codebook"}
+    description: "검색 결과를 해석할 때 이 Feature와 구분할 컨텍스트. retrieve.py가 카탈로그 정보의 non_supported_contexts로 반환하므로, 답변 작성 시 적용 범위를 대조한다."
+
+  replaced_by:
+    required: false
+    type: string
+    example: null
+    description: "전역 대체를 직접 입증하는 별도 원문 assertion이 있을 때만 사용할 수 있다. 현행 loader는 이 필드를 비워 두고 검토된 관계 manifest를 사용한다."
+
+  related_features:
+    required: false
+    type: list[string]
+    description: "원문에서 별도 선택지·설정 조건·동작 상호작용이 확인된 Feature. 전역 대체를 뜻하지 않으며 feature_grounding_assertions.json의 근거와 함께 relatedFeature를 생성한다."
+
+  disjoint_with:
+    required: false
+    type: list[string]
+    example:
+      - "Conditional Handover (CHO, Rel-16)"
+      - "Conditional PSCell Change (CPC, Rel-16)"
+      - "Subsequent Conditional PSCell Addition/Change (CPAC, Rel-18)"
+    description: |
+      이 feature와 의미적으로 별개이지만 spec body에 co-located되어 conflation 가능한
+      feature 이름 list. system_prompt Rule 25 + audit_answer Rule 25에서 강제.
+      Feature 개체 사이의 인용·의미 구분을 위한 application-level 관계이며,
+      현행 적재기는 이 목록에서 tdoc:disjointWith 관계를 자동 생성하지 않는다.
+      그래프에 관계를 적재할 때는 별도로 원문을 검토한 assertion이 필요하다.
+      OWL 클래스 배타성(owl:disjointWith)이나 개체 식별 구분(owl:differentFrom)을 선언하는 필드가 아니다.
+
+  notes:
+    required: false
+    type: string
+    description: "Free-text source and review notes."
+
+# =============================================================================
+# Top-level fields (catalog 전체 수준)
+# =============================================================================
+
+top_level_fields:
+  schema_version:
+    required: true
+    type: string
+    example: "2.0"
+
+  catalog_version:
+    required: true
+    type: string
+    example: "2.0.1"
+
+  total_features:
+    required: true
+    type: integer
+
+  features:
+    required: true
+    type: list[feature_entry]
+
+  disjoint_feature_groups:
+    required: false
+    type: list[dict]
+    description: |
+      의미적으로 별개이나 spec body에 co-located된 feature 묶음. 답변 합성 시
+      의미 혼동을 구분하는 데 사용한다.
+    example:
+      - id: "rel18_mobility_l1l2_vs_conditional"
+        description: "LTM vs Conditional Mobility family (CHO/CPC/CPAC)"
+        members:
+          - "LTM (L1/L2 Triggered Mobility, Rel-18)"
+          - "Conditional Handover (CHO, Rel-16)"
+          - "Conditional PSCell Change (CPC, Rel-16)"
+          - "Subsequent Conditional PSCell Addition/Change (CPAC, Rel-18)"
+        co_located_sections:
+          - {spec: "38.331", section: "5.3.5.13.6", note: "Subsequent CPAC reference config"}
+        audit_rule: 25
+
+# =============================================================================
+# 예시 — 현행 카탈로그의 Rel-16 Enhanced Type-II Codebook 항목
+# 관계 적재에는 이 항목과 일치하는 원문 검토 manifest도 필요하다.
+# =============================================================================
+
+example_entry:
+  name: "Rel-16 Enhanced Type-II Codebook"
+  introduced_in_release: "Rel-16"
+  spec_body_terms:
+    - "typeII-r16"
+    - "eType-II"
+    - "paramCombination-r16"
+    - "enhanced Type II"
+    - "enhanced Type-II"
+  related_ies_38_331:
+    - "CodebookConfig"
+    - "CodebookConfig-r16"
+  related_sections:
+    - {spec: "38.214", section: "5.2.2.2.5", release_added: "Rel-16"}
+  capability_items_38_306:
+    - "codebookParametersAddition-r16"
+    - "codebookParametersAdditionPerBC-r16"
+  related_wids:
+    - "RP-182067"
+  non_supported_contexts:
+    - {spec: "38.211", chapter: "8", reason: "Sidelink CSI-RS does not support enhanced Type-II codebook"}

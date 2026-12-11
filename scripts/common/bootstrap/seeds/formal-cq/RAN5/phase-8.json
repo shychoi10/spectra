@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "version": "3.0",
+    "created": "2026-04-17",
+    "description": "Phase-8 CR VectorDB CQ — RAN5 (정답은 cr_cq_gold 기준 정의)",
+    "qdrant_collection": "ran5_cr_chunks",
+    "criteria_gold": "match_mode=criteria_gold 인 CQ 는 정답을 이 파일에 적지 않는다. 검증기가 실행할 때 scripts/tsg/RAN/formal/common/cr_cq_gold.py 의 CRITERIA 기준을 Neo4j phase-4 CR 메타데이터와 Qdrant 헤더 청크에 대 보아 정답 집합을 만들고, TDoc 단위 상위 10 개의 정밀도를 무작위 기저율 문턱(k_min) 과 견주어 판정한다. 옛 expected_tdocs 는 같은 임베딩의 검색 결과나 제목 CONTAINS 몇 건에서 골라 검색 품질을 재지 못해 지웠다."
+  },
+  "questions": [
+    {
+      "cq_id": "RAN5-CR-CQ-001",
+      "category": "기술키워드검색",
+      "query": "NR CA maximum output power test case",
+      "description": "NR CA UE 최대 출력 전력 적합성 시험 관련 CR 검색",
+      "match_mode": "criteria_gold"
+    },
+    {
+      "cq_id": "RAN5-CR-CQ-002",
+      "category": "기술키워드검색",
+      "query": "RRC default pre-test configuration conformance",
+      "description": "RRC 기본 사전 시험 구성 관련 CR 검색",
+      "match_mode": "criteria_gold"
+    },
+    {
+      "cq_id": "RAN5-CR-CQ-003",
+      "category": "기술키워드검색",
+      "query": "measurement gap configuration reporting test",
+      "description": "측정 갭 설정 및 보고 적합성 시험 CR 검색",
+      "match_mode": "criteria_gold"
+    },
+    {
+      "cq_id": "RAN5-CR-CQ-004",
+      "category": "기술키워드검색",
+      "query": "FR2 beam management RSRP search procedure",
+      "description": "FR2 빔 관리 및 RSRP 기반 빔 탐색 절차 CR 검색",
+      "match_mode": "criteria_gold"
+    },
+    {
+      "cq_id": "RAN5-CR-CQ-005",
+      "category": "기술키워드검색",
+      "query": "RedCap UE conformance test requirements",
+      "description": "RedCap UE 적합성 시험 요구사항 CR 검색",
+      "match_mode": "criteria_gold"
+    },
+    {
+      "cq_id": "RAN5-CR-CQ-006",
+      "category": "기술키워드검색",
+      "query": "NR sidelink V2X default configuration",
+      "description": "NR Sidelink V2X 기본 설정 관련 CR 검색",
+      "match_mode": "criteria_gold"
+    }
+  ]
+}

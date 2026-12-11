@@ -1,0 +1,35 @@
+name: neo4j-ran3
+services:
+  neo4j-ran3:
+    image: neo4j:5.26.0@sha256:5a015e53de1895e7eee1574ae0325cf8c4b89587222778108c594bdd45a474b5
+    container_name: neo4j-tdoc-ran3
+    user: "1000:1000"
+    ports:
+      - "127.0.0.1:7476:7474"   # HTTP (RAN1: 7474, RAN2: 7475)
+      - "127.0.0.1:7689:7687"   # Bolt (RAN1: 7687, RAN2: 7688)
+    environment:
+      # 비밀번호는 이 작업 소스 루트의 .env에서 읽는다. 아래 예시 경로를 실제 경로로 바꾼다.
+      # 예: `docker compose --env-file "/path/to/spectra/.env" up -d`. 비밀번호가 비어 있으면 시작을 거절한다.
+      - NEO4J_AUTH=neo4j/${NEO4J_PASSWORD:?NEO4J_PASSWORD is unset; pass the repo-root .env via --env-file}
+      - NEO4J_PLUGINS=["apoc"]
+      - NEO4J_apoc_export_file_enabled=true
+      - NEO4J_apoc_import_file_enabled=true
+      - NEO4J_apoc_import_file_use__neo4j__config=true
+      - NEO4J_dbms_security_procedures_unrestricted=apoc.*
+      - NEO4J_dbms_security_procedures_allowlist=apoc.*
+      - NEO4J_server_memory_heap_initial__size=2G
+      - NEO4J_server_memory_heap_max__size=4G
+    volumes:
+      - neo4j-data-ran3:/data
+      - neo4j-logs-ran3:/logs
+      - ../../../../../../../ontology/output/tsg/RAN/formal/instances/phase-1/RAN3:/import/output/instances/phase-1/RAN3:ro
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p \"$${NEO4J_AUTH#neo4j/}\" 'RETURN 1' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  neo4j-data-ran3:
+  neo4j-logs-ran3:

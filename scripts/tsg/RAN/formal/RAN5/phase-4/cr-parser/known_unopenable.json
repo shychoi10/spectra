@@ -1,0 +1,112 @@
+{
+ "entries": [
+  {
+   "path": "data/corpus/tsg/RAN/formal/change-requests/RAN5/derived/Rel-18/TSG/RP-240174/38521-3_CR1743r1_(Rel-18)_R5-241785_Addition of new test case 6.4B.1.4_1.4 Frequency Error for Inter-band EN-DC including FR2 for 5 NR CCs.docx",
+   "sha256": "59e3d82d630cacb0e59cbd5e787507d57dffec29f110eced08b7c8a7a7ea9472",
+   "cause": "이름은 .docx 이지만 내용은 OLE 복합문서이고, 그 안에 암호화된 OOXML(IRM, EncryptedPackage 스트림)이 들어 있다. 라이선스 없이는 어떤 도구로도 본문을 꺼낼 수 없다.",
+   "checked_by": "OLE 헤더와 EncryptedPackage 스트림 확인"
+  },
+  {
+   "path": "data/corpus/tsg/RAN/formal/change-requests/RAN5/derived/Rel-18/TSG/RP-240174/38521-3_CR1744r1_(Rel-18)_R5-241786_Addition of new test case 6.4B.1.4_1.5 Frequency Error for Inter-band EN-DC including FR2 for 6 NR CCs.docx",
+   "sha256": "0183172a38998fb0c390dd7dc64db19e1370250d541a4fd1af27f17c81710ebc",
+   "cause": "이름은 .docx 이지만 내용은 OLE 복합문서이고, 그 안에 암호화된 OOXML(IRM, EncryptedPackage 스트림)이 들어 있다. 라이선스 없이는 어떤 도구로도 본문을 꺼낼 수 없다.",
+   "checked_by": "OLE 헤더와 EncryptedPackage 스트림 확인"
+  },
+  {
+   "path": "data/corpus/tsg/RAN/formal/change-requests/RAN5/derived/Rel-18/TSG/RP-240174/38521-3_CR1745r1_(Rel-18)_R5-241787_Addition of new test case 6.4B.1.4_1.6 Frequency Error for Inter-band EN-DC including FR2 for 7 NR CCs.docx",
+   "sha256": "3ec3de0af9ab97c3ffacf2ca70df5dd964c5ed1fcd347a45d24c756c9be4d109",
+   "cause": "이름은 .docx 이지만 내용은 OLE 복합문서이고, 그 안에 암호화된 OOXML(IRM, EncryptedPackage 스트림)이 들어 있다. 라이선스 없이는 어떤 도구로도 본문을 꺼낼 수 없다.",
+   "checked_by": "OLE 헤더와 EncryptedPackage 스트림 확인"
+  },
+  {
+   "path": "data/corpus/tsg/RAN/formal/change-requests/RAN5/derived/Rel-18/TSG/RP-240174/38521-3_CR1746r1_(Rel-18)_R5-241788_Addition of new test case 6.4B.1.4_1.7 Frequency Error for Inter-band EN-DC including FR2 for 8 NR CCs.docx",
+   "sha256": "ff458b2355ac388e5ab030e1e355aed5ed0b7692fd7a58cd16190cfdc8513306",
+   "cause": "이름은 .docx 이지만 내용은 OLE 복합문서이고, 그 안에 암호화된 OOXML(IRM, EncryptedPackage 스트림)이 들어 있다. 라이선스 없이는 어떤 도구로도 본문을 꺼낼 수 없다.",
+   "checked_by": "OLE 헤더와 EncryptedPackage 스트림 확인"
+  },
+  {
+   "path": "data/corpus/tsg/RAN/formal/change-requests/RAN5/derived/Rel-15/TSG/RP-200064/38521-1_CR0793r1_(Rel-16)_R5-200972_0439r2_0793_38.521-1_Correction Table 6.2.3.4.1-3.doc",
+   "sha256": "7a05d5264c52f75d6124697c7fb117b761276c3b747d0ede3985bbd281256df2",
+   "cause": "LibreOffice 변환 2,400초 미완료",
+   "checked_by": "LibreOffice headless 변환 재시도 후 출력 없음"
+  },
+  {
+   "path": "data/corpus/tsg/RAN/formal/change-requests/RAN5/derived/Rel-15/TSG/RP-200064/38521-1_CR0825_(Rel-16)_R5-200757   A-MPR NS_05 and NS_05U.doc",
+   "sha256": "35b6cf700c13962bff5d83cffe128f5f019aafec68721d4eadf85736dfee2e6a",
+   "cause": "LibreOffice 변환 2,400초 미완료",
+   "checked_by": "LibreOffice headless 변환 재시도 후 출력 없음"
+  },
+  {
+   "path": "data/corpus/tsg/RAN/formal/change-requests/RAN5/derived/Rel-15/TSG/RP-200064/38521-1_CR0831r1_(Rel-16)_R5-201238  AMPR_NS_18.doc",
+   "sha256": "d9d45282bf5d37ae08ec83a00445f701c153d39d9e35082311f5367812aa1ed1",
+   "cause": "LibreOffice 변환 2,400초 미완료",
+   "checked_by": "LibreOffice headless 변환 재시도 후 출력 없음"
+  },
+  {
+   "path": "data/corpus/tsg/RAN/formal/change-requests/RAN5/derived/Rel-16/TSG/RP-192466/38521-1_CR0752r1_(Rel-16)_R5-199329   A-MPR NS_05.doc",
+   "sha256": "6449f94dbc1df23d31bfcbc02a2bc9bd46063596eae6474a0bf08157c192c50f",
+   "cause": "LibreOffice 변환 2,400초 미완료",
+   "checked_by": "LibreOffice headless 변환 재시도 후 출력 없음"
+  },
+  {
+   "path": "data/corpus/tsg/RAN/formal/change-requests/RAN5/derived/Rel-16/TSG/RP-192466/38521-1_CR0753_(Rel-16)_R5-198526  A-MPR NS_43.doc",
+   "sha256": "92451c75c7a773dbf84638c7a0109073c1e93d52377d9c4b9d49b378232f5240",
+   "cause": "LibreOffice 변환 2,400초 미완료",
+   "checked_by": "LibreOffice headless 변환 재시도 후 출력 없음"
+  },
+  {
+   "path": "data/corpus/tsg/RAN/formal/change-requests/RAN5/derived/Rel-16/TSG/RP-200070/38521-1_CR0832r1_(Rel-16)_R5-201069 Adding n65 A-MPR and emission requirements 38521-1-g20.doc",
+   "sha256": "0141ec4088c56117187aaedc4e39a653fc42b70cf18d77a520f9336c2ee1ab09",
+   "cause": "LibreOffice 변환 2,400초 미완료",
+   "checked_by": "LibreOffice headless 변환 재시도 후 출력 없음"
+  },
+  {
+   "path": "data/corpus/tsg/RAN/formal/change-requests/RAN5/derived/Rel-16/TSG/RP-200578/38521-1_CR0862r1_(Rel-16)_R5-202821 Update of 6.2.3, NS_40.doc",
+   "sha256": "a686f3f8e5059c0a01ef5c3e2624905f35fce44a71129e9395a81e3c89b5f90c",
+   "cause": "LibreOffice 변환 2,400초 미완료",
+   "checked_by": "LibreOffice headless 변환 재시도 후 출력 없음"
+  },
+  {
+   "path": "data/corpus/tsg/RAN/formal/change-requests/RAN5/derived/Rel-16/TSG/RP-200578/38521-1_CR0863r1_(Rel-16)_R5-202822 test case 6.2.3 NS_41.doc",
+   "sha256": "12153825b47deea5fe64280923f14b01a455fcbb5d7bb448ecd961becdf693c6",
+   "cause": "LibreOffice 변환 2,400초 미완료",
+   "checked_by": "LibreOffice headless 변환 재시도 후 출력 없음"
+  },
+  {
+   "path": "data/corpus/tsg/RAN/formal/change-requests/RAN5/derived/Rel-16/TSG/RP-200578/38521-1_CR0864r1_(Rel-16)_R5-202714 test case 6.2.3 NS_42.doc",
+   "sha256": "81ea92d13065e7a682fbf8b14b36a53e1f206f306c42a9c22341fdfc9678b05b",
+   "cause": "LibreOffice 변환 2,400초 미완료",
+   "checked_by": "LibreOffice headless 변환 재시도 후 출력 없음"
+  },
+  {
+   "path": "data/corpus/tsg/RAN/formal/change-requests/RAN5/derived/Rel-16/TSG/RP-200578/38521-1_CR0894r1_(Rel-16)_R5-202887 NS_05 corrections 38521-1-g30.doc",
+   "sha256": "a86dc0a5928147c1270a93d7d1ea35cccc395a200086a10753425f160f5d4701",
+   "cause": "LibreOffice 변환 2,400초 미완료",
+   "checked_by": "LibreOffice headless 변환 재시도 후 출력 없음"
+  },
+  {
+   "path": "data/corpus/tsg/RAN/formal/change-requests/RAN5/derived/Rel-16/TSG/RP-200589/38521-1_CR0865_(Rel-16)_R5-201772.doc",
+   "sha256": "ced0bff3f8c43104de963668a5e3c3df33f2707095e3abc9ce0b9f2f87792415",
+   "cause": "LibreOffice 변환 2,400초 미완료",
+   "checked_by": "LibreOffice headless 변환 재시도 후 출력 없음"
+  },
+  {
+   "path": "data/corpus/tsg/RAN/formal/change-requests/RAN5/derived/Rel-16/TSG/RP-201461/38521-1_CR0916r1_(Rel-16)_R5-204823  NS_47 test frequencies.doc",
+   "sha256": "9ac5859e3a76bebd05e403fd0589323832d6dffcc767d944fae6a54071cb2bdc",
+   "cause": "LibreOffice 변환 2,400초 미완료",
+   "checked_by": "LibreOffice headless 변환 재시도 후 출력 없음"
+  },
+  {
+   "path": "data/corpus/tsg/RAN/formal/change-requests/RAN5/derived/Rel-16/TSG/RP-201461/38521-1_CR0985r1_(Rel-16)_R5-204826_3977r1_R16_new Band_38.521-1_AMPR_NS_48.doc",
+   "sha256": "cc066400082aff07740cb04bd256debd29d94b5a166553eab06f237a81294201",
+   "cause": "LibreOffice 변환 2,400초 미완료",
+   "checked_by": "LibreOffice headless 변환 재시도 후 출력 없음"
+  },
+  {
+   "path": "data/corpus/tsg/RAN/formal/change-requests/RAN5/derived/Rel-16/TSG/RP-202235/38521-1_CR1096r1_(Rel-16)_R5-206750 Adding n26 Tx reqs 38521-1-g50.doc",
+   "sha256": "b0288e2d911677beb97a6f5ddf4998c316ed99b9aa4c81e8af8b7eca2cc6bcc6",
+   "cause": "LibreOffice 변환 2,400초 미완료",
+   "checked_by": "LibreOffice headless 변환 재시도 후 출력 없음"
+  }
+ ]
+}

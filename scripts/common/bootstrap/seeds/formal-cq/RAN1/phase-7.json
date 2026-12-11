@@ -1,0 +1,456 @@
+{
+  "metadata": {
+    "version": "1.0",
+    "created": "2026-02-10",
+    "description": "Phase-7 CQ 42개 — TS Section 시맨틱 검색 및 LLM 답변 검증",
+    "spec": "tdoc_vectorDB_specs(TS).md §4.3-4.10",
+    "categories": [
+      "시나리오1_기술키워드검색",
+      "시나리오2_TS필터검색",
+      "시나리오7_시맨틱검색",
+      "F_메타데이터필터",
+      "E_엣지케이스",
+      "LLM_답변품질"
+    ],
+    "success_criteria": {
+      "precision_at_5": ">=60%",
+      "recall_at_10": ">=90%",
+      "metadata_accuracy": "100%",
+      "filter_accuracy": "100%"
+    },
+    "design_cqs": 42,
+    "total_cqs": 29,
+    "active_cqs": 29,
+    "defer_cqs": 0
+  },
+  "questions": [
+    {
+      "id": "TS-CQ-1-1",
+      "category": "시나리오1_기술키워드검색",
+      "scenario": "시나리오 1: 기술 키워드로 TS 본문 검색",
+      "question": "PDSCH resource mapping",
+      "search_query": "PDSCH resource mapping",
+      "filters": {},
+      "expected_sections": [
+        "38.211-7.3.1"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10"
+    },
+    {
+      "id": "TS-CQ-1-2",
+      "category": "시나리오1_기술키워드검색",
+      "scenario": "시나리오 1: 기술 키워드로 TS 본문 검색",
+      "question": "SRS frequency hopping",
+      "search_query": "SRS frequency hopping",
+      "filters": {},
+      "expected_sections": [
+        "38.211-6.4.1.4.3",
+        "38.214-6.2.1"
+      ],
+      "match_mode": "exact_any",
+      "recall_at": 10,
+      "success_criteria": "Recall@10"
+    },
+    {
+      "id": "TS-CQ-1-3",
+      "category": "시나리오1_기술키워드검색",
+      "scenario": "시나리오 1: 기술 키워드로 TS 본문 검색",
+      "question": "HARQ-ACK codebook determination",
+      "search_query": "HARQ-ACK codebook determination",
+      "filters": {},
+      "expected_sections": [
+        "38.213-9.1"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10"
+    },
+    {
+      "id": "TS-CQ-1-4",
+      "category": "시나리오1_기술키워드검색",
+      "scenario": "시나리오 1: 기술 키워드로 TS 본문 검색",
+      "question": "DCI format 0_1",
+      "search_query": "DCI format 0_1",
+      "filters": {},
+      "expected_sections": [
+        "38.212-7.3.1"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10",
+      "note": "Giant section(23 chunks) 분할로 개별 chunk 유사도가 형제 DCI 섹션보다 낮을 수 있음"
+    },
+    {
+      "id": "TS-CQ-1-5",
+      "category": "시나리오1_기술키워드검색",
+      "scenario": "시나리오 1: 기술 키워드로 TS 본문 검색",
+      "question": "SS-RSRP definition",
+      "search_query": "SS-RSRP definition",
+      "filters": {},
+      "expected_sections": [
+        "38.215-5.1.1"
+      ],
+      "match_mode": "exact_any",
+      "recall_at": 5,
+      "success_criteria": "Recall@5"
+    },
+    {
+      "id": "TS-CQ-1-6",
+      "category": "시나리오1_기술키워드검색",
+      "scenario": "시나리오 1: 기술 키워드로 TS 본문 검색",
+      "question": "PRACH preamble format",
+      "search_query": "PRACH preamble format",
+      "filters": {},
+      "expected_sections": [
+        "38.211-6.3.3"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10"
+    },
+    {
+      "id": "TS-CQ-2-1",
+      "category": "시나리오2_TS필터검색",
+      "scenario": "시나리오 2: TS 번호 + 기술 키워드 조합 검색",
+      "question": "power control in 38.213",
+      "search_query": "power control",
+      "filters": {
+        "specNumber": "38.213"
+      },
+      "expected_sections": [
+        "38.213-7"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 5,
+      "success_criteria": "Recall@5"
+    },
+    {
+      "id": "TS-CQ-2-2",
+      "category": "시나리오2_TS필터검색",
+      "scenario": "시나리오 2: TS 번호 + 기술 키워드 조합 검색",
+      "question": "CSI reporting in 38.214",
+      "search_query": "CSI reporting",
+      "filters": {
+        "specNumber": "38.214"
+      },
+      "expected_sections": [
+        "38.214-5.2"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 5,
+      "success_criteria": "Recall@5"
+    },
+    {
+      "id": "TS-CQ-2-3",
+      "category": "시나리오2_TS필터검색",
+      "scenario": "시나리오 2: TS 번호 + 기술 키워드 조합 검색",
+      "question": "modulation in 38.211",
+      "search_query": "modulation",
+      "filters": {
+        "specNumber": "38.211"
+      },
+      "expected_sections": [
+        "38.211-5.1"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 5,
+      "success_criteria": "Recall@5"
+    },
+    {
+      "id": "TS-CQ-2-4",
+      "category": "시나리오2_TS필터검색",
+      "scenario": "시나리오 2: TS 번호 + 기술 키워드 조합 검색",
+      "question": "resource allocation in 38.214",
+      "search_query": "resource allocation",
+      "filters": {
+        "specNumber": "38.214"
+      },
+      "expected_sections": [
+        "38.214-5.1.2"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 5,
+      "success_criteria": "Recall@5"
+    },
+    {
+      "id": "TS-CQ-7-1",
+      "category": "시나리오7_시맨틱검색",
+      "scenario": "시나리오 7: 시맨틱 검색 (유사 의미)",
+      "question": "빔 관리",
+      "search_query": "빔 관리",
+      "filters": {},
+      "expected_sections": [
+        "38.213-7"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10"
+    },
+    {
+      "id": "TS-CQ-7-2",
+      "category": "시나리오7_시맨틱검색",
+      "scenario": "시나리오 7: 시맨틱 검색 (유사 의미)",
+      "question": "전력 제어",
+      "search_query": "전력 제어",
+      "filters": {},
+      "expected_sections": [
+        "38.213-7"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10"
+    },
+    {
+      "id": "TS-CQ-7-3",
+      "category": "시나리오7_시맨틱검색",
+      "scenario": "시나리오 7: 시맨틱 검색 (유사 의미)",
+      "question": "channel estimation for demodulation",
+      "search_query": "channel estimation for demodulation",
+      "filters": {},
+      "expected_sections": [
+        "38.211-7.4"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10"
+    },
+    {
+      "id": "TS-CQ-7-4",
+      "category": "시나리오7_시맨틱검색",
+      "scenario": "시나리오 7: 시맨틱 검색 (유사 의미)",
+      "question": "UE procedure for determining slot format",
+      "search_query": "UE procedure for determining slot format configuration",
+      "filters": {},
+      "expected_sections": [
+        "38.213-11"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10",
+      "note": "slot format determination — section 11.1.1 직접 타겟"
+    },
+    {
+      "id": "TS-CQ-F-1",
+      "category": "F_메타데이터필터",
+      "scenario": "메타데이터 필터링 테스트",
+      "question": "CSI in 38.214",
+      "search_query": "CSI",
+      "filters": {
+        "specNumber": "38.214"
+      },
+      "expected_filter_field": "specNumber",
+      "expected_filter_value": "38.214",
+      "recall_at": 10,
+      "success_criteria": "100% filter accuracy"
+    },
+    {
+      "id": "TS-CQ-F-2",
+      "category": "F_메타데이터필터",
+      "scenario": "메타데이터 필터링 테스트",
+      "question": "OFDM in 38.211",
+      "search_query": "OFDM",
+      "filters": {
+        "specNumber": "38.211"
+      },
+      "expected_filter_field": "specNumber",
+      "expected_filter_value": "38.211",
+      "recall_at": 10,
+      "success_criteria": "100% filter accuracy"
+    },
+    {
+      "id": "TS-CQ-F-3",
+      "category": "F_메타데이터필터",
+      "scenario": "메타데이터 필터링 테스트",
+      "question": "physical channel level 1",
+      "search_query": "physical channel",
+      "filters": {
+        "level": 1
+      },
+      "expected_filter_field": "level",
+      "expected_filter_value": 1,
+      "recall_at": 10,
+      "success_criteria": "100% filter accuracy"
+    },
+    {
+      "id": "TS-CQ-F-4",
+      "category": "F_메타데이터필터",
+      "scenario": "메타데이터 필터링 테스트",
+      "question": "measurement in 38.215",
+      "search_query": "measurement",
+      "filters": {
+        "specNumber": "38.215"
+      },
+      "expected_filter_field": "specNumber",
+      "expected_filter_value": "38.215",
+      "recall_at": 10,
+      "success_criteria": "100% filter accuracy"
+    },
+    {
+      "id": "TS-CQ-E-1",
+      "category": "E_엣지케이스",
+      "scenario": "엣지 케이스 테스트",
+      "question": "xyzabc123",
+      "search_query": "xyzabc123",
+      "filters": {},
+      "expected_sections": [],
+      "match_mode": "none",
+      "max_score": 0.3,
+      "recall_at": 10,
+      "success_criteria": "similarity < 0.3"
+    },
+    {
+      "id": "TS-CQ-E-2",
+      "category": "E_엣지케이스",
+      "scenario": "엣지 케이스 테스트",
+      "question": "the UE shall",
+      "search_query": "the UE shall",
+      "filters": {},
+      "expected_sections": [],
+      "match_mode": "noise_check",
+      "recall_at": 10,
+      "success_criteria": "noise level check"
+    },
+    {
+      "id": "TS-CQ-E-3",
+      "category": "E_엣지케이스",
+      "scenario": "엣지 케이스 테스트",
+      "question": "38.214",
+      "search_query": "38.214",
+      "filters": {},
+      "expected_sections": [],
+      "match_mode": "noise_check",
+      "recall_at": 10,
+      "success_criteria": "search behavior check"
+    },
+    {
+      "id": "TS-CQ-E-4",
+      "category": "E_엣지케이스",
+      "scenario": "엣지 케이스 테스트",
+      "question": "In NR, how does the UE determine the number of HARQ-ACK bits to report on PUCCH?",
+      "search_query": "In NR, how does the UE determine the number of HARQ-ACK bits to report on PUCCH?",
+      "filters": {},
+      "expected_sections": [
+        "38.213-9"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10"
+    },
+    {
+      "id": "TS-CQ-E-5",
+      "category": "E_엣지케이스",
+      "scenario": "엣지 케이스 테스트",
+      "question": "DCI format 0_1 frequency domain resource assignment",
+      "search_query": "DCI format 0_1 frequency domain resource assignment",
+      "filters": {},
+      "expected_sections": [
+        "38.212-7.3.1"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10",
+      "note": "Giant section 분할 chunk → DCI format 계열 prefix 매칭"
+    },
+    {
+      "id": "TS-CQ-E-6",
+      "category": "E_엣지케이스",
+      "scenario": "엣지 케이스 테스트",
+      "question": "SS-RSRP applicable for",
+      "search_query": "SS-RSRP applicable for",
+      "filters": {},
+      "expected_sections": [
+        "38.215-5.1.1"
+      ],
+      "match_mode": "exact_any",
+      "recall_at": 5,
+      "success_criteria": "Recall@5"
+    },
+    {
+      "id": "TS-CQ-LLM-001",
+      "category": "LLM_답변품질",
+      "scenario": "LLM 답변 품질 검증",
+      "persona": "HW/SW 엔지니어",
+      "question": "Downlink resource allocation type 0의 절차를 설명해줘",
+      "search_query": "Downlink resource allocation type 0",
+      "filters": {},
+      "expected_sections": [
+        "38.214-5.1.2.2"
+      ],
+      "match_mode": "prefix",
+      "ground_truth": "UE는 bitmap 기반으로 RBG 할당을 결정한다.",
+      "recall_at": 5,
+      "success_criteria": "Ground Truth 핵심 내용 포함",
+      "note": "부모/형제 섹션(5.1.2.2.2, 5.1.2.2.3)도 관련 — prefix 완화"
+    },
+    {
+      "id": "TS-CQ-LLM-002",
+      "category": "LLM_답변품질",
+      "scenario": "LLM 답변 품질 검증",
+      "persona": "HW/SW 엔지니어",
+      "question": "DCI format 0_1에 포함된 필드 목록은?",
+      "search_query": "DCI format 0_1 fields",
+      "filters": {},
+      "expected_sections": [
+        "38.212-7.3.1"
+      ],
+      "match_mode": "prefix",
+      "ground_truth": "Frequency domain, Time domain, Modulation and coding scheme 등",
+      "recall_at": 10,
+      "success_criteria": "Ground Truth 핵심 내용 포함",
+      "note": "DCI format 계열 섹션 prefix 매칭"
+    },
+    {
+      "id": "TS-CQ-LLM-003",
+      "category": "LLM_답변품질",
+      "scenario": "LLM 답변 품질 검증",
+      "persona": "IP/특허팀",
+      "question": "Type-2 HARQ-ACK codebook 결정 절차는?",
+      "search_query": "Type-2 HARQ-ACK codebook determination procedure",
+      "filters": {},
+      "expected_sections": [
+        "38.213-9.1"
+      ],
+      "match_mode": "prefix",
+      "ground_truth": "UE는 DAI counter 기반으로 HARQ-ACK codebook을 결정한다.",
+      "recall_at": 10,
+      "success_criteria": "Ground Truth 핵심 내용 포함",
+      "note": "HARQ-ACK codebook 9.1 하위 섹션 전체가 관련 — prefix 완화"
+    },
+    {
+      "id": "TS-CQ-LLM-004",
+      "category": "LLM_답변품질",
+      "scenario": "LLM 답변 품질 검증",
+      "persona": "전략/기획",
+      "question": "38.214 Section 5.2 CSI 관련 하위 구조를 요약해줘",
+      "search_query": "CSI framework reporting configuration",
+      "filters": {
+        "specNumber": "38.214"
+      },
+      "expected_sections": [
+        "38.214-5.2"
+      ],
+      "match_mode": "prefix",
+      "ground_truth": "5.2.1 보고 설정, 5.2.2 채널 상태 정보 계산 등",
+      "recall_at": 10,
+      "success_criteria": "Ground Truth 핵심 내용 포함"
+    },
+    {
+      "id": "TS-CQ-LLM-005",
+      "category": "LLM_답변품질",
+      "scenario": "LLM 답변 품질 검증",
+      "persona": "HW/SW 엔지니어",
+      "question": "빔 관리 절차를 설명해줘",
+      "search_query": "빔 관리",
+      "filters": {},
+      "expected_sections": [
+        "38.213-7"
+      ],
+      "match_mode": "prefix",
+      "ground_truth": "UE는 beam failure detection, beam selection 절차를 수행한다.",
+      "recall_at": 10,
+      "success_criteria": "Ground Truth 핵심 내용 포함"
+    }
+  ]
+}

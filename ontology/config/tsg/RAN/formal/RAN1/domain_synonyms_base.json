@@ -1,0 +1,951 @@
+{
+  "metadata": {
+    "version": "1.0.0",
+    "wg": "RAN1",
+    "source_boundary": "curated-v1",
+    "global_groups": [
+      "beam",
+      "MIMO",
+      "CSI",
+      "PDCCH",
+      "PDSCH",
+      "PUSCH",
+      "PUCCH",
+      "power_control",
+      "timing",
+      "HARQ",
+      "sidelink",
+      "positioning",
+      "NTN",
+      "duplex",
+      "AI_ML",
+      "wake_up",
+      "coverage",
+      "cross_spec",
+      "codebook_typeII",
+      "codebook_typeI",
+      "tci_state",
+      "tci_unified",
+      "control_resource_set",
+      "tci_pdcch_candidate",
+      "bfd_bfr",
+      "bfd_bfr_scell",
+      "bfd_bfr_multi_set",
+      "ltm",
+      "ltm_nrdc"
+    ],
+    "description": "RAN1 수동 도메인 원천. 추출 용어·절 목록은 Section/CR/TR 생산자가 재생성한다.",
+    "provenance": {
+      "reviewed_snapshot_sha256": "6e184b550fae0c5912461a5510592e7bdcd6e014da00a40fe3addda0d0c65f05",
+      "reviewed_snapshot_path": "ontology/config/tsg/RAN/formal/RAN1/domain_synonyms.json",
+      "policy": "04 writes only ts_terms/related_sections for existing groups. Other authored fields are retained. Expanded terms/sections are omitted: current domain_keywords are read at build time and fresh Section/CR/TR outputs extend them. F-2.1 groups retain the immutable authored entry, verified equal to the reviewed snapshot. Global groups refer to the unchanged shared curated base. Automatically discovered phase-5-tr entries are regenerated.",
+      "global_source": {
+        "path": "ontology/config/domain_synonyms_base.json",
+        "sha256": "ae55567dbf8a180bacf031397a7ddacc1662530bc6927ffcd64daf2d8eb76825"
+      },
+      "groups": {
+        "beam": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/beam",
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/text_domain_keywords/beam"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "MIMO": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/MIMO",
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/text_domain_keywords/MIMO"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "CSI": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/CSI",
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/text_domain_keywords/CSI"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "PDCCH": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/PDCCH",
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/text_domain_keywords/PDCCH"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "PDSCH": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/PDSCH",
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/text_domain_keywords/PDSCH"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "PUSCH": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/PUSCH",
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/text_domain_keywords/PUSCH"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "PUCCH": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/PUCCH",
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/text_domain_keywords/PUCCH"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "power_control": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/power_control",
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/text_domain_keywords/power_control"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "timing": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/timing",
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/text_domain_keywords/timing"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "HARQ": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/HARQ",
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/text_domain_keywords/HARQ"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "sidelink": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/sidelink",
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/text_domain_keywords/sidelink"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "positioning": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/positioning",
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/text_domain_keywords/positioning"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "NTN": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/NTN",
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/text_domain_keywords/NTN"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "duplex": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/duplex"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "AI_ML": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "wake_up": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/wake_up"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "coverage": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "cross_spec": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source"
+          ],
+          "term_sources": [],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "mobility": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/mobility"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "multi_TRP": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/multi_TRP"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "MBS": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/MBS"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "SDT": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/SDT"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "channel_coding": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/channel_coding"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "IAB": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/IAB"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "NOMA": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/NOMA"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "NCR": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/NCR"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "waveform": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN1/domain_keywords.json#/section_domain_keywords/waveform"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "srs_resource_set": {
+          "kind": "authored-body-alias",
+          "commit": "f97061da3ecac577f937adf68ab1de3de202838b",
+          "path": "ontology/config/tsg/RAN/formal/RAN1/domain_synonyms.json",
+          "pointer": "/synonyms/srs_resource_set",
+          "evidence": "F-2.1 metadata enhancement_log declares the authored group; current entry equals that immutable entry.",
+          "entry_sha256": "fb65afcf1e8a17dc952984263befb12693b39259063d88f4e5d84959ea1094fa",
+          "historical_path_components": [
+            "ontology",
+            "config",
+            "RAN1",
+            "domain_synonyms.json"
+          ]
+        },
+        "pucch_format": {
+          "kind": "authored-body-alias",
+          "commit": "f97061da3ecac577f937adf68ab1de3de202838b",
+          "path": "ontology/config/tsg/RAN/formal/RAN1/domain_synonyms.json",
+          "pointer": "/synonyms/pucch_format",
+          "evidence": "F-2.1 metadata enhancement_log declares the authored group; current entry equals that immutable entry.",
+          "entry_sha256": "887002ce1c549907d8b87cb64c9c952b2088dbf9e94af7cd88ff3c2c2e64287e",
+          "historical_path_components": [
+            "ontology",
+            "config",
+            "RAN1",
+            "domain_synonyms.json"
+          ]
+        },
+        "pusch_repetition": {
+          "kind": "authored-body-alias",
+          "commit": "f97061da3ecac577f937adf68ab1de3de202838b",
+          "path": "ontology/config/tsg/RAN/formal/RAN1/domain_synonyms.json",
+          "pointer": "/synonyms/pusch_repetition",
+          "evidence": "F-2.1 metadata enhancement_log declares the authored group; current entry equals that immutable entry.",
+          "entry_sha256": "7ff44f8f4b71581ebf1f4fb55c0f28889bd0bbb6ad0dbc592dc4dacfa6ca9b0d",
+          "historical_path_components": [
+            "ontology",
+            "config",
+            "RAN1",
+            "domain_synonyms.json"
+          ]
+        },
+        "harq_codebook": {
+          "kind": "authored-body-alias",
+          "commit": "f97061da3ecac577f937adf68ab1de3de202838b",
+          "path": "ontology/config/tsg/RAN/formal/RAN1/domain_synonyms.json",
+          "pointer": "/synonyms/harq_codebook",
+          "evidence": "F-2.1 metadata enhancement_log declares the authored group; current entry equals that immutable entry.",
+          "entry_sha256": "42637fb97d2d81ce69118103be060948c7e88ace66c708b645cc5e86f90feef0",
+          "historical_path_components": [
+            "ontology",
+            "config",
+            "RAN1",
+            "domain_synonyms.json"
+          ]
+        },
+        "cqi_table": {
+          "kind": "authored-body-alias",
+          "commit": "f97061da3ecac577f937adf68ab1de3de202838b",
+          "path": "ontology/config/tsg/RAN/formal/RAN1/domain_synonyms.json",
+          "pointer": "/synonyms/cqi_table",
+          "evidence": "F-2.1 metadata enhancement_log declares the authored group; current entry equals that immutable entry.",
+          "entry_sha256": "e4d42e63b34244d5dcf420204c5f40a1ef5b7be5c375cb0bfab50674dc4e44ce",
+          "historical_path_components": [
+            "ontology",
+            "config",
+            "RAN1",
+            "domain_synonyms.json"
+          ]
+        },
+        "prach_format": {
+          "kind": "authored-body-alias",
+          "commit": "f97061da3ecac577f937adf68ab1de3de202838b",
+          "path": "ontology/config/tsg/RAN/formal/RAN1/domain_synonyms.json",
+          "pointer": "/synonyms/prach_format",
+          "evidence": "F-2.1 metadata enhancement_log declares the authored group; current entry equals that immutable entry.",
+          "entry_sha256": "f2b992b419d036489d5f51499a6204fdbc0d635ed4803118b0999ff77a7ad33f",
+          "historical_path_components": [
+            "ontology",
+            "config",
+            "RAN1",
+            "domain_synonyms.json"
+          ]
+        },
+        "dmrs_config": {
+          "kind": "authored-body-alias",
+          "commit": "f97061da3ecac577f937adf68ab1de3de202838b",
+          "path": "ontology/config/tsg/RAN/formal/RAN1/domain_synonyms.json",
+          "pointer": "/synonyms/dmrs_config",
+          "evidence": "F-2.1 metadata enhancement_log declares the authored group; current entry equals that immutable entry.",
+          "entry_sha256": "37b121737adaa94dcb1475392919fd87541f59bca1677f83ef1eabbd30a5b926",
+          "historical_path_components": [
+            "ontology",
+            "config",
+            "RAN1",
+            "domain_synonyms.json"
+          ]
+        },
+        "ptrs_config": {
+          "kind": "authored-body-alias",
+          "commit": "f97061da3ecac577f937adf68ab1de3de202838b",
+          "path": "ontology/config/tsg/RAN/formal/RAN1/domain_synonyms.json",
+          "pointer": "/synonyms/ptrs_config",
+          "evidence": "F-2.1 metadata enhancement_log declares the authored group; current entry equals that immutable entry.",
+          "entry_sha256": "05021e95ede4911f2e209c24aa84cb58cb0bc3d674a2f31b2cfaa075e5b8a747",
+          "historical_path_components": [
+            "ontology",
+            "config",
+            "RAN1",
+            "domain_synonyms.json"
+          ]
+        }
+      },
+      "commit_path_coordinates": "For commit-based entries, path is the current repository coordinate; join historical_path_components with a slash to locate the original entry at commit. The authored entry SHA and JSON pointer remain unchanged."
+    }
+  },
+  "synonyms": {
+    "beam": {
+      "description": "빔 관련 기술 용어",
+      "context": "beam management, beam indication, beam reporting",
+      "source": "original",
+      "korean": [
+        "빔"
+      ]
+    },
+    "MIMO": {
+      "description": "다중 안테나 기술 용어",
+      "context": "MIMO transmission, spatial multiplexing, diversity",
+      "source": "original",
+      "korean": [
+        "다중 안테나",
+        "코드북",
+        "프리코딩"
+      ]
+    },
+    "CSI": {
+      "description": "채널 상태 정보 관련 용어",
+      "context": "CSI reporting, CSI measurement, CSI-RS resource",
+      "source": "original",
+      "korean": [
+        "채널 상태 정보"
+      ]
+    },
+    "PDCCH": {
+      "description": "물리 하향링크 제어 채널 용어",
+      "context": "PDCCH monitoring, PDCCH candidate, control resource set",
+      "source": "original"
+    },
+    "PDSCH": {
+      "description": "물리 하향링크 공유 채널 용어",
+      "context": "PDSCH scheduling, PDSCH reception, data transmission",
+      "source": "original"
+    },
+    "PUSCH": {
+      "description": "물리 상향링크 공유 채널 용어",
+      "context": "PUSCH transmission, UL scheduling, grant",
+      "source": "original"
+    },
+    "PUCCH": {
+      "description": "물리 상향링크 제어 채널 용어",
+      "context": "PUCCH resource, UCI multiplexing",
+      "source": "original"
+    },
+    "power_control": {
+      "description": "전력 제어 관련 용어",
+      "context": "UL power control, power headroom",
+      "source": "original",
+      "korean": [
+        "전력 제어",
+        "전력제어"
+      ]
+    },
+    "timing": {
+      "description": "타이밍 관련 용어",
+      "context": "timing adjustment, frame structure",
+      "source": "original",
+      "korean": [
+        "타이밍",
+        "타이밍 어드밴스"
+      ]
+    },
+    "HARQ": {
+      "description": "HARQ 관련 용어",
+      "context": "HARQ operation, ACK/NACK feedback",
+      "source": "original",
+      "korean": [
+        "재전송"
+      ]
+    },
+    "sidelink": {
+      "description": "사이드링크 관련 용어",
+      "context": "sidelink communication, V2X",
+      "source": "original",
+      "korean": [
+        "사이드링크"
+      ]
+    },
+    "positioning": {
+      "description": "측위 관련 용어",
+      "context": "UE positioning, location service",
+      "source": "original",
+      "korean": [
+        "측위"
+      ]
+    },
+    "NTN": {
+      "description": "비지상 네트워크 관련 용어",
+      "context": "NR NTN, satellite communication",
+      "source": "original",
+      "korean": [
+        "비지상",
+        "비지상망",
+        "비지상 네트워크",
+        "위성"
+      ]
+    },
+    "duplex": {
+      "description": "듀플렉스 관련 용어",
+      "context": "duplex operation, half-duplex, full-duplex",
+      "source": "original",
+      "korean": [
+        "듀플렉스"
+      ]
+    },
+    "AI_ML": {
+      "description": "AI/ML 관련 용어",
+      "context": "AI/ML for air interface, beam prediction, CSI compression",
+      "source": "original",
+      "korean": [
+        "인공지능",
+        "기계학습"
+      ]
+    },
+    "wake_up": {
+      "description": "Wake-up 관련 용어",
+      "context": "low power wake-up, power saving",
+      "source": "original",
+      "korean": [
+        "저전력",
+        "절전"
+      ]
+    },
+    "coverage": {
+      "description": "커버리지 관련 용어",
+      "context": "coverage enhancement, cell edge",
+      "source": "original",
+      "korean": [
+        "커버리지",
+        "커버리지 향상"
+      ]
+    },
+    "cross_spec": {
+      "description": "Cross-Spec 영향 관련",
+      "context": "CR의 다중 Spec 영향, 연관 변경",
+      "source": "original"
+    },
+    "mobility": {
+      "description": "L1/L2-triggered Mobility 및 핸드오버 관련 용어",
+      "context": "L1/L2-triggered Mobility, handover (Rel-18)",
+      "source": "review_2026-04-24",
+      "korean": [
+        "이동성",
+        "핸드오버",
+        "셀 전환"
+      ]
+    },
+    "multi_TRP": {
+      "description": "Multi-TRP 전송/수신 관련 용어",
+      "context": "Multi-TRP transmission/reception (Rel-17/18)",
+      "source": "review_2026-04-24",
+      "korean": [
+        "다중 TRP",
+        "다중 송수신점"
+      ]
+    },
+    "MBS": {
+      "description": "Multicast/Broadcast Services 관련 용어",
+      "context": "Multicast and Broadcast Services (Rel-17)",
+      "source": "review_2026-04-24",
+      "korean": [
+        "멀티캐스트",
+        "브로드캐스트",
+        "방송 서비스"
+      ]
+    },
+    "SDT": {
+      "description": "Small Data Transmission 관련 용어",
+      "context": "Small Data Transmission in inactive state (Rel-17)",
+      "source": "review_2026-04-24",
+      "korean": [
+        "소량 데이터 전송",
+        "비활성 전송"
+      ]
+    },
+    "channel_coding": {
+      "description": "채널 코딩 및 변조 관련 용어",
+      "context": "Channel coding and modulation (38.212)",
+      "source": "review_2026-04-24",
+      "korean": [
+        "채널 코딩",
+        "변조",
+        "부호화"
+      ]
+    },
+    "IAB": {
+      "description": "Integrated Access and Backhaul 관련 용어",
+      "context": "Integrated Access and Backhaul (Rel-16/17)",
+      "source": "review_2026-04-24",
+      "korean": [
+        "통합 액세스 백홀",
+        "백홀",
+        "중계"
+      ]
+    },
+    "NOMA": {
+      "description": "Non-Orthogonal Multiple Access 관련 용어",
+      "context": "Non-Orthogonal Multiple Access (TR 38.812, Rel-16 SI)",
+      "source": "review_2026-04-24",
+      "korean": [
+        "비직교 다중 접속",
+        "다중 사용자 접속"
+      ]
+    },
+    "NCR": {
+      "description": "Network-Controlled Repeater 관련 용어",
+      "context": "Network-Controlled Repeaters (TR 38.867, Rel-18)",
+      "source": "review_2026-04-24",
+      "korean": [
+        "네트워크 제어 중계기",
+        "중계기"
+      ]
+    },
+    "waveform": {
+      "description": "Waveform / OFDM signal generation — 38.211 ch5 (OFDM baseband signal generation, modulation)",
+      "context": "OFDM baseband signal generation and modulation",
+      "source": "phase-claude-judgment-2026-04-25",
+      "korean": [
+        "파형",
+        "OFDM 신호",
+        "서브캐리어"
+      ]
+    },
+    "srs_resource_set": {
+      "description": "SRS resource configuration (RAN1 PHY)",
+      "ts_terms": [
+        "SRS",
+        "sounding reference signal",
+        "SRS-Config",
+        "srs-Resource",
+        "srs-ResourceSet",
+        "SRS-ResourceId",
+        "usage"
+      ],
+      "related_ies_38_331": [
+        "SRS-Config",
+        "SRS-Resource",
+        "SRS-ResourceSet"
+      ],
+      "related_sections": [
+        "38.211-6.4.1.4",
+        "38.214-6.2"
+      ],
+      "context": "Rel-15 base SRS. CSI acquisition (DL/UL reciprocity) + UL beam management."
+    },
+    "pucch_format": {
+      "description": "PUCCH format configuration (RAN1 UL control)",
+      "ts_terms": [
+        "PUCCH",
+        "PUCCH-Config",
+        "PUCCH-Resource",
+        "format 0",
+        "format 1",
+        "format 2",
+        "format 3",
+        "format 4"
+      ],
+      "related_ies_38_331": [
+        "PUCCH-Config",
+        "PUCCH-Resource",
+        "PUCCH-ResourceSet"
+      ],
+      "related_sections": [
+        "38.213-9",
+        "38.211-6.3.2"
+      ],
+      "context": "PUCCH formats 0-4. UCI multiplexing format selection."
+    },
+    "pusch_repetition": {
+      "description": "PUSCH repetition (RAN1 UL coverage enhancement)",
+      "ts_terms": [
+        "PUSCH repetition",
+        "pusch-RepTypeIndicator",
+        "Type A repetition",
+        "Type B repetition",
+        "repK"
+      ],
+      "related_ies_38_331": [
+        "PUSCH-Config",
+        "PUSCH-ConfigType"
+      ],
+      "related_sections": [
+        "38.214-6.1.2.1"
+      ],
+      "context": "Rel-16 PUSCH repetition Type A/B for coverage enhancement."
+    },
+    "harq_codebook": {
+      "description": "HARQ codebook (RAN1 ACK feedback)",
+      "ts_terms": [
+        "HARQ codebook",
+        "Type-1 HARQ",
+        "Type-2 HARQ",
+        "Type-3 HARQ",
+        "semi-static codebook",
+        "dynamic codebook",
+        "enhanced dynamic"
+      ],
+      "related_ies_38_331": [
+        "PUCCH-Config",
+        "PDSCH-CodeBlockGroupTransmission"
+      ],
+      "related_sections": [
+        "38.213-9.1.2",
+        "38.213-9.1.3"
+      ],
+      "context": "Type-1/2/3 HARQ codebook. Rel-16 enhanced dynamic codebook."
+    },
+    "cqi_table": {
+      "description": "CQI MCS table (RAN1 link adaptation)",
+      "ts_terms": [
+        "CQI",
+        "cqi-Table",
+        "MCS table",
+        "QAM table",
+        "low SE",
+        "high SE"
+      ],
+      "related_ies_38_331": [
+        "CSI-ReportConfig"
+      ],
+      "related_sections": [
+        "38.214-5.2.2.1",
+        "38.214-5.1.3.1"
+      ],
+      "context": "CQI Table 5.2.2.1-2 (QPSK/16QAM/64QAM), 256QAM, 1024QAM. cqi-Table choice."
+    },
+    "prach_format": {
+      "description": "PRACH format / preamble (RAN1 random access)",
+      "ts_terms": [
+        "PRACH",
+        "preamble",
+        "rach-ConfigGeneric",
+        "format A1",
+        "format B4",
+        "ssb-perRACH-Occasion",
+        "msg1-FDM"
+      ],
+      "related_ies_38_331": [
+        "RACH-ConfigCommon",
+        "RACH-ConfigGeneric"
+      ],
+      "related_sections": [
+        "38.211-6.3.3",
+        "38.213-8"
+      ],
+      "context": "PRACH format selection + RACH config (rach-ConfigGeneric)."
+    },
+    "dmrs_config": {
+      "description": "DM-RS configuration (RAN1 PDSCH/PUSCH DM-RS)",
+      "ts_terms": [
+        "DMRS",
+        "DM-RS",
+        "dmrs-Type1",
+        "dmrs-Type2",
+        "antennaPorts",
+        "maxLength",
+        "phaseTrackingRS"
+      ],
+      "related_ies_38_331": [
+        "DMRS-DownlinkConfig",
+        "DMRS-UplinkConfig"
+      ],
+      "related_sections": [
+        "38.211-7.4.1.1",
+        "38.211-6.4.1.1"
+      ],
+      "context": "DM-RS Type 1/2 configuration."
+    },
+    "ptrs_config": {
+      "description": "Phase Tracking RS (RAN1)",
+      "ts_terms": [
+        "PTRS",
+        "PT-RS",
+        "phase tracking",
+        "ptrs-Density"
+      ],
+      "related_ies_38_331": [
+        "PTRS-DownlinkConfig",
+        "PTRS-UplinkConfig"
+      ],
+      "related_sections": [
+        "38.211-7.4.1.2"
+      ],
+      "context": "Phase tracking RS for high-frequency operation."
+    }
+  },
+  "spec_mappings": {
+    "38.211": "Physical channels and modulation",
+    "38.212": "Multiplexing and channel coding",
+    "38.213": "Physical layer procedures for control",
+    "38.214": "Physical layer procedures for data",
+    "38.215": "Physical layer measurements",
+    "38.201": "Physical layer; General description",
+    "38.202": "Physical layer services provided by the physical layer"
+  },
+  "work_item_mappings": {
+    "NR_eMIMO-Core": [
+      "MIMO",
+      "CSI",
+      "beam",
+      "codebook"
+    ],
+    "NR_MIMO_evo_DL_UL-Core": [
+      "MIMO",
+      "CSI",
+      "beam",
+      "codebook"
+    ],
+    "NR_LPWUS-Core": [
+      "wake_up",
+      "power_control",
+      "DRX"
+    ],
+    "NR_NTN_enh-Core": [
+      "NTN",
+      "timing",
+      "Doppler"
+    ],
+    "NR_SL_enh2-Core": [
+      "sidelink",
+      "V2X"
+    ],
+    "NR_pos_enh2-Core": [
+      "positioning",
+      "PRS"
+    ],
+    "FS_NR_AIML_tic": [
+      "AI_ML",
+      "beam",
+      "CSI"
+    ]
+  }
+}

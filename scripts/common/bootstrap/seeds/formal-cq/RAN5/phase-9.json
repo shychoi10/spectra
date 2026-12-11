@@ -1,0 +1,106 @@
+{
+  "metadata": {
+    "version": "1.0",
+    "created": "2026-04-17",
+    "description": "Phase-9 TR VectorDB CQ — RAN5 전수 3 TR 기반 시맨틱/필터/교차 시나리오",
+    "qdrant_collection": "ran5_tr_sections",
+    "selection_method": "Qdrant top-K 검색 결과 중 query 시맨틱 관련성 확인된 sectionId 선정"
+  },
+  "questions": [
+    {
+      "cq_id": "RAN5-TR-CQ-001",
+      "category": "시맨틱검색",
+      "query": "measurement uncertainty derivation FR2 UE",
+      "description": "FR2 UE 측정 불확도 도출 방법론",
+      "expected_section_ids": [
+        "38.903-1",
+        "38.903-B.1",
+        "38.903-E.3.5.1"
+      ],
+      "selection_method": "Qdrant top-5 중 MU/uncertainty 관련성 확인",
+      "match_mode": "contains_any",
+      "min_score": 0.4,
+      "expected_min_rows": 1
+    },
+    {
+      "cq_id": "RAN5-TR-CQ-002",
+      "category": "시맨틱검색",
+      "query": "test tolerance calculation methodology",
+      "description": "Test Tolerance 산출 방법론",
+      "expected_section_ids": [
+        "38.903-A.2",
+        "38.903-A",
+        "38.903-A.3"
+      ],
+      "selection_method": "Qdrant top-5 중 TT 방법론 섹션",
+      "match_mode": "contains_any",
+      "min_score": 0.4,
+      "expected_min_rows": 1
+    },
+    {
+      "cq_id": "RAN5-TR-CQ-003",
+      "category": "시맨틱검색+필터",
+      "query": "test point derivation NR radio transmission",
+      "description": "NR RF Test Point 도출",
+      "filter": {
+        "trNumber": "38.905"
+      },
+      "expected_section_ids": [
+        "38.905-D.1",
+        "38.905-4.1.1.8",
+        "38.905-4.1.1.5"
+      ],
+      "selection_method": "trNumber=38.905 필터 + Qdrant top-5",
+      "match_mode": "contains_any",
+      "min_score": 0.4,
+      "expected_min_rows": 1
+    },
+    {
+      "cq_id": "RAN5-TR-CQ-004",
+      "category": "시맨틱검색+필터",
+      "query": "network slicing full stack testing",
+      "description": "Network Slicing Full Stack 시험",
+      "filter": {
+        "trNumber": "38.918"
+      },
+      "expected_section_ids": [
+        "38.918-5.1.1",
+        "38.918-4.1",
+        "38.918-6"
+      ],
+      "selection_method": "trNumber=38.918 필터 + Qdrant top-5 (Conclusions 포함)",
+      "match_mode": "contains_any",
+      "min_score": 0.4,
+      "expected_min_rows": 1
+    },
+    {
+      "cq_id": "RAN5-TR-CQ-005",
+      "category": "시맨틱검색",
+      "query": "uncorrelated uncertainty statistical treatment",
+      "description": "비상관 불확도 통계 처리",
+      "expected_section_ids": [
+        "38.903-4.4.4",
+        "38.903-4.4.6"
+      ],
+      "selection_method": "Qdrant top-5 중 통계/상관 처리 섹션",
+      "match_mode": "contains_any",
+      "min_score": 0.4,
+      "expected_min_rows": 1
+    },
+    {
+      "cq_id": "RAN5-TR-CQ-006",
+      "category": "시맨틱검색",
+      "query": "OTA TRP measurement grid influence uncertainty",
+      "description": "OTA TRP 측정 그리드 영향 불확도",
+      "expected_section_ids": [
+        "38.903-B.2.2.22",
+        "38.903-B.2.1.24",
+        "38.903-B.2.2.29"
+      ],
+      "selection_method": "Qdrant top-5 중 OTA grid uncertainty 섹션",
+      "match_mode": "contains_any",
+      "min_score": 0.4,
+      "expected_min_rows": 1
+    }
+  ]
+}

@@ -1,0 +1,2544 @@
+{
+  "schema": 1,
+  "classification": "authored_competency_question_contracts",
+  "scope": "formal RAN1-RAN5 phases 1-9 and TSG_RAN phase 9; excludes phase10/11 and email contracts",
+  "definition_count": 46,
+  "question_count": 1029,
+  "projection_contract": "Initial historical projection removed individually audited observed metadata. Later authored corrections and exclusions are listed in definition_revisions with prior file and canonical question hashes. Source paths and source SHA256 remain historical pins. Retrieval label arrays and selection history are retained; document-derived answer summaries and historical execution results are excluded from distribution. Revised definitions require fresh validation.",
+  "audit": {
+    "question_object_fields": [
+      "_note",
+      "absent_by_design",
+      "absent_by_design_basis",
+      "allow_zero",
+      "approval_contract",
+      "category",
+      "check_type",
+      "chunk_type",
+      "claim_contract",
+      "cq_id",
+      "cq_type",
+      "cr_collection",
+      "cr_filters",
+      "cypher",
+      "defer",
+      "defer_reason",
+      "description",
+      "equal_columns",
+      "expected",
+      "expected_count",
+      "expected_filter_field",
+      "expected_filter_value",
+      "expected_min_rows",
+      "expected_range",
+      "expected_section_ids",
+      "expected_section_prefix",
+      "expected_sections",
+      "expected_strategy",
+      "expected_tdocs",
+      "filter",
+      "filters",
+      "ground_truth",
+      "group",
+      "id",
+      "label_review_required",
+      "match_mode",
+      "max_body_tokens",
+      "max_score",
+      "min_body_tokens",
+      "min_score",
+      "nonnull_columns",
+      "nonzero_columns",
+      "note",
+      "original_id",
+      "persona",
+      "query",
+      "question",
+      "rationale",
+      "recall_at",
+      "recall_threshold",
+      "reference_contract",
+      "release_unpinned_by_design",
+      "scenario",
+      "search_query",
+      "selection_method",
+      "success_criteria",
+      "true_columns",
+      "ts_collection",
+      "ts_section_filter",
+      "verify_filter"
+    ],
+    "removed_metadata_counts": {
+      "release_aware_note": 5,
+      "cq013_count_note": 1,
+      "rewrite_notes": 1,
+      "neo4j_uri": 13,
+      "cq5_3_denominator_note": 2,
+      "stats": 1,
+      "totalPoints": 3,
+      "description": 2,
+      "methodology": 1
+    },
+    "personal_email_or_home_path_matches": 0,
+    "person_or_individual_or_email_property_references": 0,
+    "question_results_removed": 0
+  },
+  "definitions": [
+    {
+      "wg": "RAN1",
+      "phase": 1,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN1/phase-1.json",
+      "sha256": "9fabb02ab05f24e20a2c6c6e149453155291d1b7fc00d7cc2652035555a2e86e",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN1/phase-1/cq_test_dataset.json",
+      "source_sha256": "1307eca3d5a4314520c5c370725aa3100e14528628d149c6d44b582abc951a39",
+      "question_field": "questions",
+      "question_count": 25,
+      "questions_sha256": "8f2ba05b837163312de12ce2d7a2de7f6af52f4a27a6d8ab07933eb76c7e822e",
+      "removed_metadata": [],
+      "definition_revisions": [
+        {
+          "previous_sha256": "1307eca3d5a4314520c5c370725aa3100e14528628d149c6d44b582abc951a39",
+          "previous_questions_sha256": "a844f5f57509725ff5e2fbb119f097693e446b6acc5a8538bbf702742a889312",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "question_id": "CQ2-4",
+              "reason": "ROOT048: 목록 조회의 반환 한도"
+            },
+            {
+              "question_id": "CQ3-5",
+              "reason": "ROOT048: 기준 기고문 제출 회사와 같은 회사 제외"
+            }
+          ]
+        },
+        {
+          "previous_sha256": "6a8de55e66efe2b9ec71ecdf3c6c3b1822db8ffff04a0add8aa34abecc9dce28",
+          "previous_questions_sha256": "eecccdf4f944cbfa0142c3101e08f0c09ba6f7b7a2b7cbc7f9fce273aaac7fe1",
+          "classification": "question_text_alignment_with_existing_query",
+          "changes": [
+            {
+              "question_id": "CQ1-9",
+              "field": "question",
+              "previous_value_sha256": "15ece678423d4329ac491f58a6131291091852715e4ebd72fe393b8d3b3b3347",
+              "reason": "Align the question with the existing query return limit or target-qualified agreed disposition; the query and its evidence contract are unchanged."
+            }
+          ],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN1",
+      "phase": 2,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN1/phase-2.json",
+      "sha256": "bb8344b5c9a0c6f75bccc0943c399bff71e7c65759a494a526c6cfc1398019a3",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN1/phase-2/cq_test_dataset.json",
+      "source_sha256": "8e8d1f7c3fd81f3531fbfbe8a98020f2798337ce6285c50808161f70079e905f",
+      "question_field": "questions",
+      "question_count": 34,
+      "questions_sha256": "e1b6b96d5ce19bc087b5873d08c667fe53d5721fadb97015f0b6bb0bc0ec851c",
+      "removed_metadata": [],
+      "definition_revisions": [
+        {
+          "previous_sha256": "8e8d1f7c3fd81f3531fbfbe8a98020f2798337ce6285c50808161f70079e905f",
+          "previous_questions_sha256": "2e45d8bd1428df6351713819da6ac623a54c58de7b552457d3028648a4089ef0",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "reason": "ROOT049: 쿼리에 선언된 최신순 정렬 설명"
+            }
+          ]
+        },
+        {
+          "previous_sha256": "3bedebb78669e5fcf1834edd15abf33cf27e37d4da39832e15c11d61c16b6f54",
+          "previous_questions_sha256": "2e45d8bd1428df6351713819da6ac623a54c58de7b552457d3028648a4089ef0",
+          "observed_preparation_sha256": "57deaf0c19f6574a9e94ec713d7b71d1b7d535e87e334cd64e421a27aab43f7a",
+          "classification": "reviewed_existing_definition_binding_reconciliation",
+          "review_basis": "Existing operational target-qualified disposition, TR evidence-status and document-role contracts; retained source title review; prior ROOT031/049/051/052 corrections preserved. Historical source pins are retained. This record is not a CQ execution result.",
+          "existing_contract_fields": [
+            {
+              "question_id": "CQ2-1",
+              "fields": [
+                "reference_contract"
+              ]
+            },
+            {
+              "question_id": "CQ2-2",
+              "fields": [
+                "reference_contract"
+              ]
+            },
+            {
+              "question_id": "CQ2-3",
+              "fields": [
+                "approval_contract"
+              ]
+            }
+          ],
+          "changes": [],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        },
+        {
+          "previous_sha256": "57deaf0c19f6574a9e94ec713d7b71d1b7d535e87e334cd64e421a27aab43f7a",
+          "previous_questions_sha256": "e1b6b96d5ce19bc087b5873d08c667fe53d5721fadb97015f0b6bb0bc0ec851c",
+          "classification": "authored_metadata_alignment_without_question_or_execution_result_changes",
+          "operational_source_path": "logs/tsg/RAN/formal/RAN1/phase-2/cq_test_dataset.json",
+          "previous_operational_source_sha256": "02e850b0b077af790a6cf6ef6ee10ba6fc8e24bf342876814c2e1df00f74751d",
+          "operational_source_sha256": "bb8344b5c9a0c6f75bccc0943c399bff71e7c65759a494a526c6cfc1398019a3",
+          "changes": [
+            {
+              "field": "metadata.sort_rules.CQ5",
+              "previous_value": "Meeting 번호 DESC (최신 먼저), 같은 번호는 Resolution ID ASC",
+              "previous_operational_value": "Meeting 번호 ASC (시계열)",
+              "value": "각 문항의 Cypher 정렬을 따른다. CQ5-1은 Meeting 번호 DESC, 같은 번호는 Resolution ID ASC; CQ5-6의 회의별 Agreement 수 추이는 Meeting 번호 ASC, 같은 번호는 회의 이름 ASC; 그 밖의 CQ5 문항은 Meeting 번호 DESC.",
+              "reason": "Match the existing 13 CQ5 Cypher orders: CQ5-1 descending meeting with ascending resolution ID; CQ5-6 ascending meeting count series; other CQ5 queries descending meeting. Questions, Cypher, labels, predicates, thresholds and execution results are unchanged."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wg": "RAN1",
+      "phase": 3,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN1/phase-3.json",
+      "sha256": "7e0197edb429f6e23e66e4183177b1eb0d5ce49331179ea6f973d69d7d7c49f9",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN1/phase-3/cq_test_dataset.json",
+      "source_sha256": "be3a529bd55fa6fbefd4ba78b755aeef2479be512a168bc91265daca857cfa94",
+      "question_field": "questions",
+      "question_count": 53,
+      "questions_sha256": "cf4d074eb134cc2658176414cd525153c5e37e02f61c0e2a1df87c34fb6c73fb",
+      "removed_metadata": [
+        {
+          "path": "metadata.release_aware_note",
+          "sha256": "c4ee21c5342da219f7069e3c7fe4f9927255e32f4780c6afe67409711b952a9f",
+          "classification": "historical migration observations; current Cypher is preserved in every question"
+        },
+        {
+          "path": "metadata.cq013_count_note",
+          "sha256": "3bca9318c6bedc000c9429585de3e563bf8f7328cf4e76b32eb292b292adf7ed",
+          "classification": "mixed historical observed count and implementation explanation"
+        }
+      ],
+      "definition_revisions": [
+        {
+          "previous_sha256": "9b2b0e089ada5f1fb9b57337df8179333235878188413d0330a56b263c3dd9a2",
+          "previous_questions_sha256": "89ad54fe85f1b5d01aae12f31abd5e360fc7585bb9401a9d1dcd992b890d50f3",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "reason": "ROOT049: 실제 문항 배열과 metadata 집계 일치"
+            }
+          ]
+        },
+        {
+          "previous_sha256": "360fa57181a22ad23bf606051801240580e7c0816a7917230fe7fcc562ca5fd3",
+          "previous_questions_sha256": "89ad54fe85f1b5d01aae12f31abd5e360fc7585bb9401a9d1dcd992b890d50f3",
+          "observed_preparation_sha256": "b53aee9a7257726bda202a9d08c362d0953abf4dc72ae392539f0dc92e491aee",
+          "classification": "reviewed_existing_definition_binding_reconciliation",
+          "review_basis": "Existing operational target-qualified disposition, TR evidence-status and document-role contracts; retained source title review; prior ROOT031/049/051/052 corrections preserved. Historical source pins are retained. This record is not a CQ execution result.",
+          "existing_contract_fields": [
+            {
+              "question_id": "CQ023",
+              "fields": [
+                "approval_contract"
+              ]
+            },
+            {
+              "question_id": "CQ045",
+              "fields": [
+                "approval_contract"
+              ]
+            }
+          ],
+          "changes": [
+            {
+              "question_id": "CQ026",
+              "field": "cypher",
+              "previous_value": "MATCH (agr:Agreement) WHERE agr.hasTBD = true AND COALESCE(agr.contentWithEquations, agr.content, '') =~ '(?s).*(?<![0-9.])38\\.213(?![0-9]).*' MATCH (agr)-[:MADE_AT]->(m:Meeting) RETURN DISTINCT agr.resolutionId, COALESCE(agr.contentWithEquations, agr.content) AS content, m.meetingNumber, m.meetingNumberInt ORDER BY m.meetingNumberInt DESC, agr.resolutionId ASC LIMIT 10",
+              "value": "MATCH (agr:Agreement) WHERE agr.hasTBD = true AND COALESCE(agr.contentWithEquations, agr.content, '') =~ '(?s).*(?<![0-9.])38[.]213(?![0-9]).*' MATCH (agr)-[:MADE_AT]->(m:Meeting) RETURN DISTINCT agr.resolutionId, COALESCE(agr.contentWithEquations, agr.content) AS content, m.meetingNumber, m.meetingNumberInt ORDER BY m.meetingNumberInt DESC, agr.resolutionId ASC LIMIT 10",
+              "reason": "Current Neo4j regex and anchor guard use [.] for a literal dot."
+            }
+          ],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        },
+        {
+          "previous_sha256": "592f7f978759f41ae56b1da4e3b31a66af1f8bc589de1496467fa3cba49ccab0",
+          "previous_questions_sha256": "df0747704d5531befea4c7c6e203e8e1ac5f9593a45a548aee2f766902396da4",
+          "classification": "question_text_alignment_with_existing_query",
+          "changes": [
+            {
+              "question_id": "CQ045",
+              "field": "question",
+              "previous_value_sha256": "406dee9115bfe591bd3973d28756b44e61427a24346fd94ba7fe3f02c1ae60fa",
+              "reason": "Align the question with the existing query return limit or target-qualified agreed disposition; the query and its evidence contract are unchanged."
+            }
+          ],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        },
+        {
+          "previous_sha256": "718b504f9bb1e9304543a65101be2813bbb9c72d3851ba1ec48977a06a8b4485",
+          "previous_questions_sha256": "d8c81704420394edc6abd66371f62258f1c197b9381009829c698ddb4a818195",
+          "classification": "audited_distinct_document_counts_and_explicit_result_predicates",
+          "changes": [
+            {
+              "question_id": "P3-S8-CQ02",
+              "fields": [
+                "equal_columns"
+              ],
+              "previous_question_sha256": "bd8e4dcd8fb18e0304eb79136b9b59ff609bf3b6510d86f8dff6f4b0ffdf8e62",
+              "reason": "Require the declared numeric linkage equality and boolean existence predicates for every returned row; preserve counterexample rows for failure diagnostics."
+            },
+            {
+              "question_id": "P3-S8-CQ06",
+              "fields": [
+                "note"
+              ],
+              "previous_question_sha256": "df45d824061561cad94a0d44ef6c491d43ca5a374dba9eddd6900be695b44891",
+              "reason": "Explain the existing intentional absence or zero-row contract without implying loaded evidence or a live execution result."
+            }
+          ],
+          "expected_and_threshold_fields_modified": true,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN1",
+      "phase": 4,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN1/phase-4.json",
+      "sha256": "55562eb607fcc0301fe7d91ff29901dd325041cae85cff0f5fb1f73e687b87f1",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN1/phase-4/cq_test_dataset.json",
+      "source_sha256": "88a082abfae8bcf284f1cfc219777c53651b3e5d8e6af5982d894fce5fa3a2a7",
+      "question_field": "questions",
+      "question_count": 15,
+      "questions_sha256": "2f0c2a3004ae9457b0e5cd0f8fe6eeb5cec6ca9cf951e3d47c514c508574b7a8",
+      "removed_metadata": [],
+      "existing_producer": "scripts/tsg/RAN/formal/RAN1/phase-4/validation/01_create_cq_dataset.py:build_dataset",
+      "definition_revisions": [
+        {
+          "previous_sha256": "7a4b67fe496ea698c4b04c877eaa9b4608a068cceee3bddcdbe5c38d5fe5f3d4",
+          "previous_questions_sha256": "09d73ed509ccb47a7b633bbc2ff7412237513615a7370eff7ada7223abd31964",
+          "observed_preparation_sha256": "080a375826a5fc777c83941fffe1f63c05f802ce420841b06e2f029689c14e70",
+          "classification": "reviewed_existing_definition_binding_reconciliation",
+          "review_basis": "Existing operational target-qualified disposition, TR evidence-status and document-role contracts; retained source title review; prior ROOT031/049/051/052 corrections preserved. Historical source pins are retained. This record is not a CQ execution result.",
+          "existing_contract_fields": [
+            {
+              "question_id": "CQ4-2",
+              "fields": [
+                "approval_contract"
+              ]
+            },
+            {
+              "question_id": "CQ4-5",
+              "fields": [
+                "approval_contract"
+              ]
+            }
+          ],
+          "changes": [],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        },
+        {
+          "previous_sha256": "080a375826a5fc777c83941fffe1f63c05f802ce420841b06e2f029689c14e70",
+          "previous_questions_sha256": "280702fe41704b649aeb605eb169a285a0d0203cedada8e1d684bc7fc06cbe3b",
+          "classification": "question_text_alignment_with_existing_query",
+          "changes": [
+            {
+              "question_id": "CQ4-3",
+              "field": "question",
+              "previous_value_sha256": "4e78aa27391929a0f5dd88e46fb78d026e55a0de829e6459e8ddd3efb56fe8af",
+              "reason": "Align the question with the existing query return limit or target-qualified agreed disposition; the query and its evidence contract are unchanged."
+            }
+          ],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        },
+        {
+          "previous_sha256": "233ab4b8f8018dbc4e13a2539795892a63aaa9c3f9c8903fe68b23337fa6803b",
+          "previous_questions_sha256": "6615b86260449416eec8cc89453f878807188e909651516be289498bb91cd86f",
+          "classification": "audited_distinct_document_counts_and_explicit_result_predicates",
+          "changes": [
+            {
+              "question_id": "CQ2-3",
+              "fields": [
+                "cypher"
+              ],
+              "previous_question_sha256": "a9d5051ee4219476ab0504a77ad4df0f45ef859792b0d2a19c4b8a1a71f9e304",
+              "reason": "Count or return each CR once when several AFFECTS relationship types match the same document."
+            }
+          ],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN1",
+      "phase": 5,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN1/phase-5.json",
+      "sha256": "5851ea501c5df1fba1825f3bff55e3a767108120ee75baff2c28b207acbc7e32",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN1/phase-5/cq_test_dataset.json",
+      "source_sha256": "f8ffa72d79c8f24ea1543654cf522fc205ecfd135e6539aa39af8aef9e5ac297",
+      "question_field": "questions",
+      "question_count": 18,
+      "questions_sha256": "d36db5d975dd7f3c06b0fdd6d4625fcfe749562d2794e87a1722d1936d71ccfa",
+      "removed_metadata": [
+        {
+          "path": "metadata.rewrite_notes",
+          "sha256": "51de076157a10f884cd1dfe10f9bfa4e1868b1660a3e0e9e05de1fdc2cd99bd2",
+          "classification": "historical data replacement observations; current questions are preserved"
+        }
+      ],
+      "definition_revisions": [
+        {
+          "previous_sha256": "ccc1895fa9c0c5a1500919b49680b5dd50a1c0a68c7325172376fe713b53fd67",
+          "previous_questions_sha256": "f2da571674dacf0a3dae62ff69ed937d98ec65eaabec51c7d0d948441442e0b2",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "question_id": "CQ5-2",
+              "reason": "ROOT031: TR cover/Scope와 같은 연구 대상 명칭"
+            }
+          ]
+        },
+        {
+          "previous_sha256": "e921ecb5c7c63e2f9b15b8f982b22e0f1e5ad942ab3e1703739507e2d6dc84d4",
+          "previous_questions_sha256": "7d411cc7b94590a7ead010244b6e1edd08514bf68309865cbacd785a271e9f5b",
+          "observed_preparation_sha256": "e912f685cc260d0b7ef4357e3762038a84abce770788964d133ffd0d1aaaabae",
+          "classification": "reviewed_existing_definition_binding_reconciliation",
+          "review_basis": "Existing operational target-qualified disposition, TR evidence-status and document-role contracts; retained source title review; prior ROOT031/049/051/052 corrections preserved. Historical source pins are retained. This record is not a CQ execution result.",
+          "existing_contract_fields": [
+            {
+              "question_id": "CQ2-2",
+              "fields": [
+                "claim_contract"
+              ]
+            },
+            {
+              "question_id": "CQ2-5",
+              "fields": [
+                "claim_contract"
+              ]
+            },
+            {
+              "question_id": "CQ3-2",
+              "fields": [
+                "claim_contract"
+              ]
+            }
+          ],
+          "changes": [
+            {
+              "question_id": "CQ5-1",
+              "field": "question",
+              "previous_value": "TR 38.859(Ambient IoT for NR)가 참조하는 다른 TR 목록은? (관련 연구 전체 파악용)",
+              "value": "TR 38.859(확장·개선 NR positioning)가 참조하는 다른 TR 목록은? (관련 연구 전체 파악용)",
+              "reason": "TR 38.859 source title: expanded and improved NR positioning."
+            }
+          ],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        },
+        {
+          "previous_sha256": "7008e74c7772691cbba1bb8529e23e2c975eaff4ba8f47ae478734ce47856fa5",
+          "previous_questions_sha256": "3b6377d532c1e2f0c4263e7960dcb38c4b8c75df0e78426ee9fc9f01db512614",
+          "classification": "explicit_nonnull_semantic_result_contract",
+          "reason": "Actual RAN1 phase5 consumer returned PASS for a row with null scope/conclusions; exact returned property-column names now require values for six questions that ask those fields. Existing question/Cypher/expected fields and historical source pins preserved.",
+          "changes": [
+            {
+              "question_id": "CQ1-1",
+              "nonnull_columns": [
+                "tr.scope",
+                "tr.conclusions"
+              ]
+            },
+            {
+              "question_id": "CQ1-2",
+              "nonnull_columns": [
+                "tr.conclusions"
+              ]
+            },
+            {
+              "question_id": "CQ1-3",
+              "nonnull_columns": [
+                "tr.scope"
+              ]
+            },
+            {
+              "question_id": "CQ1-4",
+              "nonnull_columns": [
+                "tr.scope",
+                "tr.conclusions"
+              ]
+            },
+            {
+              "question_id": "CQ4-2",
+              "nonnull_columns": [
+                "tr.scope"
+              ]
+            },
+            {
+              "question_id": "CQ4-3",
+              "nonnull_columns": [
+                "tr.conclusions"
+              ]
+            }
+          ],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN1",
+      "phase": 6,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN1/phase-6.json",
+      "sha256": "fc98e437de47c0dd79e288fde53d58a02b14133c7b64c76e5c61957cb63cdb7b",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN1/phase-6/cq_test_dataset.json",
+      "source_sha256": "7a0731b366dd5a2a2aaa5c7cd200ecdd5a9c97ad19895cf4088eb896f4dc47e7",
+      "question_field": "questions",
+      "question_count": 13,
+      "questions_sha256": "624aa0a64f28f371dc6ed1f272f332411e66edcd656d0776898272b23032872b",
+      "removed_metadata": [],
+      "definition_revisions": [
+        {
+          "previous_sha256": "7a0731b366dd5a2a2aaa5c7cd200ecdd5a9c97ad19895cf4088eb896f4dc47e7",
+          "previous_questions_sha256": "1f7553d3cbfff57922476f3766d08ff0b5b0ed9906c0641b96881918481279e6",
+          "classification": "label_review_pending_without_gold_changes",
+          "changes": [
+            {
+              "question_id": "VDB-CQ-011",
+              "reason": "ROOT050: 기술 범위가 혼재한 ground_truth는 원문 재검토 때까지 품질 판정을 보류"
+            }
+          ]
+        },
+        {
+          "previous_sha256": "58037b5d83ea8c1cd7b70c0d1efdd97dd2a5385eef1de6be2d3d9e9f8aeed390",
+          "previous_questions_sha256": "23f8ea41083088c328acbdaf29c63e4f79850ff463d42092d5517fde5a34a02e",
+          "classification": "document_derived_answer_summary_exclusion",
+          "changes": [
+            {
+              "question_id": "VDB-CQ-001",
+              "path": "questions[0].ground_truth",
+              "sha256": "29267455523d7d8b96d7ccbba3df04a1050f7c65ff755a64ec9acddfaa01d956",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-002",
+              "path": "questions[1].ground_truth",
+              "sha256": "7a4ef903ebd770d26ae7e27cf2cbb51deba29229dfafd52ffdf4e9d66249a30f",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-003",
+              "path": "questions[2].ground_truth",
+              "sha256": "583d5938a90a4231c75ff8695a20bd817f0761f402a9d1b2d09e5c0b8dab1e9f",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-004",
+              "path": "questions[3].ground_truth",
+              "sha256": "f0e2c9196328ec39d9de57b778d536076b2e5488609e07a93afd636d83ab4b56",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-005",
+              "path": "questions[4].ground_truth",
+              "sha256": "f9c16e30d8ea8f39c97f0701e6bae0b07765bd1ee083466807dbc3a69f20e5b7",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-006",
+              "path": "questions[5].ground_truth",
+              "sha256": "13d3da161ee1cfd512a08bba23c100319c4ed43454bfb13a267d3bb8d05a0906",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-007",
+              "path": "questions[6].ground_truth",
+              "sha256": "a4156be98e9e950e0cbfb8132339048826ace3f317545daa1b1c076c36e7c87a",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-008",
+              "path": "questions[7].ground_truth",
+              "sha256": "a8b5a1d021bfde5b70fa60f9ad54fcf61ab7a57c220395ca4a15e36d5269705f",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-009",
+              "path": "questions[8].ground_truth",
+              "sha256": "57fe4a7901cbb087863ecc56e7abf7b7cc68e31d12bca0401e4fadf40d22efd5",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-010",
+              "path": "questions[9].ground_truth",
+              "sha256": "b9405a0a33789a2403974ea53e4bb4e622a440af8e884d801fb54577c87df8e2",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-011",
+              "path": "questions[10].ground_truth",
+              "sha256": "01cd642b5a0d8a4431ebdaf7f67317a2582d1484d2d92baca04cd3ce8aad2a83",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-012",
+              "path": "questions[11].ground_truth",
+              "sha256": "26206eaa749afdee5f2d24ee211d5c5909902a6d67f5ca61b05f4957a04150d9",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-013",
+              "path": "questions[12].ground_truth",
+              "sha256": "b5a186fa2feff72277994a36e80946f5c216a2fb1d14d2586f98314b572d9a5d",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            }
+          ],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN1",
+      "phase": 7,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN1/phase-7.json",
+      "sha256": "785a2e5224cb0933dc357139b3114a0c2a867072242b58263c1c47bb58231b66",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN1/phase-7/cq_test_dataset.json",
+      "source_sha256": "d6ff1effd1e1161ee23fa8cb1797b788818f77bd40399532487ce785a39f72dd",
+      "question_field": "questions",
+      "question_count": 29,
+      "questions_sha256": "977dec6252926e7b2e9268eb9ada581655c111e4521c8d43abcb27859b638bd0",
+      "removed_metadata": []
+    },
+    {
+      "wg": "RAN1",
+      "phase": 8,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN1/phase-8.json",
+      "sha256": "621fccf14cc05ab9a064ca49fbaeeb6381be156e9476c61397bf995af0842cf1",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN1/phase-8/cq_test_dataset.json",
+      "source_sha256": "621fccf14cc05ab9a064ca49fbaeeb6381be156e9476c61397bf995af0842cf1",
+      "question_field": "cqs",
+      "question_count": 55,
+      "questions_sha256": "8464fa06b63ee3fcf9967aae6c84de477006645b9d99e677539104e6b46cfca9",
+      "removed_metadata": []
+    },
+    {
+      "wg": "RAN1",
+      "phase": 9,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN1/phase-9.json",
+      "sha256": "9a4173df5868182eb3590e91fa4256ad74ceb18d9944d06f209865f7cfd02b47",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN1/phase-9/cq_test_dataset.json",
+      "source_sha256": "60b9da54aee207d9d6578cc1029713e545c8a55427f477688cfddd071416b67f",
+      "question_field": "questions",
+      "question_count": 43,
+      "questions_sha256": "bfe92efff1983cf7e0ad9bf0ee506caa8d7fae4a816d77b2e8c823c9485fbde5",
+      "removed_metadata": [],
+      "definition_revisions": [
+        {
+          "previous_sha256": "d7c1fe4c3e05efd20328f7f37561547cb678fa015050f756ea07e2080b2c0907",
+          "previous_questions_sha256": "4fb13710d5310107b0e3a28259718149efe8c42dc232b9f521e8e45c861bb732",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "question_id": "TR-CQ-3-1",
+              "reason": "ROOT049: 질문에 선언된 release 필터를 실제 검색 및 결과 판정에 적용"
+            },
+            {
+              "question_id": "TR-CQ-3-2",
+              "reason": "ROOT049: 질문에 선언된 release 필터를 실제 검색 및 결과 판정에 적용"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wg": "RAN2",
+      "phase": 1,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN2/phase-1.json",
+      "sha256": "f1b8c2fdad8d9ca56ce6c9767afb5686bc2c1c59588a6439631de1f58af748fb",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN2/phase-1/cq_test_dataset.json",
+      "source_sha256": "c48dee911442ec9de2d2146e028c57c25bd5116a7f39eb40f78d8fbbdf69d3ed",
+      "question_field": "questions",
+      "question_count": 25,
+      "questions_sha256": "fd3ac91e1ace92e667fc4ff5fcc1f63052bbaa0f63f0994040591773bf34ada0",
+      "removed_metadata": [],
+      "definition_revisions": [
+        {
+          "previous_sha256": "cb0e75ceb3f73d17ae17e8b6e7bf2d45ee892cbcede142978a7be6fcf93fc129",
+          "previous_questions_sha256": "5a3e4136bee5d8f9760635a16dd6531069b3919364198e645e0d71a50f7b37e7",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "question_id": "CQ3-5",
+              "reason": "ROOT048: 기준 기고문 제출 회사와 같은 회사 제외"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wg": "RAN2",
+      "phase": 2,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN2/phase-2.json",
+      "sha256": "8a75ab2dd34fc19f143ba98900d158ba8b883d69850d0ffe271f57966d432d44",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN2/phase-2/cq_test_dataset.json",
+      "source_sha256": "185e70cf75dbff89986bc037beed3a519e7c5cfa21eb59e7f884e9f0cf4621aa",
+      "question_field": "questions",
+      "question_count": 25,
+      "questions_sha256": "6661b093babc222f6f03d331f0f3bda5eec8b2b9c9d663a2b81d4549529b3f4b",
+      "removed_metadata": [
+        {
+          "path": "metadata.neo4j_uri",
+          "sha256": "26633da2ac3be87bf7ca56fb9b1d4e30b43f55a7975398682ccb566107dec08c",
+          "classification": "host service address"
+        }
+      ],
+      "definition_revisions": [
+        {
+          "previous_sha256": "c6114455832400282db9c368db8f40e33d197a996fbcb1234e91e45838b15149",
+          "previous_questions_sha256": "5d97c37103488bd71168e08e2b6c1b5c6eaf02585a08b892f966d2b0afdabb97",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "question_id": "CQ2-3",
+              "reason": "ROOT051: comeback 결정을 참조하는 Tdoc 목록 반환"
+            }
+          ]
+        },
+        {
+          "previous_sha256": "c94a818243c790ba62b6a2dc3cc6eb27f051983c91d4631572d1fc36d0b58bc4",
+          "previous_questions_sha256": "6a00204ca4b76ae4c7e460ef63efd685f246afb4e6fb1ef8068c13b45b615bec",
+          "observed_preparation_sha256": "8a75ab2dd34fc19f143ba98900d158ba8b883d69850d0ffe271f57966d432d44",
+          "classification": "reviewed_existing_definition_binding_reconciliation",
+          "review_basis": "Existing operational target-qualified disposition, TR evidence-status and document-role contracts; retained source title review; prior ROOT031/049/051/052 corrections preserved. Historical source pins are retained. This record is not a CQ execution result.",
+          "existing_contract_fields": [
+            {
+              "question_id": "CQ1-6",
+              "fields": [
+                "approval_contract"
+              ]
+            },
+            {
+              "question_id": "CQ2-4",
+              "fields": [
+                "approval_contract"
+              ]
+            }
+          ],
+          "changes": [],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN2",
+      "phase": 3,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN2/phase-3.json",
+      "sha256": "a55672b1ddda90d1527497d9b12a89da923e981bd0ea7f703b20c8beb93c556d",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN2/phase-3/cq_test_dataset.json",
+      "source_sha256": "9cd01ffca2ca64857975eb65972e3c0d5fd95e86af4eff9d4d3247c235cb1f8d",
+      "question_field": "questions",
+      "question_count": 49,
+      "questions_sha256": "f72f160a1ba7962c0804ace8f0977272e081ba38b42825343f51cf30bd8b04a3",
+      "removed_metadata": [
+        {
+          "path": "metadata.release_aware_note",
+          "sha256": "843218f09ccc7130469f973e95387b6fcb7cb87953e747a4a864a10019344217",
+          "classification": "historical migration observations; current Cypher is preserved in every question"
+        },
+        {
+          "path": "metadata.cq5_3_denominator_note",
+          "sha256": "a9197650693f13bf04981c2b5e2fb605c51ea6efba9b314dc944c62c28255b32",
+          "classification": "mixed historical observed counts and implementation explanation"
+        }
+      ],
+      "definition_revisions": [
+        {
+          "previous_sha256": "e4ae05bb8b5ac38bbf5f04b125f224e03ced6df08a07e66a62198f3518e49952",
+          "previous_questions_sha256": "59bf9f404357ce41f6b7b77331acc1b4a39d92e63c729d247abbe42335b93aa8",
+          "observed_preparation_sha256": "9797514c219d8e012d49843f9aa192a0f2587c45201138f2765353fea8e6c1b6",
+          "classification": "reviewed_existing_definition_binding_reconciliation",
+          "review_basis": "Existing operational target-qualified disposition, TR evidence-status and document-role contracts; retained source title review; prior ROOT031/049/051/052 corrections preserved. Historical source pins are retained. This record is not a CQ execution result.",
+          "existing_contract_fields": [
+            {
+              "question_id": "CQ4-1",
+              "fields": [
+                "approval_contract"
+              ]
+            },
+            {
+              "question_id": "CQ4-2",
+              "fields": [
+                "approval_contract"
+              ]
+            }
+          ],
+          "changes": [],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        },
+        {
+          "previous_sha256": "9797514c219d8e012d49843f9aa192a0f2587c45201138f2765353fea8e6c1b6",
+          "previous_questions_sha256": "9e74c335c2a17f477908b81ee4f2cab5867236bdac02039de61b4d2acdf883fe",
+          "classification": "audited_distinct_document_counts_and_explicit_result_predicates",
+          "changes": [
+            {
+              "question_id": "P3-S8-CQ02",
+              "fields": [
+                "equal_columns"
+              ],
+              "previous_question_sha256": "bd8e4dcd8fb18e0304eb79136b9b59ff609bf3b6510d86f8dff6f4b0ffdf8e62",
+              "reason": "Require the declared numeric linkage equality and boolean existence predicates for every returned row; preserve counterexample rows for failure diagnostics."
+            },
+            {
+              "question_id": "P3-S8-CQ06",
+              "fields": [
+                "true_columns"
+              ],
+              "previous_question_sha256": "ae3e4849b7a91ec558cdb5b353504c8519227752e6b3b769f12f877b96047b9d",
+              "reason": "Require the declared numeric linkage equality and boolean existence predicates for every returned row; preserve counterexample rows for failure diagnostics."
+            }
+          ],
+          "expected_and_threshold_fields_modified": true,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN2",
+      "phase": 4,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN2/phase-4.json",
+      "sha256": "acce11fae1ac3449b2b48732d7aee09481f5c31847976d66bc63a740ae321185",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN2/phase-4/cq_test_dataset.json",
+      "source_sha256": "2c983757e757a43ec26f2009c241aecca88cdf7376fbd5a55dd4e68d67db6ea9",
+      "question_field": "questions",
+      "question_count": 15,
+      "questions_sha256": "756838d2a503fd0e407a817c77c5ead59942c70cd8c165abe23ae4be7f8a1805",
+      "removed_metadata": [],
+      "definition_revisions": [
+        {
+          "previous_sha256": "2c983757e757a43ec26f2009c241aecca88cdf7376fbd5a55dd4e68d67db6ea9",
+          "previous_questions_sha256": "337ba479197d4af49e3944d93437ef70e8dc69dc94c504bb6453672340fb0253",
+          "observed_preparation_sha256": "5699c8d0b7ae18ef1cec99c95b0c0ac1a109d3966511c50c92ff30ac6fbbf973",
+          "classification": "reviewed_existing_definition_binding_reconciliation",
+          "review_basis": "Existing operational target-qualified disposition, TR evidence-status and document-role contracts; retained source title review; prior ROOT031/049/051/052 corrections preserved. Historical source pins are retained. This record is not a CQ execution result.",
+          "existing_contract_fields": [
+            {
+              "question_id": "CQ4-2",
+              "fields": [
+                "approval_contract"
+              ]
+            },
+            {
+              "question_id": "CQ4-5",
+              "fields": [
+                "approval_contract"
+              ]
+            }
+          ],
+          "changes": [],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        },
+        {
+          "previous_sha256": "5699c8d0b7ae18ef1cec99c95b0c0ac1a109d3966511c50c92ff30ac6fbbf973",
+          "previous_questions_sha256": "2f4fcab308d4517a97986dd50a224e93d0b75823c681e0cfc783597f08213138",
+          "classification": "explicit_nonnull_semantic_result_contract",
+          "changes": [
+            {
+              "question_id": "CQ1-1",
+              "nonnull_columns": [
+                "reasonForChange"
+              ],
+              "reason": "Require each returned row to contain the requested authored non-null property; preserve question, Cypher and historical expected fields."
+            },
+            {
+              "question_id": "CQ1-2",
+              "nonnull_columns": [
+                "summaryOfChange"
+              ],
+              "reason": "Require each returned row to contain the requested authored non-null property; preserve question, Cypher and historical expected fields."
+            },
+            {
+              "question_id": "CQ1-3",
+              "nonnull_columns": [
+                "consequences"
+              ],
+              "reason": "Require each returned row to contain the requested authored non-null property; preserve question, Cypher and historical expected fields."
+            }
+          ]
+        },
+        {
+          "previous_sha256": "57abab59404c66b3e4565f9ac82e76ccfde618d85d4d02aed80af6065066a429",
+          "previous_questions_sha256": "5e2943b52a66c19e939d8c2a20ba247e132189fe3fbc10b9c81ce6d7b6fe38f8",
+          "classification": "audited_distinct_document_counts_and_explicit_result_predicates",
+          "changes": [
+            {
+              "question_id": "CQ2-3",
+              "fields": [
+                "cypher"
+              ],
+              "previous_question_sha256": "cf9a54ca34f7561de7f22e1a910695bddb6419c5335a1a1e7e3fb2da186d3095",
+              "reason": "Count or return each CR once when several AFFECTS relationship types match the same document."
+            }
+          ],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN2",
+      "phase": 5,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN2/phase-5.json",
+      "sha256": "ab879a3ab2ee6c2b643d590b3ad0c6c714f6afe1d87827de96440544187ed1d1",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN2/phase-5/cq_test_dataset.json",
+      "source_sha256": "9c25dc0007a7b394b03d36ce2f422fba8054bf89b11a56993b1eb1e0aab2cd49",
+      "question_field": "questions",
+      "question_count": 18,
+      "questions_sha256": "6ffd5bb9cf8b24b502a842d8d56bf52f245766290ca9b948a6d7749bdbffd1dc",
+      "removed_metadata": [],
+      "definition_revisions": [
+        {
+          "previous_sha256": "4f9ef84748f8356f6a7eca7d87014857e28ac48ac69d568fc5b9d8fb253c0b48",
+          "previous_questions_sha256": "88272076d85e6f07ec5f018253ba520b0c637c1de62c06403747231be0736ba1",
+          "observed_preparation_sha256": "c7559cd89c149189974169493689efe37e6a7082d0531f5ce1bd02be01e5a2ab",
+          "classification": "reviewed_existing_definition_binding_reconciliation",
+          "review_basis": "Existing operational target-qualified disposition, TR evidence-status and document-role contracts; retained source title review; prior ROOT031/049/051/052 corrections preserved. Historical source pins are retained. This record is not a CQ execution result.",
+          "existing_contract_fields": [
+            {
+              "question_id": "TR-CQ-2-2",
+              "fields": [
+                "claim_contract"
+              ]
+            },
+            {
+              "question_id": "TR-CQ-2-3",
+              "fields": [
+                "claim_contract"
+              ]
+            },
+            {
+              "question_id": "TR-CQ-2-4",
+              "fields": [
+                "claim_contract"
+              ]
+            }
+          ],
+          "changes": [],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        },
+        {
+          "previous_sha256": "c7559cd89c149189974169493689efe37e6a7082d0531f5ce1bd02be01e5a2ab",
+          "previous_questions_sha256": "bea42929eebca7b16ab40516635d01b8163cb12d1aa59fb61dd1494e7f72f055",
+          "classification": "explicit_nonnull_semantic_result_contract",
+          "changes": [
+            {
+              "question_id": "TR-CQ-1-2",
+              "nonnull_columns": [
+                "tr.scope"
+              ],
+              "reason": "Require each returned row to contain the requested authored non-null property; preserve question, Cypher and historical expected fields."
+            },
+            {
+              "question_id": "TR-CQ-1-3",
+              "nonnull_columns": [
+                "tr.conclusions"
+              ],
+              "reason": "Require each returned row to contain the requested authored non-null property; preserve question, Cypher and historical expected fields."
+            },
+            {
+              "question_id": "TR-CQ-4-2",
+              "nonnull_columns": [
+                "tr.scope"
+              ],
+              "reason": "Require each returned row to contain the requested authored non-null property; preserve question, Cypher and historical expected fields."
+            },
+            {
+              "question_id": "TR-CQ-4-3",
+              "nonnull_columns": [
+                "tr.conclusions"
+              ],
+              "reason": "Require each returned row to contain the requested authored non-null property; preserve question, Cypher and historical expected fields."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wg": "RAN2",
+      "phase": 6,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN2/phase-6.json",
+      "sha256": "28326193e9564a6d8ec73d3e392b0ae0c7f76708fd12f6fe2832df886aae6e86",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN2/phase-6/cq_test_dataset.json",
+      "source_sha256": "5040c62feba8c90d0738bd39cfb96670b36237e1bc03c0697e0a5c4344a42a4c",
+      "question_field": "questions",
+      "question_count": 6,
+      "questions_sha256": "19129de902a11c3abb3b5bbacf712ca963c1f3c5b0e766d91367b9bd35b4afbe",
+      "removed_metadata": [],
+      "definition_revisions": [
+        {
+          "previous_sha256": "deb5dd69f5eb660aef65ecbdcbf1b720d403feedb17f466fbcad0ec510e91721",
+          "previous_questions_sha256": "19129de902a11c3abb3b5bbacf712ca963c1f3c5b0e766d91367b9bd35b4afbe",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "reason": "ROOT053: hit 존재 판정과 recall 비율의 지표 정의 구분"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wg": "RAN2",
+      "phase": 7,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN2/phase-7.json",
+      "sha256": "f385ee22adb1507537a451b8757302149d287bbb661b9ca20bb2dc03dd57776a",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN2/phase-7/cq_test_dataset.json",
+      "source_sha256": "bafc357d38fbc2946029f43e6a8bd97dc675ae69208a8d1cf1d5338d06d0dbc2",
+      "question_field": "questions",
+      "question_count": 42,
+      "questions_sha256": "15c160c6a905054287ff7fe70d5fc3ae238eab4320c996162ac24a6d010f068a",
+      "removed_metadata": []
+    },
+    {
+      "wg": "RAN2",
+      "phase": 8,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN2/phase-8.json",
+      "sha256": "4f8e7d85544afdeb38821ce7987b139cac2c529a35a0bd77bb71882afa70097a",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN2/phase-8/cq_test_dataset.json",
+      "source_sha256": "44669d5a277e134e93d459bdaaec5e621d1fa39ee7b631b1c5df6fdd117aea45",
+      "question_field": "cqs",
+      "question_count": 42,
+      "questions_sha256": "880d0fb224275281dbe60cae2214c0ef17c80642d5ede7e76a416d575a0df10f",
+      "removed_metadata": [
+        {
+          "path": "metadata.stats",
+          "sha256": "729b8c1fa52757b85a606fe84e25354f55583c3ee691631f94691c4f7ba4796d",
+          "classification": "prior Qdrant measurements"
+        }
+      ],
+      "definition_revisions": [
+        {
+          "previous_sha256": "556aac8bf7e841424cc158f79465af456ef81bce9e70f87338cfc541a079040d",
+          "previous_questions_sha256": "f977de9d719d79f0f1b7133a7cfa77a7f6971479616509405837f6a90cca506e",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "question_id": "S5-02",
+              "reason": "ROOT052: 검색 질문의 절 번호와 고정 메타 필터 일치"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wg": "RAN2",
+      "phase": 9,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN2/phase-9.json",
+      "sha256": "5728a5b1fa38f710f1d14dff850d3c556a74ead50a77d8481134524b2369a448",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN2/phase-9/cq_test_dataset.json",
+      "source_sha256": "dd6d709d946595b0a3c6b8ea2b97cd88b1326cc4b881da144671b9d0bfde0cec",
+      "question_field": "questions",
+      "question_count": 43,
+      "questions_sha256": "ccdcc184522fe3f25a4790d97fce60cdf0defb0570c3f7956b7047d089518c30",
+      "removed_metadata": [],
+      "definition_revisions": [
+        {
+          "previous_sha256": "da7ac3a9b0dbb83ebcde2ef9fb58128bce05db221e5f2d2335bbc086e1cb6582",
+          "previous_questions_sha256": "61609466216ba312b4ba8cea66d6faae59c357a79ef935088e46fa5a46e4b003",
+          "observed_preparation_sha256": "5728a5b1fa38f710f1d14dff850d3c556a74ead50a77d8481134524b2369a448",
+          "classification": "reviewed_existing_definition_binding_reconciliation",
+          "review_basis": "Existing operational target-qualified disposition, TR evidence-status and document-role contracts; retained source title review; prior ROOT031/049/051/052 corrections preserved. Historical source pins are retained. This record is not a CQ execution result.",
+          "existing_contract_fields": [],
+          "changes": [],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN3",
+      "phase": 1,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN3/phase-1.json",
+      "sha256": "ef2cd366892b4c9b88dae3a0b8ba96f55f7467a4a7f95b7235ebb2717ac125fe",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN3/phase-1/cq_test_dataset.json",
+      "source_sha256": "ea0e3864d11090bb4c611fbd5bad2c84aff53fe5162e5f0daaf1cdf2c244a26a",
+      "question_field": "questions",
+      "question_count": 25,
+      "questions_sha256": "05d56fe1f7977032ad4e04cd21fb4294c627324dc96091d96d5e19c0df51943a",
+      "removed_metadata": [],
+      "definition_revisions": [
+        {
+          "previous_sha256": "aa87c21f424e986808c49ef0677c389fbff5ef210155c6d361b7a2fe09ba8e5f",
+          "previous_questions_sha256": "9c8962f43579fba03c6f7ada5dc0657e1c36d1b30d67fd7b113ba87c367ded1e",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "question_id": "CQ3-5",
+              "reason": "ROOT048: 기준 기고문 제출 회사와 같은 회사 제외"
+            },
+            {
+              "question_id": "CQ2-6",
+              "reason": "ROOT051: 기본 회의와 bis 회의 구분"
+            },
+            {
+              "question_id": "CQ3-2",
+              "reason": "ROOT051: 회사별 집계의 출력 단위 설명 (비교 기준 문서가 지정되지 않은 질문)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wg": "RAN3",
+      "phase": 2,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN3/phase-2.json",
+      "sha256": "ca080fd7e3a7912fffc0050b1af8833da011582319a2b8f21675dda257634adb",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN3/phase-2/cq_test_dataset.json",
+      "source_sha256": "74314e85ce916fb06408b43f02c3cda8943b1ab9352637d9d674b138c49d8642",
+      "question_field": "questions",
+      "question_count": 22,
+      "questions_sha256": "55fbf070f46fe4ab77942bc373fc8d3d174a629586af4a68488f2ca5c2bb3f84",
+      "removed_metadata": [
+        {
+          "path": "metadata.neo4j_uri",
+          "sha256": "ebb5b08e633b0cb4827de674d4966f22b11075741e43b6b678551af7d27290b8",
+          "classification": "host service address"
+        }
+      ],
+      "definition_revisions": [
+        {
+          "previous_sha256": "b4830c69fc6b4cdb748f8df82db9ba3cbeea9b0fdc613640b4937592e4dd5559",
+          "previous_questions_sha256": "aed20ca47871010593537a5476e570366556fde8da86bbfc8d411253e4fadf03",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "question_id": "CQ4-3",
+              "reason": "ROOT051: moderator가 있는 Summary를 분모로 회사별 담당 비율 반환"
+            }
+          ]
+        },
+        {
+          "previous_sha256": "8ff0572842c9560ef1e8653e1c07e3f9d4fcc53fe9e584a7dda7acce5102d046",
+          "previous_questions_sha256": "3c6e52bb868d413fc57da3d480a3b44723a00e161c12f34fd1515cc7c5833e50",
+          "observed_preparation_sha256": "6e7555c3ba2c12306aee449d77143ce4469a2edd03fa056637cfe0eabc90a2da",
+          "classification": "reviewed_existing_definition_binding_reconciliation",
+          "review_basis": "Existing operational target-qualified disposition, TR evidence-status and document-role contracts; retained source title review; prior ROOT031/049/051/052 corrections preserved. Historical source pins are retained. This record is not a CQ execution result.",
+          "existing_contract_fields": [
+            {
+              "question_id": "CQ1-6",
+              "fields": [
+                "approval_contract"
+              ]
+            },
+            {
+              "question_id": "CQ2-4",
+              "fields": [
+                "approval_contract"
+              ]
+            }
+          ],
+          "changes": [
+            {
+              "question_id": "CQ4-1",
+              "field": "cypher",
+              "previous_value": "MATCH (s:Summary)-[:RESOLUTION_BELONGS_TO]->(ai:AgendaItem {agendaNumber: '8.1'}) MATCH (s)-[:MODERATED_BY]->(c:Company) MATCH (s)-[:MADE_AT]->(m:Meeting) RETURN c.companyName, m.canonicalMeetingNumber, count(s) AS cnt ORDER BY cnt DESC, c.companyName ASC LIMIT 10",
+              "value": "MATCH (s:Summary)-[:BELONGS_TO]->(ai:AgendaItem {agendaNumber: '8.1'}) MATCH (s)-[:MODERATED_BY]->(c:Company) MATCH (s)-[:PRESENTED_AT]->(m:Meeting) RETURN c.companyName, m.canonicalMeetingNumber, count(s) AS cnt ORDER BY cnt DESC, c.companyName ASC LIMIT 10",
+              "reason": "Summary uses document BELONGS_TO/PRESENTED_AT relationships in the existing producer."
+            },
+            {
+              "question_id": "CQ4-2",
+              "field": "cypher",
+              "previous_value": "MATCH (s:Summary)-[:MODERATED_BY]->(c:Company {companyName: 'ZTE'}) MATCH (s)-[:RESOLUTION_BELONGS_TO]->(ai:AgendaItem) MATCH (s)-[:MADE_AT]->(m:Meeting) RETURN ai.agendaNumber, m.canonicalMeetingNumber ORDER BY m.meetingNumberInt DESC, ai.agendaNumber LIMIT 15",
+              "value": "MATCH (s:Summary)-[:MODERATED_BY]->(c:Company {companyName: 'ZTE'}) MATCH (s)-[:BELONGS_TO]->(ai:AgendaItem) MATCH (s)-[:PRESENTED_AT]->(m:Meeting) RETURN ai.agendaNumber, m.canonicalMeetingNumber ORDER BY m.meetingNumberInt DESC, ai.agendaNumber LIMIT 15",
+              "reason": "Summary uses document BELONGS_TO/PRESENTED_AT relationships in the existing producer."
+            },
+            {
+              "question_id": "CQ6-3",
+              "field": "cypher",
+              "previous_value": "MATCH (s:Summary)-[:MODERATED_BY]->(c:Company {companyName: 'ZTE'}) MATCH (s)-[:MADE_AT]->(m:Meeting) RETURN m.canonicalMeetingNumber AS meeting, m.meetingNumberInt AS mNum, count(s) AS cnt ORDER BY mNum DESC, meeting DESC",
+              "value": "MATCH (s:Summary)-[:MODERATED_BY]->(c:Company {companyName: 'ZTE'}) MATCH (s)-[:PRESENTED_AT]->(m:Meeting) RETURN m.canonicalMeetingNumber AS meeting, m.meetingNumberInt AS mNum, count(s) AS cnt ORDER BY mNum DESC, meeting DESC",
+              "reason": "Summary uses document PRESENTED_AT in the existing producer."
+            }
+          ],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN3",
+      "phase": 3,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN3/phase-3.json",
+      "sha256": "2b358cc62438ea944721fe833620374738366a9cdf45ceb405330a5f37113bd8",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN3/phase-3/cq_test_dataset.json",
+      "source_sha256": "fb4496b313a0d7527493aad76a96cc4d580ddfff8dba1cabcc9eb4bc98760055",
+      "question_field": "questions",
+      "question_count": 49,
+      "questions_sha256": "82bb36ee532897e3d570f4f3d5c16d94959d35438a7b56cf719631561e8ad423",
+      "removed_metadata": [
+        {
+          "path": "metadata.neo4j_uri",
+          "sha256": "ebb5b08e633b0cb4827de674d4966f22b11075741e43b6b678551af7d27290b8",
+          "classification": "host service address"
+        },
+        {
+          "path": "metadata.release_aware_note",
+          "sha256": "3d95812a4660119669b8702908416bae64daa8953285d645dcf61ab7bb41fa3b",
+          "classification": "historical migration observations; current Cypher is preserved in every question"
+        },
+        {
+          "path": "metadata.cq5_3_denominator_note",
+          "sha256": "a9197650693f13bf04981c2b5e2fb605c51ea6efba9b314dc944c62c28255b32",
+          "classification": "mixed historical observed counts and implementation explanation"
+        }
+      ],
+      "definition_revisions": [
+        {
+          "previous_sha256": "f6dfcb994b4a7c3fca74876afc9eb944fb36d430d89b1ad6d7888969b6948403",
+          "previous_questions_sha256": "b1a25967cf38fe0fb0b1543e968ddb5c6127c1ebcc7344219a35f72e8d8bfafd",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "reason": "ROOT049: 실제 문항 배열과 metadata 집계 일치"
+            }
+          ]
+        },
+        {
+          "previous_sha256": "3988145d662138b0941d203dc62d554e47cba5841cbce922ca0e18a66165938e",
+          "previous_questions_sha256": "b1a25967cf38fe0fb0b1543e968ddb5c6127c1ebcc7344219a35f72e8d8bfafd",
+          "observed_preparation_sha256": "e2f7d77539b93de2c69935264f4c2179ed7be6c1c971c6f61a129f903f892fe0",
+          "classification": "reviewed_existing_definition_binding_reconciliation",
+          "review_basis": "Existing operational target-qualified disposition, TR evidence-status and document-role contracts; retained source title review; prior ROOT031/049/051/052 corrections preserved. Historical source pins are retained. This record is not a CQ execution result.",
+          "existing_contract_fields": [
+            {
+              "question_id": "CQ4-1",
+              "fields": [
+                "approval_contract"
+              ]
+            },
+            {
+              "question_id": "CQ4-2",
+              "fields": [
+                "approval_contract"
+              ]
+            }
+          ],
+          "changes": [],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        },
+        {
+          "previous_sha256": "e2f7d77539b93de2c69935264f4c2179ed7be6c1c971c6f61a129f903f892fe0",
+          "previous_questions_sha256": "b25664ba3c6ba6a38788dca1583349d4c42d3482a5ae301ec409b0248e0bad0c",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "question_id": "P3-S8-CQ03",
+              "field": "absent_by_design_basis",
+              "previous_value": "현행 core 7.0 source-grounded entity/Feature 적재 범위와 live EXPLAIN을 대조하여 CapabilityItem 및 hasProcedure의 실재를 반영했다. absent_by_design에는 현행 이 WG에서 실제 부재하고 원천 배치 범위가 지원하지 않는 나머지 요소만 명시한다. 질문·Cypher·minimum은 보존한다.",
+              "value": "RAN3 Phase-3 설계 §Step 8 §2는 CapabilityItem을 RAN2 TS 38.306 영역으로 구분하며, RAN3의 02_load_capability_items.py는 범위 제외를 기록한다.",
+              "reason": "RAN3 Phase-3 design Step 8 section 2 and 02_load_capability_items.py mark CapabilityItem outside RAN3 loading scope; align explanatory prose with its own absent_by_design and CQ07. No live graph remeasurement."
+            }
+          ]
+        },
+        {
+          "previous_sha256": "90fe27406a6907ab440a399cda3ebf9790b5ed1e81ff77b4eba986f8bcb87cc3",
+          "previous_questions_sha256": "775e04ae4df53a695f0e12f3f59811c1bc04101e46af6625b0b03b9143d44375",
+          "classification": "audited_distinct_document_counts_and_explicit_result_predicates",
+          "changes": [
+            {
+              "question_id": "P3-S8-CQ02",
+              "fields": [
+                "equal_columns"
+              ],
+              "previous_question_sha256": "bd8e4dcd8fb18e0304eb79136b9b59ff609bf3b6510d86f8dff6f4b0ffdf8e62",
+              "reason": "Require the declared numeric linkage equality and boolean existence predicates for every returned row; preserve counterexample rows for failure diagnostics."
+            },
+            {
+              "question_id": "P3-S8-CQ06",
+              "fields": [
+                "true_columns"
+              ],
+              "previous_question_sha256": "ae3e4849b7a91ec558cdb5b353504c8519227752e6b3b769f12f877b96047b9d",
+              "reason": "Require the declared numeric linkage equality and boolean existence predicates for every returned row; preserve counterexample rows for failure diagnostics."
+            }
+          ],
+          "expected_and_threshold_fields_modified": true,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN3",
+      "phase": 4,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN3/phase-4.json",
+      "sha256": "6accb2c84187846461e75caad126864614aa3ef84beb076348eaf7afff9162dc",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN3/phase-4/cq_test_dataset.json",
+      "source_sha256": "3706b517877600f7b2b7c81a73f064769665d9945dbe62003e4dd1740395f9ee",
+      "question_field": "questions",
+      "question_count": 15,
+      "questions_sha256": "0f818753900ac03cf7e859d9e8c030bca206c88b5fe7f298932294c32f0b963f",
+      "removed_metadata": [
+        {
+          "path": "metadata.neo4j_uri",
+          "sha256": "ebb5b08e633b0cb4827de674d4966f22b11075741e43b6b678551af7d27290b8",
+          "classification": "host service address"
+        }
+      ],
+      "definition_revisions": [
+        {
+          "previous_sha256": "6186dffedf2ff5d5e206f8774f151e1b333b3b9df2a240409f78682e6b26ff22",
+          "previous_questions_sha256": "44e022f7b3c1ea831843e259521cb3d288f4fac0a4a7a6e57d6c39db2bbd9306",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "question_id": "CQ2-1",
+              "reason": "ROOT052: descriptive expected의 신원·절 번호를 실제 질문 상수와 일치"
+            },
+            {
+              "question_id": "CQ2-3",
+              "reason": "ROOT052: descriptive expected의 신원·절 번호를 실제 질문 상수와 일치"
+            },
+            {
+              "question_id": "CQ3-1",
+              "reason": "ROOT052: descriptive expected의 신원·절 번호를 실제 질문 상수와 일치"
+            },
+            {
+              "question_id": "CQ4-1",
+              "reason": "ROOT052: descriptive expected의 신원·절 번호를 실제 질문 상수와 일치"
+            },
+            {
+              "question_id": "CQ4-5",
+              "reason": "ROOT052: descriptive expected의 신원·절 번호를 실제 질문 상수와 일치"
+            }
+          ]
+        },
+        {
+          "previous_sha256": "31e325670b7aef0523e806a42088d1d03f592f05e3bccd803852c0749b4d6b51",
+          "previous_questions_sha256": "5c6aa00d1f0bf828f5e599407caac8acb53c5672a994e42dc5f0a878e88f7e2b",
+          "observed_preparation_sha256": "cc6342c78a552b803aee76d08de65ac82161d62d19d2e07119949b76a0d0d604",
+          "classification": "reviewed_existing_definition_binding_reconciliation",
+          "review_basis": "Existing operational target-qualified disposition, TR evidence-status and document-role contracts; retained source title review; prior ROOT031/049/051/052 corrections preserved. Historical source pins are retained. This record is not a CQ execution result.",
+          "existing_contract_fields": [
+            {
+              "question_id": "CQ4-2",
+              "fields": [
+                "approval_contract"
+              ]
+            },
+            {
+              "question_id": "CQ4-5",
+              "fields": [
+                "approval_contract"
+              ]
+            }
+          ],
+          "changes": [],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        },
+        {
+          "previous_sha256": "cc6342c78a552b803aee76d08de65ac82161d62d19d2e07119949b76a0d0d604",
+          "previous_questions_sha256": "9399bd6fbfbdf7adcc7ccc90c1f8a140d0d6ffa5bf0ca874fb6d9c4ba714351d",
+          "classification": "explicit_enforcement_of_existing_nonnull_property_requirement",
+          "changes": [
+            {
+              "question_id": "CQ1-1",
+              "field": "nonnull_columns",
+              "value": [
+                "reasonForChange"
+              ],
+              "reason": "Enforce the existing requested non-null source property on every returned row; row existence alone does not establish property coverage."
+            },
+            {
+              "question_id": "CQ1-2",
+              "field": "nonnull_columns",
+              "value": [
+                "summaryOfChange"
+              ],
+              "reason": "Enforce the existing requested non-null source property on every returned row; row existence alone does not establish property coverage."
+            },
+            {
+              "question_id": "CQ1-3",
+              "field": "nonnull_columns",
+              "value": [
+                "consequences"
+              ],
+              "reason": "Enforce the existing requested non-null source property on every returned row; row existence alone does not establish property coverage."
+            }
+          ],
+          "question_query_expected_thresholds_modified": false,
+          "validation_results_included": false
+        },
+        {
+          "previous_sha256": "6d8bf5914e0e9ecfecc286c34a4ec5292d04178c60cf00ad0772ceaaf0e1d41c",
+          "previous_questions_sha256": "83e5d5b8b31ed1cbd3ed452546a10cafe9c077c9217d907cd37953b4038425aa",
+          "classification": "audited_distinct_document_counts_and_explicit_result_predicates",
+          "changes": [
+            {
+              "question_id": "CQ2-3",
+              "fields": [
+                "cypher"
+              ],
+              "previous_question_sha256": "5b05cab8dcd4ed7538cbaf30d2d7b9962f93985017b09576c4872af981936e65",
+              "reason": "Count or return each CR once when several AFFECTS relationship types match the same document."
+            }
+          ],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN3",
+      "phase": 5,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN3/phase-5.json",
+      "sha256": "f01fb0c27a24e14adaedd72fbf04873cf9448ba2080b313a83f4f176221e73d2",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN3/phase-5/cq_test_dataset.json",
+      "source_sha256": "579bd621592ce14f21083a4c5102a91152fa9bb391bb7d1504f5d7d41d478a2d",
+      "question_field": "questions",
+      "question_count": 18,
+      "questions_sha256": "64eb3d6474ca004f7f3f8e498842bcb32a455c7175c328d0723384829ec3aba4",
+      "removed_metadata": [],
+      "definition_revisions": [
+        {
+          "previous_sha256": "579bd621592ce14f21083a4c5102a91152fa9bb391bb7d1504f5d7d41d478a2d",
+          "previous_questions_sha256": "9f1c3cfb67b97d8a2a1d9207405c14e7a346e5efc2a97f245761483fd7090e3d",
+          "observed_preparation_sha256": "6bbcffeba3a80c14c8aa84b321d1c4757f5631dfc211a71fe505ed2d828797c2",
+          "classification": "reviewed_existing_definition_binding_reconciliation",
+          "review_basis": "Existing operational target-qualified disposition, TR evidence-status and document-role contracts; retained source title review; prior ROOT031/049/051/052 corrections preserved. Historical source pins are retained. This record is not a CQ execution result.",
+          "existing_contract_fields": [
+            {
+              "question_id": "TR-CQ-2-2",
+              "fields": [
+                "claim_contract"
+              ]
+            },
+            {
+              "question_id": "TR-CQ-2-3",
+              "fields": [
+                "claim_contract"
+              ]
+            },
+            {
+              "question_id": "TR-CQ-2-4",
+              "fields": [
+                "claim_contract"
+              ]
+            },
+            {
+              "question_id": "TR-CQ-5-3",
+              "fields": [
+                "claim_contract"
+              ]
+            }
+          ],
+          "changes": [],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        },
+        {
+          "previous_sha256": "6bbcffeba3a80c14c8aa84b321d1c4757f5631dfc211a71fe505ed2d828797c2",
+          "previous_questions_sha256": "2ea7c47603659752283c316dc0c7f2829ababb278fb2eec6845e69787b156e55",
+          "classification": "explicit_enforcement_of_existing_nonnull_property_requirement",
+          "changes": [
+            {
+              "question_id": "TR-CQ-1-2",
+              "field": "nonnull_columns",
+              "value": [
+                "tr.scope"
+              ],
+              "reason": "Enforce the existing requested non-null source property on every returned row; row existence alone does not establish property coverage."
+            },
+            {
+              "question_id": "TR-CQ-1-3",
+              "field": "nonnull_columns",
+              "value": [
+                "tr.conclusions"
+              ],
+              "reason": "Enforce the existing requested non-null source property on every returned row; row existence alone does not establish property coverage."
+            }
+          ],
+          "question_query_expected_thresholds_modified": false,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN3",
+      "phase": 6,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN3/phase-6.json",
+      "sha256": "a0b9fa156f0ffe84916287803f841452c039ef57ff90665e5d9bf3921c36effa",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN3/phase-6/cq_test_dataset.json",
+      "source_sha256": "0c6ad27fcf4a06a047125e0e5b9169400a8461ee39cb2e9e336f6cd531e71617",
+      "question_field": "questions",
+      "question_count": 6,
+      "questions_sha256": "909708e2a5d63e29d7dd44229cc0243f32f2eed6922f618240556d551e1c34f5",
+      "removed_metadata": [],
+      "definition_revisions": [
+        {
+          "previous_sha256": "e0749d243f1d753fb2e2748d0d47da92eaca4cd5749f95595b296c1a60f203d8",
+          "previous_questions_sha256": "45901153841b47a4f3c71c2a691be31fd6e8eaa170500d27f05a8537fd177404",
+          "classification": "document_derived_answer_summary_exclusion",
+          "changes": [
+            {
+              "question_id": "VDB-CQ-001",
+              "path": "questions[0].ground_truth",
+              "sha256": "36eeb0d851cd289c667d56aecce3043b961d2bbf11714784f19cdac0209ee4f8",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-002",
+              "path": "questions[1].ground_truth",
+              "sha256": "2d5de9fd712238e40bf0d82d776d5c9dff0cbf4a57a114d30a568e3471e57633",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-003",
+              "path": "questions[2].ground_truth",
+              "sha256": "2eb1f15e1ab8c0c8f1db904ec0cfdadfcb3c41ed609046e6f82580b703ce5661",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-004",
+              "path": "questions[3].ground_truth",
+              "sha256": "7ee3b5f3fc543f92c4fb389f078a6517bafa1b574b59a24ed6c686e9a4c26743",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-005",
+              "path": "questions[4].ground_truth",
+              "sha256": "3f264b9c1470134e6261798633d4430312b6c9d37442646823700cb4495ce1e3",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-006",
+              "path": "questions[5].ground_truth",
+              "sha256": "e027b4e9d367fe19bea088181ce096fbd825a4ae5cf99adaff96a79d58afd36a",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            }
+          ],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN3",
+      "phase": 7,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN3/phase-7.json",
+      "sha256": "1e582c2590d7af9c077ea5b63c213492d07f2215981a1f03ea26998357ecf006",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN3/phase-7/cq_test_dataset.json",
+      "source_sha256": "4ae42f473d6e6cad631f846cd508385dae342ce9c6dd5a562fa43b51292f6425",
+      "question_field": "questions",
+      "question_count": 5,
+      "questions_sha256": "6b306ae3f6a1d1fff6e5378ffcf8fb16e8a491a1584cb604a1326933c95c0834",
+      "removed_metadata": [
+        {
+          "path": "metadata.totalPoints",
+          "sha256": "e74d21caffe16a058db26f79a53566d143b9f248285646be9ef0e5c29a7575c9",
+          "classification": "prior Qdrant point count"
+        }
+      ]
+    },
+    {
+      "wg": "RAN3",
+      "phase": 8,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN3/phase-8.json",
+      "sha256": "6468a3a9d39c38fdbc0b79ed3ac8f6e7f5ed55025e670716e367828651281e6a",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN3/phase-8/cq_test_dataset.json",
+      "source_sha256": "1e1dd45ea113c92c996470b7d7409a88fbda95708375a6c96222a70f1433344c",
+      "question_field": "questions",
+      "question_count": 5,
+      "questions_sha256": "0a2ac57b483e62c393ae94f08fbee486e11733e8955b966163f13c3d5079bf3c",
+      "removed_metadata": [
+        {
+          "path": "metadata.totalPoints",
+          "sha256": "cc14a22d714062112e09925f64146b88437d22c4280e67a084b1d35eea255cc0",
+          "classification": "prior Qdrant point count"
+        }
+      ]
+    },
+    {
+      "wg": "RAN3",
+      "phase": 9,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN3/phase-9.json",
+      "sha256": "4652c4a76c447a4c16e7f38c46de0aaacae91f30dce98fceb49fdfdfdec60484",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN3/phase-9/cq_test_dataset.json",
+      "source_sha256": "4a99235d6a02e792ab67e22a6bdf38045402423778a0590a757976853dca5f6b",
+      "question_field": "questions",
+      "question_count": 5,
+      "questions_sha256": "33839a248a0ef134aa003aa2752b7e61217ae31d71407fced5688d252ff8ab91",
+      "removed_metadata": [
+        {
+          "path": "metadata.totalPoints",
+          "sha256": "86b700fab5db37977a73700b53a0654b21bdad0896914cc19ad70dee5f5fb3f6",
+          "classification": "prior Qdrant point count"
+        }
+      ]
+    },
+    {
+      "wg": "RAN4",
+      "phase": 1,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN4/phase-1.json",
+      "sha256": "2f2c688d9933c8152d72d41957ba94ac88d76773afa2e28dd8fd828902eee606",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN4/phase-1/cq_test_dataset.json",
+      "source_sha256": "58a561db88634f3af56a32ecb8fdd9375b4b624caa718831804b51f9f5090f74",
+      "question_field": "questions",
+      "question_count": 25,
+      "questions_sha256": "8300e8366e951c323065f5cbac33f8f710fa4b33e4c83b1510538af3ef6e8002",
+      "removed_metadata": [],
+      "definition_revisions": [
+        {
+          "previous_sha256": "a28859116beba6957e48c9f6d8bbed171bb7617d27181e2a07a6d2d8c0330ee2",
+          "previous_questions_sha256": "b0717df175276c52b11c6461cb116cf0a9412cd175ed4bab85cf61190334353d",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "question_id": "CQ3-1",
+              "reason": "ROOT051: 질문에 지정된 회의 범위 반영"
+            },
+            {
+              "question_id": "CQ4-2",
+              "reason": "ROOT051: sentTo와 ccTo 모두 조회"
+            },
+            {
+              "question_id": "CQ5-1",
+              "reason": "ROOT051: 전체 노드와 관계의 유형별 집계 반환"
+            }
+          ]
+        },
+        {
+          "previous_sha256": "bdea4c9dcee636c582fc4f331e741f44ad8cdd2c1ebb92b7dc097d7e190d1841",
+          "previous_questions_sha256": "4dd08c11e32414d7076e0829902030d246876b24c7be231b804ef2b83d1ca072",
+          "classification": "audited_distinct_document_counts_and_explicit_result_predicates",
+          "changes": [
+            {
+              "question_id": "CQ5-3",
+              "fields": [
+                "cypher"
+              ],
+              "previous_question_sha256": "8514c9869475073d24e4990515226774ff69d37325517b1051448eb3b2907d70",
+              "reason": "Measure distinct TDoc coverage rather than submission relationship rows for documents with several companies."
+            }
+          ],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN4",
+      "phase": 2,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN4/phase-2.json",
+      "sha256": "28772be78d7900c77e783e6674aab352414672772a10dbd2e4ab1d9ca1dcfe0b",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN4/phase-2/cq_test_dataset.json",
+      "source_sha256": "9344768d1f627e6363c1a78e6704968367aaef848197fdff95de8f64c784374a",
+      "question_field": "questions",
+      "question_count": 18,
+      "questions_sha256": "3deb225fb2242308216604668588f5f6e27bb704361db31a3a41b2dbe162781b",
+      "removed_metadata": [
+        {
+          "path": "metadata.description",
+          "sha256": "d27faa1a4500a1a8c5835d9ee49dcf8b58057a5089b8c885c3198143945a538b",
+          "classification": "mixed historical observed corpus/connection claim in description"
+        },
+        {
+          "path": "metadata.neo4j_uri",
+          "sha256": "e40af01298902d24cbafac9a65b6c37b291946d93d352075d9034161f14dd1e2",
+          "classification": "host service address"
+        }
+      ],
+      "definition_revisions": [
+        {
+          "previous_sha256": "0b602f6defdf9d658d31f36e8bdb56f222d953d13774292e69a397d0022f3957",
+          "previous_questions_sha256": "819e32662b8d77b0e1bffc9687c2952223f541d090ab2ef30f0c85669692ac35",
+          "observed_preparation_sha256": "28772be78d7900c77e783e6674aab352414672772a10dbd2e4ab1d9ca1dcfe0b",
+          "classification": "reviewed_existing_definition_binding_reconciliation",
+          "review_basis": "Existing operational target-qualified disposition, TR evidence-status and document-role contracts; retained source title review; prior ROOT031/049/051/052 corrections preserved. Historical source pins are retained. This record is not a CQ execution result.",
+          "existing_contract_fields": [
+            {
+              "question_id": "CQ1-6",
+              "fields": [
+                "approval_contract"
+              ]
+            }
+          ],
+          "changes": [],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN4",
+      "phase": 3,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN4/phase-3.json",
+      "sha256": "438a40020a26c1e92cfd8ed25073dea42423e8e98d3fadffe4939c84ac74c6bc",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN4/phase-3/cq_test_dataset.json",
+      "source_sha256": "cdc177c66d46e13d8f7ea5589129af3c6d62166794ffd9106e9cae87e43923db",
+      "question_field": "questions",
+      "question_count": 49,
+      "questions_sha256": "7ed48bef37f018f100864cec4d5df1873983c905a643c21bedce1687ca84d868",
+      "removed_metadata": [
+        {
+          "path": "metadata.neo4j_uri",
+          "sha256": "e40af01298902d24cbafac9a65b6c37b291946d93d352075d9034161f14dd1e2",
+          "classification": "host service address"
+        },
+        {
+          "path": "metadata.release_aware_note",
+          "sha256": "cfb50b9e3bfd911a93178dc46034bcb9eb8d2197b382c0c2e275122e2ddf5b13",
+          "classification": "historical migration observations; current Cypher is preserved in every question"
+        }
+      ],
+      "definition_revisions": [
+        {
+          "previous_sha256": "a461cd9f414de54a072cf6888a931351cd4c1853a096acb6390dfff86c88913e",
+          "previous_questions_sha256": "1f5dd94583e1982fb3d012fbe04a3ca2a57f43017073d4de94a2b2b2994a3121",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "reason": "ROOT049: 실제 문항 배열과 metadata 집계 일치"
+            },
+            {
+              "question_id": "CQ3-1",
+              "reason": "ROOT051: 임의 CR 대신 질문에 지정한 CR 조회"
+            }
+          ]
+        },
+        {
+          "previous_sha256": "faee3f0a9b8640229af599fc82cf7d74a0c278078cb745e7ebfc2915c3bf7f64",
+          "previous_questions_sha256": "109ada3706309b26ba3a7b5a58830c5bed006c34761c6d5fedee88f9372c8c07",
+          "observed_preparation_sha256": "079f78255bae9f7dbfb4ae8b109de32829ee2e86c5df6a0bc086ac727ea2c121",
+          "classification": "reviewed_existing_definition_binding_reconciliation",
+          "review_basis": "Existing operational target-qualified disposition, TR evidence-status and document-role contracts; retained source title review; prior ROOT031/049/051/052 corrections preserved. Historical source pins are retained. This record is not a CQ execution result.",
+          "existing_contract_fields": [
+            {
+              "question_id": "CQ4-1",
+              "fields": [
+                "approval_contract"
+              ]
+            },
+            {
+              "question_id": "CQ4-2",
+              "fields": [
+                "approval_contract"
+              ]
+            },
+            {
+              "question_id": "CQ4-4",
+              "fields": [
+                "approval_contract"
+              ]
+            }
+          ],
+          "changes": [],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        },
+        {
+          "previous_sha256": "079f78255bae9f7dbfb4ae8b109de32829ee2e86c5df6a0bc086ac727ea2c121",
+          "previous_questions_sha256": "ab28b82f8383a3d5d42df83246577bf5cd7dedeb644369f4f597c8325bc19c5f",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "question_id": "CQ3-1",
+              "reason": "고정 앵커 RP-240001 은 RAN4 그래프에 없는 번호(RAN4 CR 은 전부 R4- 번호)라 실재하는 RAN4 CR R4-2200715 로 교체"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wg": "RAN4",
+      "phase": 4,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN4/phase-4.json",
+      "sha256": "60eb2ccda782671b51de42af4daa6cdcd4a18e9cbfb37f29c1abe87b17342100",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN4/phase-4/cq_test_dataset.json",
+      "source_sha256": "f46635e5a7452199469c08b6e5cd94a7554f4e99cd445091398f8d02d98cab94",
+      "question_field": "questions",
+      "question_count": 15,
+      "questions_sha256": "5e278ef4968f2a3968fc8ffe5a5316f4a3ad486268525efe3953fd1f7a660519",
+      "removed_metadata": [
+        {
+          "path": "metadata.neo4j_uri",
+          "sha256": "e40af01298902d24cbafac9a65b6c37b291946d93d352075d9034161f14dd1e2",
+          "classification": "host service address"
+        }
+      ],
+      "definition_revisions": [
+        {
+          "previous_sha256": "c3a64c41f517dd8c70530b788c8646afc3692d397c4a39ffc415722cd9c89b1f",
+          "previous_questions_sha256": "319536b2c7d3c207ac2686a7f0a07c2490bef40f727fc9bfe773d5f08a18c28b",
+          "observed_preparation_sha256": "11c615c0986f195245f88ba1eafcc60bab7a43c4e98c835613f37cd9a00bbcf8",
+          "classification": "reviewed_existing_definition_binding_reconciliation",
+          "review_basis": "Existing operational target-qualified disposition, TR evidence-status and document-role contracts; retained source title review; prior ROOT031/049/051/052 corrections preserved. Historical source pins are retained. This record is not a CQ execution result.",
+          "existing_contract_fields": [
+            {
+              "question_id": "CQ4-2",
+              "fields": [
+                "approval_contract"
+              ]
+            },
+            {
+              "question_id": "CQ4-5",
+              "fields": [
+                "approval_contract"
+              ]
+            }
+          ],
+          "changes": [],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        },
+        {
+          "previous_sha256": "11c615c0986f195245f88ba1eafcc60bab7a43c4e98c835613f37cd9a00bbcf8",
+          "previous_questions_sha256": "6e40ccf6e78956d5d6a99e1f489cef55a8f269e88a7d9fa978b71aa50360083b",
+          "classification": "explicit_enforcement_of_existing_nonnull_property_requirement",
+          "changes": [
+            {
+              "question_id": "CQ1-1",
+              "field": "nonnull_columns",
+              "value": [
+                "reasonForChange"
+              ],
+              "reason": "Enforce the existing requested non-null source property on every returned row; row existence alone does not establish property coverage."
+            },
+            {
+              "question_id": "CQ1-2",
+              "field": "nonnull_columns",
+              "value": [
+                "summaryOfChange"
+              ],
+              "reason": "Enforce the existing requested non-null source property on every returned row; row existence alone does not establish property coverage."
+            },
+            {
+              "question_id": "CQ1-3",
+              "field": "nonnull_columns",
+              "value": [
+                "consequences"
+              ],
+              "reason": "Enforce the existing requested non-null source property on every returned row; row existence alone does not establish property coverage."
+            }
+          ],
+          "question_query_expected_thresholds_modified": false,
+          "validation_results_included": false
+        },
+        {
+          "previous_sha256": "310d446c75095af4f5ffb67431a420eb5425324b5ca6dff50b569229964f6a39",
+          "previous_questions_sha256": "60c00b317f45df10e0a06cb6cb421f4008d7b22089de7e739cdf82490078ddb3",
+          "classification": "audited_distinct_document_counts_and_explicit_result_predicates",
+          "changes": [
+            {
+              "question_id": "CQ2-3",
+              "fields": [
+                "cypher"
+              ],
+              "previous_question_sha256": "6768a5b606f6c64b321a899be3ba0c5b5f8639e2947e5cdaf3ab693fefaa5fb5",
+              "reason": "Count or return each CR once when several AFFECTS relationship types match the same document."
+            }
+          ],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN4",
+      "phase": 5,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN4/phase-5.json",
+      "sha256": "03be643b8be2ec9da4dd61cdf8b747c73d5a529f6e084042acbca9d7efe51e1b",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN4/phase-5/cq_test_dataset.json",
+      "source_sha256": "379e3bc2a646a6d66ea47f4c6bc5f6a3375e82976126a5f0b5e455e821684b1e",
+      "question_field": "questions",
+      "question_count": 18,
+      "questions_sha256": "157bba25c668c1ce4b690d1ddc9ab4e8886f9ca42641e1a094f4b63c7c0f48aa",
+      "removed_metadata": [],
+      "definition_revisions": [
+        {
+          "previous_sha256": "379e3bc2a646a6d66ea47f4c6bc5f6a3375e82976126a5f0b5e455e821684b1e",
+          "previous_questions_sha256": "a41709a0329d6c61f4987e77b0d32965a1dccd181e57a6184b15fd2bc3ff9e4e",
+          "observed_preparation_sha256": "61ab4485e7b11420d078777b22ee4027dcba745a90525c2b9efd53b0f7370d21",
+          "classification": "reviewed_existing_definition_binding_reconciliation",
+          "review_basis": "Existing operational target-qualified disposition, TR evidence-status and document-role contracts; retained source title review; prior ROOT031/049/051/052 corrections preserved. Historical source pins are retained. This record is not a CQ execution result.",
+          "existing_contract_fields": [
+            {
+              "question_id": "CQ2-2",
+              "fields": [
+                "claim_contract"
+              ]
+            },
+            {
+              "question_id": "CQ2-3",
+              "fields": [
+                "claim_contract"
+              ]
+            },
+            {
+              "question_id": "CQ2-4",
+              "fields": [
+                "claim_contract"
+              ]
+            }
+          ],
+          "changes": [
+            {
+              "question_id": "CQ3-2",
+              "field": "description",
+              "previous_value": "FR2 확장 연구 TR 38.820이 TS에 미친 영향은?",
+              "value": "7–24 GHz 주파수 범위 연구 TR 38.820이 TS에 미친 영향은?",
+              "reason": "TR 38.820 source title: 7-24 GHz frequency range."
+            },
+            {
+              "question_id": "CQ4-3",
+              "field": "description",
+              "previous_value": "RedCap RF 연구 TR 38.860의 결론과 TS 반영 현황은?",
+              "value": "Extended 600 MHz NR band 연구 TR 38.860의 결론과 TS 반영 현황은?",
+              "reason": "TR 38.860 source title: extended 600 MHz NR band."
+            }
+          ],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        },
+        {
+          "previous_sha256": "4d61c57c7fbb217f1cb28d44218f25954836a7533a87247a97990d47b9153c40",
+          "previous_questions_sha256": "952b5a8449eaf4ea76cd7672ecda7f728496bf0c5c75aa407dfc038540e2d229",
+          "classification": "explicit_enforcement_of_existing_nonnull_property_requirement",
+          "changes": [
+            {
+              "question_id": "CQ1-2",
+              "field": "nonnull_columns",
+              "value": [
+                "tr.scope"
+              ],
+              "reason": "Enforce the existing requested non-null source property on every returned row; row existence alone does not establish property coverage."
+            },
+            {
+              "question_id": "CQ1-3",
+              "field": "nonnull_columns",
+              "value": [
+                "tr.conclusions"
+              ],
+              "reason": "Enforce the existing requested non-null source property on every returned row; row existence alone does not establish property coverage."
+            }
+          ],
+          "question_query_expected_thresholds_modified": false,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN4",
+      "phase": 6,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN4/phase-6.json",
+      "sha256": "4e966759bafc95d6ef857325d905d1232dfe4fed6c30793f44db0839a7e5b136",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN4/phase-6/cq_test_dataset.json",
+      "source_sha256": "3d006704f8517cdd618434d5dc12782bd4cf244c57532bd420b68d865741e7bf",
+      "question_field": "questions",
+      "question_count": 6,
+      "questions_sha256": "a78197f5f9f16b850499cd987424cbebc6cc87f0a5b74886cc7fcdfd7bfb63e3",
+      "removed_metadata": [
+        {
+          "path": "metadata.methodology",
+          "sha256": "87c90702227fef3d4e531c7e2daaa482345f8b0d36fcf6ce5c66dfac0f76912c",
+          "classification": "mixed historical verification claim and label-selection narrative"
+        }
+      ],
+      "definition_revisions": [
+        {
+          "previous_sha256": "68e9a64aaf9712bc3bebf10a9fbd04a20296b9ee1f2cf87d4faba690b90d942d",
+          "previous_questions_sha256": "fe68cfd9e0dc3dbb5152fdc15ccca6a085c5b263a65f2489573f2784090235e8",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "question_id": "VDB-CQ-003",
+              "reason": "ROOT054: 기존 질문·정답 레이블을 보존하고 주제 범위 불일치의 재검토 필요를 명시"
+            },
+            {
+              "question_id": "VDB-CQ-004",
+              "reason": "ROOT054: 기존 질문·정답 레이블을 보존하고 주제 범위 불일치의 재검토 필요를 명시"
+            }
+          ]
+        },
+        {
+          "previous_sha256": "c4fad07d8bc2b698bcd9af3e055160578daa850fbf03af63cb3b1fa846e53ec2",
+          "previous_questions_sha256": "d5b0061884843854aa3b85e64177f5a2c545e8f7265900bf6d51a3a7191a8d8d",
+          "classification": "document_derived_answer_summary_exclusion",
+          "changes": [
+            {
+              "question_id": "VDB-CQ-001",
+              "path": "questions[0].ground_truth",
+              "sha256": "a5d4fd086bbd08f54fe74779887590b1a961e39e7615285d919e94ac93c5ebaa",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-002",
+              "path": "questions[1].ground_truth",
+              "sha256": "c411ee387c9e7283eaf8055cc957be7ff82f94b5d2ec50033b069a4d7319e87d",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-003",
+              "path": "questions[2].ground_truth",
+              "sha256": "0ae0c96f77e400d323910d0638f48e2430abf199b5879d343ca7c252b09b4c26",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-004",
+              "path": "questions[3].ground_truth",
+              "sha256": "f71c5404fa81c5c86721a4347270f150189ddbb86cd9625216dc0173ab0c8f63",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-005",
+              "path": "questions[4].ground_truth",
+              "sha256": "6360f6ac2a508ed1d7884ab948fadbbd5af9259df4b45f5ac0e773e35d8e9edb",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            },
+            {
+              "question_id": "VDB-CQ-006",
+              "path": "questions[5].ground_truth",
+              "sha256": "7665120c5afcdb4e97c1cec8312b5a591aa2b13f4736eba47d61991063cb41b0",
+              "reason": "Source-only distribution excludes document-derived answer summaries. Retrieval uses the unchanged expected identifiers, filters and thresholds; local answer evaluation can supply references after source acquisition."
+            }
+          ],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN4",
+      "phase": 7,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN4/phase-7.json",
+      "sha256": "697ea5c251eff054d76e6ac22afba87225550ed65993a146d0fa97a5b2cbba78",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN4/phase-7/cq_test_dataset.json",
+      "source_sha256": "226f18e45ad8fb342e8b5d4026720de6d8b6ee559e3ec228ff95e1b5a0375c91",
+      "question_field": "questions",
+      "question_count": 5,
+      "questions_sha256": "11a80a910eb593dc3a2ffb2b0da2d4d939d909c79a8b765b2bc1c91e0a242724",
+      "removed_metadata": []
+    },
+    {
+      "wg": "RAN4",
+      "phase": 8,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN4/phase-8.json",
+      "sha256": "847ccda912299302a2a660108bac106237e49d888fc6e461f32e5c6fc493eb36",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN4/phase-8/cq_test_dataset.json",
+      "source_sha256": "847ccda912299302a2a660108bac106237e49d888fc6e461f32e5c6fc493eb36",
+      "question_field": "questions",
+      "question_count": 5,
+      "questions_sha256": "b6e7de8d4d5c95208b753862ae7d58875c644f83649f3a8b53a485c5726c9310",
+      "removed_metadata": []
+    },
+    {
+      "wg": "RAN4",
+      "phase": 9,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN4/phase-9.json",
+      "sha256": "4258e73e0b2537b46732e4edde24da5d76b79bc21f5851aa50db2f22528ecec4",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN4/phase-9/cq_test_dataset.json",
+      "source_sha256": "ce1b93f46dccd1b7b463b32da0ecae9ab7f69d2534f4acc1895de06c67707d05",
+      "question_field": "questions",
+      "question_count": 5,
+      "questions_sha256": "bbc7910c17a0b768c70ec45935fcccb87cccbd570f88480131bf74fd289a57bf",
+      "removed_metadata": []
+    },
+    {
+      "wg": "RAN5",
+      "phase": 1,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN5/phase-1.json",
+      "sha256": "2238bcdd2186cf24db43359a8093a5eaca6d1bf01ea34b2d2a170be2f1ff6992",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN5/phase-1/cq_test_dataset.json",
+      "source_sha256": "71e53b534cddfc2b422488202db747a882c81bb23786895a75f7860f86a227f7",
+      "question_field": "questions",
+      "question_count": 25,
+      "questions_sha256": "65154fa2337a7b827e50ae15a38aa80c40e0cf7e9000ee28e1116ee7a0416c4c",
+      "removed_metadata": [],
+      "definition_revisions": [
+        {
+          "previous_sha256": "71e53b534cddfc2b422488202db747a882c81bb23786895a75f7860f86a227f7",
+          "previous_questions_sha256": "3170a37bc42f7781a16925a5092c97ae7fe22ab0f78abdd8daa1d796a42c3e00",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "question_id": "CQ5-1",
+              "reason": "ROOT051: 전체 노드와 관계의 유형별 집계 반환"
+            }
+          ]
+        },
+        {
+          "previous_sha256": "22e5174d9509960b391d1f0a23c621498c12a247c7ff024d8f02148fd70179fb",
+          "previous_questions_sha256": "b6fea9059116e78f402b5b02670be8dbef9de0ca172cc5979bef175a26317263",
+          "classification": "audited_distinct_document_counts_and_explicit_result_predicates",
+          "changes": [
+            {
+              "question_id": "CQ5-3",
+              "fields": [
+                "cypher"
+              ],
+              "previous_question_sha256": "8514c9869475073d24e4990515226774ff69d37325517b1051448eb3b2907d70",
+              "reason": "Measure distinct TDoc coverage rather than submission relationship rows for documents with several companies."
+            }
+          ],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN5",
+      "phase": 2,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN5/phase-2.json",
+      "sha256": "fd1df66537165e07df259ab3e725ae37a5c7e2febfc31f80fd18f9e004cd904a",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN5/phase-2/cq_test_dataset.json",
+      "source_sha256": "674d885aba20fbff11505b7e09f835256cac020bc2b0d142f95b2ba1182ba6d3",
+      "question_field": "questions",
+      "question_count": 16,
+      "questions_sha256": "15fdd8cf3b230bba57a1d8e6567eff1603f2a92b580477fddb17ee9e299f047d",
+      "removed_metadata": [
+        {
+          "path": "metadata.neo4j_uri",
+          "sha256": "fb5829d065c715871b1f8a0e9af1110b3ecc9aed8479d01c20c6f4e01a533093",
+          "classification": "host service address"
+        }
+      ],
+      "definition_revisions": [
+        {
+          "previous_sha256": "e20f2b7ccc6061a23503c8ff4a45d48fedb050e8bce10e80c3b7b4f0589c5647",
+          "previous_questions_sha256": "48baee56d96848929ee8cf5336c01d7b71ded7b2f7ecf7e981b60c6bdeb9e679",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "question_id": "CQ3-1",
+              "reason": "ROOT051: Resolution 대신 참조된 Tdoc 건수로 회사 순위"
+            }
+          ]
+        },
+        {
+          "previous_sha256": "a9f0fe7916e56342539aca8673a6d53ebbe80818c7ce0f931dbb46cdc2b547e9",
+          "previous_questions_sha256": "b771578a40dd3d67eed778f17c798b0447579da72b3d6583ab719fd1da1637d1",
+          "observed_preparation_sha256": "270f2ffd4bbf8f75d4cb76e77288cadd6062a33d5222b9fe31a92d5808d3b5da",
+          "classification": "reviewed_existing_definition_binding_reconciliation",
+          "review_basis": "Existing operational target-qualified disposition, TR evidence-status and document-role contracts; retained source title review; prior ROOT031/049/051/052 corrections preserved. Historical source pins are retained. This record is not a CQ execution result.",
+          "existing_contract_fields": [
+            {
+              "question_id": "CQ1-4",
+              "fields": [
+                "approval_contract"
+              ]
+            },
+            {
+              "question_id": "CQ2-4",
+              "fields": [
+                "approval_contract"
+              ]
+            }
+          ],
+          "changes": [],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        },
+        {
+          "previous_sha256": "270f2ffd4bbf8f75d4cb76e77288cadd6062a33d5222b9fe31a92d5808d3b5da",
+          "previous_questions_sha256": "f2e627a4ea52b248a0a253aa6cf24e260908290a151f49dbf3daf44e755203be",
+          "classification": "audited_distinct_document_counts_and_explicit_result_predicates",
+          "changes": [
+            {
+              "question_id": "CQ2-3",
+              "fields": [
+                "note"
+              ],
+              "previous_question_sha256": "4315edbef71b246f3ad07631e75a802f19580ea32d509082e28acf4f96b2a0cc",
+              "reason": "Explain the existing intentional absence or zero-row contract without implying loaded evidence or a live execution result."
+            }
+          ],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN5",
+      "phase": 3,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN5/phase-3.json",
+      "sha256": "b7761ddb7cbb951024c5e798b3ddaccec36860b93808a158ee15ef3b87cd2fca",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN5/phase-3/cq_test_dataset.json",
+      "source_sha256": "dbc59807e5672be4cebdcf6463c68463ac34d561d14612b015f56007629b83bf",
+      "question_field": "questions",
+      "question_count": 49,
+      "questions_sha256": "63e04b14493cbf58cfaba05d04ed509bfa9c5c1d012d8f5620165195e149a60a",
+      "removed_metadata": [
+        {
+          "path": "metadata.neo4j_uri",
+          "sha256": "fb5829d065c715871b1f8a0e9af1110b3ecc9aed8479d01c20c6f4e01a533093",
+          "classification": "host service address"
+        },
+        {
+          "path": "metadata.release_aware_note",
+          "sha256": "5f15cbe45175e69abf456368f33d44210b92d2e647cd034d6a161b2830a25bde",
+          "classification": "historical migration observations; current Cypher is preserved in every question"
+        }
+      ],
+      "definition_revisions": [
+        {
+          "previous_sha256": "cd903ea916ff07b64c51fe64a9922360080cdccbd0ab873d03fdd6edd2ca7c45",
+          "previous_questions_sha256": "63e04b14493cbf58cfaba05d04ed509bfa9c5c1d012d8f5620165195e149a60a",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "reason": "ROOT049: 실제 문항 배열과 metadata 집계 일치"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wg": "RAN5",
+      "phase": 4,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN5/phase-4.json",
+      "sha256": "042d1a00dcaf16a4cd23fb91cc36f12c46acc6fcb75a2f5c7207305697a3edec",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN5/phase-4/cq_test_dataset.json",
+      "source_sha256": "91e50d66b108ddde9ee10f948da4f5afd335d76ff1cb00774c917e50b4042072",
+      "question_field": "questions",
+      "question_count": 15,
+      "questions_sha256": "fb443215908e8fdea4304f960e95b051655b48d5659e0cc6e8466eb93ad817f6",
+      "removed_metadata": [
+        {
+          "path": "metadata.neo4j_uri",
+          "sha256": "fb5829d065c715871b1f8a0e9af1110b3ecc9aed8479d01c20c6f4e01a533093",
+          "classification": "host service address"
+        }
+      ],
+      "review_revisions": [
+        {
+          "review_date": "2026-11-05",
+          "basis": "현재 seed와 실제 소비자 전문 통독, null행 거짓PASS 재현 후 exact returned-column non-null 선언과 rows 전달 연결. 기존 질문·query·expected_min_rows·allow_zero 보존.",
+          "previous_review": {
+            "wg": "RAN5",
+            "phase": 4,
+            "path": "scripts/common/bootstrap/seeds/formal-cq/RAN5/phase-4.json",
+            "sha256": "ff5e8de5a1bbda685e4b68a96bdf7d4977c6f31d9cbfda35b721cdd6567b592f",
+            "classification": "authored_questions_and_fixed_expected_predicates",
+            "source_path": "logs/tsg/RAN/formal/RAN5/phase-4/cq_test_dataset.json",
+            "source_sha256": "91e50d66b108ddde9ee10f948da4f5afd335d76ff1cb00774c917e50b4042072",
+            "question_field": "questions",
+            "question_count": 15,
+            "questions_sha256": "240d98d8bd0f174bd08c5f71ee53d2f64796f5b9b781cc8d0590cc5b90cfb254",
+            "removed_metadata": [
+              {
+                "path": "metadata.neo4j_uri",
+                "sha256": "fb5829d065c715871b1f8a0e9af1110b3ecc9aed8479d01c20c6f4e01a533093",
+                "classification": "host service address"
+              }
+            ]
+          }
+        }
+      ],
+      "definition_revisions": [
+        {
+          "previous_sha256": "ddd4a7af532734af634f22f84f56fe6260e95254a7e749d10a7b7be6ee7a2d9b",
+          "previous_questions_sha256": "334534a1842ec09b05e78d021a4c843b643efde8e7f807371dee1a19cff9b395",
+          "classification": "audited_distinct_document_counts_and_explicit_result_predicates",
+          "changes": [
+            {
+              "question_id": "CQ2-3",
+              "fields": [
+                "cypher"
+              ],
+              "previous_question_sha256": "6768a5b606f6c64b321a899be3ba0c5b5f8639e2947e5cdaf3ab693fefaa5fb5",
+              "reason": "Count or return each CR once when several AFFECTS relationship types match the same document."
+            },
+            {
+              "question_id": "CQ4-2",
+              "fields": [
+                "cypher",
+                "expected"
+              ],
+              "previous_question_sha256": "2f8c6c44ae3e5f9847c26c0d0729668a1650aee04345e298351e8ea4da3e7e86",
+              "reason": "Name the referenced document and subsequent revisions literally; the query does not establish an agreed disposition."
+            },
+            {
+              "question_id": "CQ4-5",
+              "fields": [
+                "cypher",
+                "expected"
+              ],
+              "previous_question_sha256": "848b6c233324b52fadca8da54a6acf6c3c6ce8fa923efce372a264a81284b7f4",
+              "reason": "Name the referenced document and subsequent revisions literally; the query does not establish an agreed disposition."
+            }
+          ],
+          "expected_and_threshold_fields_modified": true,
+          "validation_results_included": false
+        }
+      ]
+    },
+    {
+      "wg": "RAN5",
+      "phase": 5,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN5/phase-5.json",
+      "sha256": "8207f66bf7f27bcff37d707217c8062ee8c93205e72604599b5cc5629f1035ae",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN5/phase-5/cq_test_dataset.json",
+      "source_sha256": "2e9d88239fd032654c6f6e3f59a8166a6d888999af81c516435146da40a47c5a",
+      "question_field": "questions",
+      "question_count": 18,
+      "questions_sha256": "59b6ab00ab3a20213b515a49a6ce9c02b9a80baad1dc850e36c5c83e959e33ae",
+      "removed_metadata": [
+        {
+          "path": "metadata.neo4j_uri",
+          "sha256": "fb5829d065c715871b1f8a0e9af1110b3ecc9aed8479d01c20c6f4e01a533093",
+          "classification": "host service address"
+        }
+      ],
+      "definition_revisions": [
+        {
+          "previous_sha256": "9a72539540ba6c77ef23f81683dbf0c97c9cd3524e97e54c2cdfebacbf425a79",
+          "previous_questions_sha256": "852458bb8beafd9a89a535ae6a88a38a99a6b43c7898264a3d23a1125c84f85a",
+          "observed_preparation_sha256": "220c36434cbd9f3d590f764321377bd63e39ff5f9546db1d5af3b581d90a343a",
+          "classification": "reviewed_existing_definition_binding_reconciliation",
+          "review_basis": "Existing operational target-qualified disposition, TR evidence-status and document-role contracts; retained source title review; prior ROOT031/049/051/052 corrections preserved. Historical source pins are retained. This record is not a CQ execution result.",
+          "existing_contract_fields": [
+            {
+              "question_id": "CQ2-2",
+              "fields": [
+                "claim_contract"
+              ]
+            },
+            {
+              "question_id": "CQ2-3",
+              "fields": [
+                "claim_contract"
+              ]
+            },
+            {
+              "question_id": "CQ2-4",
+              "fields": [
+                "claim_contract"
+              ]
+            },
+            {
+              "question_id": "CQ3-3",
+              "fields": [
+                "claim_contract"
+              ]
+            }
+          ],
+          "changes": [],
+          "expected_and_threshold_fields_modified": false,
+          "validation_results_included": false
+        }
+      ],
+      "review_revisions": [
+        {
+          "review_date": "2026-11-05",
+          "basis": "현재 seed와 실제 소비자 전문 통독, null행 거짓PASS 재현 후 exact returned-column non-null 선언과 rows 전달 연결. 기존 질문·query·expected_min_rows·allow_zero 보존.",
+          "previous_review": {
+            "wg": "RAN5",
+            "phase": 5,
+            "path": "scripts/common/bootstrap/seeds/formal-cq/RAN5/phase-5.json",
+            "sha256": "220c36434cbd9f3d590f764321377bd63e39ff5f9546db1d5af3b581d90a343a",
+            "classification": "authored_questions_and_fixed_expected_predicates",
+            "source_path": "logs/tsg/RAN/formal/RAN5/phase-5/cq_test_dataset.json",
+            "source_sha256": "2e9d88239fd032654c6f6e3f59a8166a6d888999af81c516435146da40a47c5a",
+            "question_field": "questions",
+            "question_count": 18,
+            "questions_sha256": "917826c61009c7e37dc807904c3cae8ed5a0d3608955ad71e618a47876f4931a",
+            "removed_metadata": [
+              {
+                "path": "metadata.neo4j_uri",
+                "sha256": "fb5829d065c715871b1f8a0e9af1110b3ecc9aed8479d01c20c6f4e01a533093",
+                "classification": "host service address"
+              }
+            ],
+            "definition_revisions": [
+              {
+                "previous_sha256": "9a72539540ba6c77ef23f81683dbf0c97c9cd3524e97e54c2cdfebacbf425a79",
+                "previous_questions_sha256": "852458bb8beafd9a89a535ae6a88a38a99a6b43c7898264a3d23a1125c84f85a",
+                "observed_preparation_sha256": "220c36434cbd9f3d590f764321377bd63e39ff5f9546db1d5af3b581d90a343a",
+                "classification": "reviewed_existing_definition_binding_reconciliation",
+                "review_basis": "Existing operational target-qualified disposition, TR evidence-status and document-role contracts; retained source title review; prior ROOT031/049/051/052 corrections preserved. Historical source pins are retained. This record is not a CQ execution result.",
+                "existing_contract_fields": [
+                  {
+                    "question_id": "CQ2-2",
+                    "fields": [
+                      "claim_contract"
+                    ]
+                  },
+                  {
+                    "question_id": "CQ2-3",
+                    "fields": [
+                      "claim_contract"
+                    ]
+                  },
+                  {
+                    "question_id": "CQ2-4",
+                    "fields": [
+                      "claim_contract"
+                    ]
+                  },
+                  {
+                    "question_id": "CQ3-3",
+                    "fields": [
+                      "claim_contract"
+                    ]
+                  }
+                ],
+                "changes": [],
+                "expected_and_threshold_fields_modified": false,
+                "validation_results_included": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "wg": "RAN5",
+      "phase": 6,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN5/phase-6.json",
+      "sha256": "7cc1bc90b48b7763dd22a356c21b3eb0bbcdee8c4cb36d12e31c60a04cb1f8f2",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN5/phase-6/cq_test_dataset.json",
+      "source_sha256": "d14b20c702dd174399e4d493b1dab3db552ec474cc7b325f089369673f782364",
+      "question_field": "questions",
+      "question_count": 6,
+      "questions_sha256": "a5a7bbf1217d85862fe0d8cf9ccc4043c1ca593142b84bebfbb754396ac09001",
+      "removed_metadata": [
+        {
+          "path": "metadata.neo4j_uri",
+          "sha256": "fb5829d065c715871b1f8a0e9af1110b3ecc9aed8479d01c20c6f4e01a533093",
+          "classification": "host service address"
+        }
+      ],
+      "definition_revisions": [
+        {
+          "previous_sha256": "ce926ba9bf6ea58ebc9d30c151552971425e61a5628a947410819aadb698d4de",
+          "previous_questions_sha256": "b357845da8aabb4f2ae539a06be0b210779225cf0be1cf1180d2a7cb59e6364f",
+          "classification": "audited_definition_correction_without_execution_result_changes",
+          "changes": [
+            {
+              "question_id": "P6-CQ1",
+              "reason": "ROOT049: 보존 expected_tdocs 전체집합과 같은 범위 설명"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wg": "RAN5",
+      "phase": 7,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN5/phase-7.json",
+      "sha256": "7ada94a1c85ab8a8aa51eeb77d15ebb0a4c53d751ac40833ee38181330a78dd2",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN5/phase-7/cq_test_dataset.json",
+      "source_sha256": "0dfed5582b9c76e3fd5e9e316d8d9ede5b1e7b84f2546732e5519b6a3443241d",
+      "question_field": "questions",
+      "question_count": 6,
+      "questions_sha256": "8660d50326b89e8084377cea3a77c739073416b92f10c6703d016899c06bee12",
+      "removed_metadata": [
+        {
+          "path": "metadata.description",
+          "sha256": "50631332ef99a2fb065f67d3ee0a25f6c147fec08ab821f3b12505a0543d4044",
+          "classification": "mixed historical observed corpus/connection claim in description"
+        },
+        {
+          "path": "metadata.neo4j_uri",
+          "sha256": "fb5829d065c715871b1f8a0e9af1110b3ecc9aed8479d01c20c6f4e01a533093",
+          "classification": "host service address"
+        }
+      ]
+    },
+    {
+      "wg": "RAN5",
+      "phase": 8,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN5/phase-8.json",
+      "sha256": "ecf5c43c07b91d6df1ca4d7a8ffe24aa01fe54620e5fa10ea638ed861dfca5fd",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN5/phase-8/cq_test_dataset.json",
+      "source_sha256": "ecf5c43c07b91d6df1ca4d7a8ffe24aa01fe54620e5fa10ea638ed861dfca5fd",
+      "question_field": "questions",
+      "question_count": 6,
+      "questions_sha256": "a86c4ed549a92ae2bea2090e6b62e84776d45d8b11393845fbc9cda6ee2dcbf0",
+      "removed_metadata": []
+    },
+    {
+      "wg": "RAN5",
+      "phase": 9,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/RAN5/phase-9.json",
+      "sha256": "ff686090edf2dc5ee903a11b7ac19afcac06e6c2d4178d5bd157e2fa08b829cd",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/RAN5/phase-9/cq_test_dataset.json",
+      "source_sha256": "7e1c4ec5290e1978133fcb1aca6a6a91b719587ed50a7a2ef0666b40a0932a0c",
+      "question_field": "questions",
+      "question_count": 6,
+      "questions_sha256": "0d973fbd41800bc115375926d8be5fbd3fc414c80e21a5b79f4d1eb55e41bb20",
+      "removed_metadata": []
+    },
+    {
+      "wg": "TSG_RAN",
+      "phase": 9,
+      "path": "scripts/common/bootstrap/seeds/formal-cq/TSG_RAN/phase-9.json",
+      "sha256": "ad99106192bfe26848107df25071765f7d05b5cdeb7c3f823f0991e74698d61e",
+      "classification": "authored_questions_and_fixed_expected_predicates",
+      "source_path": "logs/tsg/RAN/formal/TSG_RAN/phase-9/cq_test_dataset.json",
+      "source_sha256": "bf86973493091e24b8a1a8ced296c0297910ee2e3a149b2b0d8b36cc457f9460",
+      "question_field": "questions",
+      "question_count": 36,
+      "questions_sha256": "73310e3504887f55260a1474ecf0180146184da5bc7393aa0ba3f80d4e21ee22",
+      "removed_metadata": []
+    }
+  ]
+}

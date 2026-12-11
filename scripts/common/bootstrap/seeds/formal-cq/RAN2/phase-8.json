@@ -1,0 +1,502 @@
+{
+  "metadata": {
+    "version": "2.0",
+    "phase": "Phase-8",
+    "wg": "RAN2",
+    "description": "CR Vector DB CQ 테스트 데이터셋 (Spec §4)",
+    "total_cqs": 42,
+    "collection": "ran2_cr_chunks",
+    "categories": {
+      "scenario_1": "기술 키워드로 CR 변경 내용 검색 (Vector 단독)",
+      "scenario_2": "Work Item별 변경 내용 집계 검색 (Vector + 메타 필터)",
+      "scenario_3": "TS + 키워드 조합 검색 (Vector + 메타 필터)",
+      "scenario_4": "Category별 변경 내용 검색 (Vector + 메타 필터)",
+      "scenario_5": "CR → TS Section 역추적 (메타 필터 → Vector)",
+      "scenario_6": "CR ↔ TS Section 교차 시맨틱 검색 (Cross-DB)",
+      "scenario_7": "Reason/Summary/Consequences 변경 목적 검색 (Vector 헤더)",
+      "filter": "메타데이터 필터링 테스트",
+      "edge": "엣지 케이스 테스트",
+      "header_body": "2-청크 구조 검증",
+      "strategy": "전략별 분할 결과 검증"
+    },
+    "warning": "criteria_gold 밖에서 expected_tdocs 가 남은 CQ(S6-01 · S6-02)는 Neo4j title CONTAINS 로 고른 정답이고 검증기는 Qdrant 임베딩으로 찾는다. 재검증 시 docs/tsg/build/known-limitations/vdb_semantic_search_evaluation.md 참조",
+    "criteria_gold": "match_mode=criteria_gold 인 CQ 는 정답을 이 파일에 적지 않는다. 검증기가 실행할 때 scripts/tsg/RAN/formal/common/cr_cq_gold.py 의 CRITERIA 기준을 Neo4j phase-4 CR 메타데이터와 Qdrant 헤더 청크에 대 보아 정답 집합을 만들고, TDoc 단위 상위 10 개의 정밀도를 무작위 기저율 문턱(k_min) 과 견주어 판정한다. 옛 expected_tdocs 는 같은 임베딩의 검색 결과나 제목 CONTAINS 몇 건에서 골라 검색 품질을 재지 못해 지웠다."
+  },
+  "cqs": [
+    {
+      "cq_id": "S1-01",
+      "category": "scenario_1",
+      "query": "conditional handover reconfiguration",
+      "filters": {
+        "specNumber": "38.331"
+      },
+      "match_mode": "criteria_gold",
+      "description": "Spec §4.3 1-1: conditional handover reconfiguration → 38.331 관련 CR 본문 청크"
+    },
+    {
+      "cq_id": "S1-02",
+      "category": "scenario_1",
+      "query": "NR sidelink V2X resource allocation",
+      "filters": {
+        "specNumber": [
+          "38.331",
+          "38.321"
+        ]
+      },
+      "match_mode": "criteria_gold",
+      "description": "Spec §4.3 1-2: NR sidelink V2X resource allocation → 38.331/38.321 V2X 관련 CR 본문 청크"
+    },
+    {
+      "cq_id": "S1-03",
+      "category": "scenario_1",
+      "query": "MBS multicast session management",
+      "filters": {
+        "specNumber": "38.331"
+      },
+      "match_mode": "criteria_gold",
+      "description": "Spec §4.3 1-3: MBS multicast session management → 38.331 NR_MBS 관련 CR 본문 청크"
+    },
+    {
+      "cq_id": "S1-04",
+      "category": "scenario_1",
+      "query": "NR-DC bearer configuration",
+      "filters": {
+        "specNumber": "37.340"
+      },
+      "match_mode": "criteria_gold",
+      "description": "Spec §4.3 1-4: NR-DC bearer configuration → 37.340 NR-DC 관련 CR 본문 청크"
+    },
+    {
+      "cq_id": "S1-05",
+      "category": "scenario_1",
+      "query": "positioning measurement reporting",
+      "filters": {
+        "specNumber": [
+          "38.305",
+          "37.355"
+        ]
+      },
+      "match_mode": "criteria_gold",
+      "description": "Spec §4.3 1-5: positioning measurement reporting → 38.305/37.355 positioning 관련 CR 본문 청크"
+    },
+    {
+      "cq_id": "S1-06",
+      "category": "scenario_1",
+      "query": "UE capability enquiry procedure",
+      "filters": {
+        "specNumber": [
+          "38.306",
+          "38.331"
+        ]
+      },
+      "match_mode": "criteria_gold",
+      "description": "Spec §4.3 1-6: UE capability enquiry procedure → 38.306 관련 CR 본문 청크"
+    },
+    {
+      "cq_id": "S2-01",
+      "category": "scenario_2",
+      "query": "RRC 변경",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "workItem": "NR_newRAT-Core"
+      },
+      "description": "Spec §4.3 2-1: RRC 변경 + NR_newRAT-Core 필터 → 해당 WI의 CR 중 RRC 관련 본문"
+    },
+    {
+      "cq_id": "S2-02",
+      "category": "scenario_2",
+      "query": "sidelink 전체 변경 요약",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "workItem": "5G_V2X_NRSL-Core"
+      },
+      "description": "Spec §4.3 2-2: V2X sidelink 전체 변경 → 5G_V2X_NRSL-Core 필터"
+    },
+    {
+      "cq_id": "S2-03",
+      "category": "scenario_2",
+      "query": "positioning 관련 변경",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "workItem": "NR_pos-Core"
+      },
+      "description": "Spec §4.3 2-3: positioning 관련 변경 + NR_pos-Core 필터"
+    },
+    {
+      "cq_id": "S3-01",
+      "category": "scenario_3",
+      "query": "RRC connection reconfiguration",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "specNumber": "38.331"
+      },
+      "description": "Spec §4.3 3-1: RRC connection reconfiguration + 38.331 필터"
+    },
+    {
+      "cq_id": "S3-02",
+      "category": "scenario_3",
+      "query": "UE capability",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "specNumber": "38.306"
+      },
+      "description": "Spec §4.3 3-2: UE capability + 38.306 필터"
+    },
+    {
+      "cq_id": "S3-03",
+      "category": "scenario_3",
+      "query": "MAC HARQ process",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "specNumber": "38.321"
+      },
+      "description": "Spec §4.3 3-3: MAC HARQ process + 38.321 필터"
+    },
+    {
+      "cq_id": "S4-01",
+      "category": "scenario_4",
+      "query": "conditional handover 새 기능",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "category": "B"
+      },
+      "description": "Spec §4.3 4-1: conditional handover + category=B 필터"
+    },
+    {
+      "cq_id": "S4-02",
+      "category": "scenario_4",
+      "query": "RRC 오류 수정",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "category": "F"
+      },
+      "description": "Spec §4.3 4-2: RRC 오류 수정 + category=F 필터"
+    },
+    {
+      "cq_id": "S4-03",
+      "category": "scenario_4",
+      "query": "V2X 기능 도입",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "category": "B",
+        "workItem": "5G_V2X_NRSL-Core"
+      },
+      "description": "Spec §4.3 4-3: V2X 기능 도입 + category=B + workItem 복합 필터"
+    },
+    {
+      "cq_id": "S5-01",
+      "category": "scenario_5",
+      "query": "changes to section 5.3.5",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "clausesAffected": "5.3.5",
+        "specNumber": "38.331"
+      },
+      "description": "Spec §4.3 5-1: 38.331-5.3.5 변경 → clausesAffected에 5.3.5 포함 CR 필터"
+    },
+    {
+      "cq_id": "S5-02",
+      "category": "scenario_5",
+      "query": "changes to section 4.2.7.2",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "clausesAffected": "4.2.7.2",
+        "specNumber": "38.306"
+      },
+      "description": "Spec §4.3 5-2: 38.306-4.2.7.2 변경 → UE capability 관련 CR (118건)"
+    },
+    {
+      "cq_id": "S6-01",
+      "category": "scenario_6",
+      "query": "NSAG priority determination in RRC reconfiguration",
+      "match_mode": "cross_db_cr_to_ts",
+      "expected_tdocs": [
+        "R2-2213355"
+      ],
+      "expected_section_prefix": "38.331-5.3.3",
+      "cr_filters": {
+        "specNumber": "38.331",
+        "clausesAffected": "5.3.3.2"
+      },
+      "ts_collection": "ran2_ts_sections",
+      "min_score": 0.2,
+      "chunk_type": "body",
+      "description": "Spec §4.3 6-1: CR R2-2213355 (38.331 clausesAffected:5.3.3.2 NSAG priority) → ran2_ts_sections에서 38.331-5.3.3 section 검색"
+    },
+    {
+      "cq_id": "S6-02",
+      "category": "scenario_6",
+      "query": "RRC connection reconfiguration initiation procedure",
+      "match_mode": "cross_db_ts_to_cr",
+      "expected_tdocs": [
+        "R2-2213355"
+      ],
+      "ts_section_filter": {
+        "specNumber": "38.331",
+        "sectionNumber": "5.3.3.2"
+      },
+      "ts_collection": "ran2_ts_sections",
+      "cr_collection": "ran2_cr_chunks",
+      "min_score": 0.2,
+      "chunk_type": "body",
+      "description": "Spec §4.3 6-2: ran2_ts_sections 38.331-5.3.3.2 (Initiation) 텍스트 → ran2_cr_chunks에서 해당 section 변경한 CR 검색"
+    },
+    {
+      "cq_id": "S7-01",
+      "category": "scenario_7",
+      "query": "conditional handover를 도입한 이유",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "chunkType": "header"
+      },
+      "description": "Spec §4.3 7-1: conditional handover 도입 이유 → CHO 관련 CR 헤더 청크"
+    },
+    {
+      "cq_id": "S7-02",
+      "category": "scenario_7",
+      "query": "NR sidelink resource allocation이 변경된 배경",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "chunkType": "header"
+      },
+      "description": "Spec §4.3 7-2: NR sidelink resource allocation 변경 배경 → V2X 관련 CR 헤더 청크"
+    },
+    {
+      "cq_id": "S7-03",
+      "category": "scenario_7",
+      "query": "positioning measurement 정확도를 높이기 위한 변경 목적",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "chunkType": "header"
+      },
+      "description": "Spec §4.3 7-3: positioning measurement 정확도 변경 목적 → positioning 관련 CR 헤더 청크"
+    },
+    {
+      "cq_id": "F-01",
+      "category": "filter",
+      "query": "RRC",
+      "match_mode": "filter_only",
+      "expected_tdocs": [],
+      "filters": {
+        "specNumber": "38.331"
+      },
+      "min_score": 0.0,
+      "verify_filter": "specNumber",
+      "expected_min_rows": 1,
+      "description": "Spec §4.4 F-1: specNumber=38.331 필터 → 38.331 청크만 반환"
+    },
+    {
+      "cq_id": "F-02",
+      "category": "filter",
+      "query": "handover",
+      "match_mode": "filter_only",
+      "expected_tdocs": [],
+      "filters": {
+        "workItem": "NR_newRAT-Core"
+      },
+      "min_score": 0.0,
+      "verify_filter": "workItem",
+      "expected_min_rows": 1,
+      "description": "Spec §4.4 F-2: workItem=NR_newRAT-Core 필터"
+    },
+    {
+      "cq_id": "F-03",
+      "category": "filter",
+      "query": "correction",
+      "match_mode": "filter_only",
+      "expected_tdocs": [],
+      "filters": {
+        "category": "F"
+      },
+      "min_score": 0.0,
+      "verify_filter": "category",
+      "expected_min_rows": 1,
+      "description": "Spec §4.4 F-3: category=F 필터"
+    },
+    {
+      "cq_id": "F-04",
+      "category": "filter",
+      "query": "reason",
+      "match_mode": "filter_only",
+      "expected_tdocs": [],
+      "filters": {
+        "chunkType": "header"
+      },
+      "min_score": 0.0,
+      "verify_filter": "chunkType",
+      "expected_min_rows": 1,
+      "description": "Spec §4.4 F-4: chunkType=header 필터 → 헤더 청크만 반환"
+    },
+    {
+      "cq_id": "F-05",
+      "category": "filter",
+      "query": "RRC reconfiguration",
+      "match_mode": "filter_only",
+      "expected_tdocs": [],
+      "filters": {
+        "chunkType": "body"
+      },
+      "min_score": 0.0,
+      "verify_filter": "chunkType",
+      "expected_min_rows": 1,
+      "description": "Spec §4.4 F-5: chunkType=body 필터 → 본문 청크만 반환"
+    },
+    {
+      "cq_id": "E-01",
+      "category": "edge",
+      "query": "xyzabc123",
+      "match_mode": "low_score",
+      "expected_tdocs": [],
+      "filters": {},
+      "max_score": 0.35,
+      "expected_min_rows": 1,
+      "description": "Spec §4.5 E-1: 존재하지 않는 키워드 → 낮은 유사도 (< 0.35)"
+    },
+    {
+      "cq_id": "E-02",
+      "category": "edge",
+      "query": "the UE shall",
+      "match_mode": "noise_check",
+      "expected_tdocs": [],
+      "filters": {},
+      "min_score": 0.1,
+      "expected_min_rows": 1,
+      "description": "Spec §4.5 E-2: 매우 일반적인 키워드 → 노이즈 수준 확인"
+    },
+    {
+      "cq_id": "E-03",
+      "category": "edge",
+      "query": "RRCReconfiguration SEQUENCE",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "specNumber": "38.331"
+      },
+      "description": "Spec §4.5 E-3: ASN.1 IE 이름 검색 → 38.331 관련 CR 반환"
+    },
+    {
+      "cq_id": "E-04",
+      "category": "edge",
+      "query": "NR-DC bearer split configuration",
+      "match_mode": "criteria_gold",
+      "filters": {},
+      "description": "Spec §4.5 E-4: 전략 D 분할 청크 검색 → 관련 chunkIndex 확인"
+    },
+    {
+      "cq_id": "E-05",
+      "category": "edge",
+      "query": "conditional handover 관련 변경",
+      "match_mode": "criteria_gold",
+      "filters": {},
+      "description": "Spec §4.5 E-5: 한국어 질문 → CHO 관련 CR 반환"
+    },
+    {
+      "cq_id": "E-06",
+      "category": "edge",
+      "query": "category B and specNumber 38.331",
+      "match_mode": "filter_only",
+      "expected_tdocs": [],
+      "filters": {
+        "category": "B",
+        "specNumber": "38.331"
+      },
+      "min_score": 0.0,
+      "verify_filter": "category",
+      "expected_min_rows": 1,
+      "description": "Spec §4.5 E-6: 복합 필터 — category=B + specNumber=38.331 → 해당 조건 CR만 반환"
+    },
+    {
+      "cq_id": "H-01",
+      "category": "header_body",
+      "query": "conditional handover 도입 이유",
+      "match_mode": "header_higher",
+      "expected_tdocs": [],
+      "filters": {},
+      "min_score": 0.2,
+      "expected_min_rows": 1,
+      "description": "Spec §4.6 H-1: 변경 이유 쿼리 → header > body 유사도"
+    },
+    {
+      "cq_id": "H-02",
+      "category": "header_body",
+      "query": "RRC reconfiguration procedure",
+      "match_mode": "body_higher",
+      "expected_tdocs": [],
+      "filters": {},
+      "min_score": 0.2,
+      "expected_min_rows": 1,
+      "description": "Spec §4.6 H-2: 변경 내용 쿼리 → body > header 유사도"
+    },
+    {
+      "cq_id": "H-03",
+      "category": "header_body",
+      "query": "V2X 변경 이유",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "chunkType": "header"
+      },
+      "description": "Spec §4.6 H-3: header only → Reason/Summary 매칭 확인"
+    },
+    {
+      "cq_id": "H-04",
+      "category": "header_body",
+      "query": "V2X sidelink 변경 내용",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "chunkType": "body"
+      },
+      "description": "Spec §4.6 H-4: body only → 변경 본문 매칭 확인"
+    },
+    {
+      "cq_id": "ST-01",
+      "category": "strategy",
+      "query": "STRATEGY_CHECK",
+      "match_mode": "strategy_check",
+      "expected_strategy": "A",
+      "expected_count": 61,
+      "expected_min_rows": 1,
+      "description": "Spec §4.7 S-1: Strategy A → 61건 (header only, 본문 100토큰 미만). 기대 수는 변경 없는 절을 빼는 규칙(step1 주의) 뒤 세대의 실측이며, 회귀 감지용이다"
+    },
+    {
+      "cq_id": "ST-02",
+      "category": "strategy",
+      "query": "STRATEGY_CHECK",
+      "match_mode": "strategy_check",
+      "expected_strategy": "B",
+      "expected_count": 2695,
+      "expected_min_rows": 1,
+      "description": "Spec §4.7 S-2: Strategy B → 2,695건 (CR당 헤더1+본문1). 기대 수는 변경 없는 절을 빼는 규칙(step1 주의) 뒤 세대의 실측이며, 회귀 감지용이다"
+    },
+    {
+      "cq_id": "ST-03",
+      "category": "strategy",
+      "query": "STRATEGY_CHECK",
+      "match_mode": "strategy_check",
+      "expected_strategy": "C",
+      "expected_count": 2502,
+      "expected_min_rows": 1,
+      "description": "Spec §4.7 S-3: Strategy C → 2,502건 (Section 분할). 기대 수는 변경 없는 절을 빼는 규칙(step1 주의) 뒤 세대의 실측이며, 회귀 감지용이다"
+    },
+    {
+      "cq_id": "ST-04",
+      "category": "strategy",
+      "query": "STRATEGY_CHECK",
+      "match_mode": "strategy_check",
+      "expected_strategy": "D",
+      "expected_count": 681,
+      "expected_min_rows": 1,
+      "description": "Spec §4.7 S-4: Strategy D → 681건 (토큰 기반 분할). 기대 수는 변경 없는 절을 빼는 규칙(step1 주의) 뒤 세대의 실측이며, 회귀 감지용이다"
+    },
+    {
+      "cq_id": "ST-05",
+      "category": "strategy",
+      "query": "TOTAL_CHECK",
+      "match_mode": "total_check",
+      "expected_range": [
+        48034,
+        58710
+      ],
+      "expected_min_rows": 1,
+      "description": "Spec §4.7 S-5: 전체 청크 수 53,372개 (헤더+본문, Appendix A [P8-V01], ±10%)"
+    }
+  ]
+}

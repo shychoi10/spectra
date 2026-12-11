@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="430" viewBox="0 0 1200 430" role="img" aria-labelledby="first-use-title first-use-desc">
+  <title id="first-use-title">Get started with SPECTRA</title>
+  <desc id="first-use-desc">Three steps from a first question to a useful local knowledge base. First, choose your scope and check the RAM, disk and time budget on your PC or server. Next, run the fixed smoke sample covering TS and TR, meetings and TDocs, CR and email, and check parsing, the knowledge graph, vectors and search. Then choose a specification and release, a meeting, or another supported source such as a CR pack or an email message. Build in a fresh, independent database and review results before expanding.</desc>
+  <defs>
+    <marker id="next-step" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L9 4.5 L0 9Z" fill="#7E91A6"/>
+    </marker>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <rect width="1200" height="430" fill="#FFFFFF"/>
+    <text x="24" y="43" font-size="30" font-weight="700" fill="#17364A">Start with the sources you need</text>
+    <text x="24" y="75" font-size="18" fill="#506875">A first question, a representative check, and a knowledge base shaped around your work.</text>
+
+    <rect x="24" y="106" width="352" height="274" rx="18" fill="#F1F6FF" stroke="#CBD9F0" stroke-width="1.5"/>
+    <circle cx="61" cy="140" r="17" fill="#285EC7"/>
+    <text x="61" y="146" text-anchor="middle" font-size="17" font-weight="700" fill="#FFFFFF">1</text>
+    <text x="90" y="147" font-size="22" font-weight="700" fill="#17364A">Scope first</text>
+    <line x1="46" y1="173" x2="354" y2="173" stroke="#CBD9F0"/>
+    <text x="46" y="202" font-size="18" fill="#344E61">Choose one question to answer.</text>
+    <text x="46" y="228" font-size="18" fill="#344E61">Check your PC or server budget.</text>
+    <rect x="46" y="251" width="66" height="31" rx="8" fill="#FFFFFF" stroke="#CBD9F0"/>
+    <text x="79" y="272" text-anchor="middle" font-size="16" font-weight="700" fill="#285EC7">RAM</text>
+    <rect x="121" y="251" width="67" height="31" rx="8" fill="#FFFFFF" stroke="#CBD9F0"/>
+    <text x="154.5" y="272" text-anchor="middle" font-size="16" font-weight="700" fill="#285EC7">Disk</text>
+    <rect x="197" y="251" width="70" height="31" rx="8" fill="#FFFFFF" stroke="#CBD9F0"/>
+    <text x="232" y="272" text-anchor="middle" font-size="16" font-weight="700" fill="#285EC7">Time</text>
+    <text x="46" y="319" font-size="17" fill="#506875">Leave room for other work.</text>
+    <text x="46" y="345" font-size="17" fill="#344E61">Start with the smallest useful scope.</text>
+
+    <path d="M388 243 H412" fill="none" stroke="#7E91A6" stroke-width="2" marker-end="url(#next-step)"/>
+
+    <rect x="424" y="106" width="352" height="274" rx="18" fill="#EEF9F6" stroke="#C5E1D9" stroke-width="1.5"/>
+    <circle cx="461" cy="140" r="17" fill="#007F7A"/>
+    <text x="461" y="146" text-anchor="middle" font-size="17" font-weight="700" fill="#FFFFFF">2</text>
+    <text x="490" y="147" font-size="22" font-weight="700" fill="#17364A">Verify end to end</text>
+    <line x1="446" y1="173" x2="754" y2="173" stroke="#C5E1D9"/>
+    <text x="446" y="202" font-size="18" fill="#344E61">Run the fixed smoke sample.</text>
+    <rect x="446" y="220" width="96" height="31" rx="8" fill="#FFFFFF" stroke="#C5E1D9"/>
+    <text x="494" y="241" text-anchor="middle" font-size="16" font-weight="700" fill="#007F7A">TS / TR</text>
+    <rect x="551" y="220" width="180" height="31" rx="8" fill="#FFFFFF" stroke="#C5E1D9"/>
+    <text x="641" y="241" text-anchor="middle" font-size="16" font-weight="700" fill="#007F7A">Meetings / TDocs</text>
+    <rect x="446" y="261" width="64" height="31" rx="8" fill="#FFFFFF" stroke="#C5E1D9"/>
+    <text x="478" y="282" text-anchor="middle" font-size="16" font-weight="700" fill="#007F7A">CR</text>
+    <rect x="519" y="261" width="84" height="31" rx="8" fill="#FFFFFF" stroke="#C5E1D9"/>
+    <text x="561" y="282" text-anchor="middle" font-size="16" font-weight="700" fill="#007F7A">Email</text>
+    <text x="446" y="319" font-size="17" fill="#344E61">Download → parse → KG + vectors</text>
+    <text x="446" y="345" font-size="17" fill="#506875">Confirm checks and search results.</text>
+
+    <path d="M788 243 H812" fill="none" stroke="#7E91A6" stroke-width="2" marker-end="url(#next-step)"/>
+
+    <rect x="824" y="106" width="352" height="274" rx="18" fill="#FFF8ED" stroke="#EBD9BC" stroke-width="1.5"/>
+    <circle cx="861" cy="140" r="17" fill="#A86510"/>
+    <text x="861" y="146" text-anchor="middle" font-size="17" font-weight="700" fill="#FFFFFF">3</text>
+    <text x="890" y="147" font-size="22" font-weight="700" fill="#17364A">Build what you need</text>
+    <line x1="846" y1="173" x2="1154" y2="173" stroke="#EBD9BC"/>
+    <text x="846" y="202" font-size="18" fill="#344E61">Choose a spec and release, a meeting,</text>
+    <text x="846" y="228" font-size="18" fill="#344E61">or another supported source.</text>
+    <rect x="846" y="251" width="92" height="31" rx="8" fill="#FFFFFF" stroke="#EBD9BC"/>
+    <text x="892" y="272" text-anchor="middle" font-size="16" font-weight="700" fill="#A86510">Review</text>
+    <rect x="947" y="251" width="92" height="31" rx="8" fill="#FFFFFF" stroke="#EBD9BC"/>
+    <text x="993" y="272" text-anchor="middle" font-size="16" font-weight="700" fill="#A86510">Expand</text>
+    <text x="846" y="319" font-size="17" fill="#506875">Use a fresh, independent database.</text>
+    <text x="846" y="345" font-size="17" fill="#344E61">Review results before expanding.</text>
+
+    <text x="600" y="413" text-anchor="middle" font-size="17" fill="#506875">Your agent guides each step; source documents and databases stay local.</text>
+  </g>
+</svg>

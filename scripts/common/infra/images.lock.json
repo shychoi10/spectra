@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "provenance": "Local Docker RepoDigests for the versioned images used by the existing SPECTRA runtime; new pulls use these immutable references.",
+  "images": {
+    "neo4j": {
+      "reference": "neo4j:5.26.0@sha256:5a015e53de1895e7eee1574ae0325cf8c4b89587222778108c594bdd45a474b5",
+      "apoc_core_version": "5.26.0",
+      "apoc_core_sha256": "9d0c07576f9bcbbb895118240ad674fb8b16ea2157abc183a7338acafa385db8"
+    },
+    "qdrant": {
+      "reference": "qdrant/qdrant:v1.16.3@sha256:0425e3e03e7fd9b3dc95c4214546afe19de2eb2e28ca621441a56663ac6e1f46"
+    }
+  }
+}

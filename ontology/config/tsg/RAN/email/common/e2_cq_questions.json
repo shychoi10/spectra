@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "kind": "authored_email_e2_cq_metadata",
+  "basis": "기존 WG1~5 E2 정의와 각 01_validate_email_vdb_cq.py build_verdicts를 대조한 질문·범주·blocking 설정. 기존 CQ1~7은 blocking, CQ8은 기록형을 보존한다. 측정 수치를 저장하지 않는다.",
+  "sources": [
+    "scripts/tsg/RAN/email/RAN{1..5}/phase-2/validation/01_validate_email_vdb_cq.py#build_verdicts,main"
+  ],
+  "questions": [
+    {
+      "id": "CQ1",
+      "category": "coverage",
+      "question": "이메일 본문 청크가 빈-본문을 제외한 전 메시지를 커버하는가?",
+      "blocking": true
+    },
+    {
+      "id": "CQ2",
+      "category": "fk-integrity",
+      "question": "모든 청크의 messageId 가 실재 EmailMessage 로 조인되는가(orphan 0)?",
+      "blocking": true
+    },
+    {
+      "id": "CQ3",
+      "category": "fk-integrity",
+      "question": "모든 청크의 senderKey 가 실재 Delegate 로 조인되는가(orphan 0)?",
+      "blocking": true
+    },
+    {
+      "id": "CQ4",
+      "category": "point-chunk-identity",
+      "question": "Qdrant point 수가 로더가 산출한 청크 수와 일치하는가?",
+      "blocking": true
+    },
+    {
+      "id": "CQ5",
+      "category": "token-bound",
+      "question": "모든 청크의 tokenCount 가 HARD_MAX(7,500) 이하인가?",
+      "blocking": true
+    },
+    {
+      "id": "CQ6",
+      "category": "vector-config",
+      "question": "컬렉션 벡터 구성이 D 정합(등록 인코더 차원, Cosine)인가?",
+      "blocking": true
+    },
+    {
+      "id": "CQ7",
+      "category": "anchor-signal-inheritance",
+      "question": "KG easy 앵커(ANCHORS 대상 Spec)가 VDB payload specAnchors 로 무손실 상속되는가?",
+      "blocking": true
+    },
+    {
+      "id": "CQ8",
+      "category": "chunk-distribution",
+      "question": "메시지당 청크 수 분포와 단일 청크 메시지 비율은 어떠한가?",
+      "blocking": false
+    }
+  ],
+  "provenance": {
+    "prior_authored_question_sha256": {
+      "RAN1": "942b6fcc81b1c00025c28f02f5fc0d9d3029928263b771c02dedf7f75a9ea1d4",
+      "RAN2": "aa8eb709fbf95e819e14742f0f94e1a3608e64f55842f16eb3d0d312c8fdfdce",
+      "RAN3": "aa8eb709fbf95e819e14742f0f94e1a3608e64f55842f16eb3d0d312c8fdfdce",
+      "RAN4": "aa8eb709fbf95e819e14742f0f94e1a3608e64f55842f16eb3d0d312c8fdfdce",
+      "RAN5": "aa8eb709fbf95e819e14742f0f94e1a3608e64f55842f16eb3d0d312c8fdfdce"
+    }
+  }
+}

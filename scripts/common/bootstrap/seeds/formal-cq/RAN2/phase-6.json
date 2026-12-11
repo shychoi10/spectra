@@ -1,0 +1,111 @@
+{
+  "metadata": {
+    "description": "RAN2 Phase-6 CQ 데이터셋 (scoped - PoC 단일 미팅 Regression Test)",
+    "collection": "ran2_tdoc_chunks",
+    "filter": "meetingId=RAN2#130",
+    "success_criteria": "top-10에 expected_tdoc 1건 이상 포함 (Hit@10); Recall@10은 발견한 정답 수 / 전체 expected_tdocs 수",
+    "purpose": "PoC 기준 회귀 테스트. 전체 범위 적재 후에도 PoC 수준 품질 유지 확인",
+    "warning": "selection_method=Neo4j title CONTAINS, validator=Qdrant embedding. mismatch 가능. 재검증 시 docs/tsg/build/known-limitations/vdb_semantic_search_evaluation.md 참조"
+  },
+  "questions": [
+    {
+      "id": "SCOPED-1-1",
+      "scenario": "기술 키워드",
+      "query": "A-IoT paging",
+      "filter": {
+        "meetingId": "RAN2#130"
+      },
+      "expected_tdocs": [
+        "R2-2504638",
+        "R2-2504580",
+        "R2-2504532",
+        "R2-2504465",
+        "R2-2504407"
+      ],
+      "selection_method": "Neo4j(RAN2): MATCH (t:Tdoc), (t)-[:PRESENTED_AT]->(m:Meeting) WHERE toLower(t.title) CONTAINS 'a-iot' AND toLower(t.title) CONTAINS 'paging' AND m.canonicalMeetingNumber = 'RAN2#130' RETURN DISTINCT t.tdocNumber AS tdoc ORDER BY t.tdocNumber DESC LIMIT 5 — OK"
+    },
+    {
+      "id": "SCOPED-1-2",
+      "scenario": "기술 키워드",
+      "query": "Store and Forward operation",
+      "filter": {
+        "meetingId": "RAN2#130"
+      },
+      "expected_tdocs": [
+        "R2-2504654",
+        "R2-2504550",
+        "R2-2504478",
+        "R2-2504367",
+        "R2-2504351"
+      ],
+      "selection_method": "Neo4j(RAN2): MATCH (t:Tdoc), (t)-[:PRESENTED_AT]->(m:Meeting) WHERE toLower(t.title) CONTAINS 'store' AND toLower(t.title) CONTAINS 'forward' AND m.canonicalMeetingNumber = 'RAN2#130' RETURN DISTINCT t.tdocNumber AS tdoc ORDER BY t.tdocNumber DESC LIMIT 5 — OK"
+    },
+    {
+      "id": "SCOPED-1-3",
+      "scenario": "기술 키워드",
+      "query": "LP-WUS monitoring in Connected mode",
+      "filter": {
+        "meetingId": "RAN2#130"
+      },
+      "expected_tdocs": [
+        "R2-2504961",
+        "R2-2504679",
+        "R2-2504601",
+        "R2-2504556",
+        "R2-2504514"
+      ],
+      "note": "RAN2#130에 LP-WUS in Connected 관련 문서 다수 존재",
+      "selection_method": "Neo4j(RAN2): MATCH (t:Tdoc), (t)-[:PRESENTED_AT]->(m:Meeting) WHERE toLower(t.title) CONTAINS 'lp-wus' AND toLower(t.title) CONTAINS 'connected' AND m.canonicalMeetingNumber = 'RAN2#130' RETURN DISTINCT t.tdocNumber AS tdoc ORDER BY t.tdocNumber DESC LIMIT 5 — OK"
+    },
+    {
+      "id": "SCOPED-1-4",
+      "scenario": "기술 키워드",
+      "query": "DL Coverage in NTN",
+      "filter": {
+        "meetingId": "RAN2#130"
+      },
+      "expected_tdocs": [
+        "R2-2504178",
+        "R2-2504172",
+        "R2-2504057",
+        "R2-2504006",
+        "R2-2503926"
+      ],
+      "note": "RAN2#130에 NTN DL Coverage 관련 문서 다수 존재",
+      "selection_method": "Neo4j(RAN2): MATCH (t:Tdoc), (t)-[:PRESENTED_AT]->(m:Meeting) WHERE toLower(t.title) CONTAINS 'ntn' AND toLower(t.title) CONTAINS 'coverage' AND m.canonicalMeetingNumber = 'RAN2#130' RETURN DISTINCT t.tdocNumber AS tdoc ORDER BY t.tdocNumber DESC LIMIT 5 — OK"
+    },
+    {
+      "id": "SCOPED-1-5",
+      "scenario": "기술 키워드",
+      "query": "on-demand SIB1",
+      "filter": {
+        "meetingId": "RAN2#130"
+      },
+      "expected_tdocs": [
+        "R2-2504604",
+        "R2-2504533",
+        "R2-2504470",
+        "R2-2504419",
+        "R2-2504387"
+      ],
+      "selection_method": "Neo4j(RAN2): MATCH (t:Tdoc), (t)-[:PRESENTED_AT]->(m:Meeting) WHERE toLower(t.title) CONTAINS 'on-demand' AND toLower(t.title) CONTAINS 'sib' AND m.canonicalMeetingNumber = 'RAN2#130' RETURN DISTINCT t.tdocNumber AS tdoc ORDER BY t.tdocNumber DESC LIMIT 5 — OK"
+    },
+    {
+      "id": "SCOPED-1-6",
+      "scenario": "기술 키워드",
+      "query": "IoT-NTN TDD mode",
+      "filter": {
+        "meetingId": "RAN2#130"
+      },
+      "expected_tdocs": [
+        "R2-2504633",
+        "R2-2504510",
+        "R2-2504395",
+        "R2-2504334",
+        "R2-2504082"
+      ],
+      "note": "RAN2#130에 IoT-NTN TDD mode 관련 문서 다수 존재",
+      "selection_method": "Neo4j(RAN2): MATCH (t:Tdoc), (t)-[:PRESENTED_AT]->(m:Meeting) WHERE toLower(t.title) CONTAINS 'iot-ntn' AND toLower(t.title) CONTAINS 'tdd' AND m.canonicalMeetingNumber = 'RAN2#130' RETURN DISTINCT t.tdocNumber AS tdoc ORDER BY t.tdocNumber DESC LIMIT 5 — OK"
+    }
+  ]
+}

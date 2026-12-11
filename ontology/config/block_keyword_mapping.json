@@ -1,0 +1,374 @@
+{
+  "metadata": {
+    "version": "1.0.0",
+    "created": "2026-03-04",
+    "description": "모뎀 블록별 KG 정규식·추가 핵심어·컬렉션별 검색 질의. domain_keys의 TS 용어는 실행 로그에 표시."
+  },
+  "blocks": {
+    "RX-A": {
+      "name": "Rx front-end + TD-AGC",
+      "short_name": "Rx Front-End & AGC",
+      "chain": "RX",
+      "domain_keys": ["timing", "PDSCH", "PUSCH"],
+      "primary_keywords": ["ADC", "AGC", "automatic gain", "front-end", "front end", "dynamic range", "clipping", "CFO", "frequency offset", "timing advance", "timing error"],
+      "neo4j_regex": "(?si).*(ADC|AGC|automatic gain|gain control|front.end|dynamic range|clipping|CFO|frequency offset|clock|numerology|SCS|subcarrier spacing|waveform|CP|cyclic prefix|synchronization|timing advance|TA|timing error|EVM|receiver|reception).*",
+      "noise_regex": "(?si).*(sidelink|NTN|positioning|RedCap|ambient IoT|codebook|CSI reporting|HARQ process|LDPC|polar|beam management|CRI|UCI|CR Pack|transport block|code block|rate matching|power control|TPC|PHR|resource mapping|carrier aggregation).*",
+      "vdb_queries": {
+        "tdoc_chunks": [
+          "receiver ADC dynamic range clipping EVM numerology subcarrier spacing",
+          "timing synchronization frequency offset correction AGC front-end",
+          "waveform OFDM CP overhead numerology SCS multiple bandwidth"
+        ],
+        "ts_sections": [
+          "subcarrier spacing numerology OFDM waveform cyclic prefix",
+          "timing advance synchronization slot structure frame"
+        ],
+        "cr_chunks": [
+          "numerology SCS waveform timing change update"
+        ],
+        "tr_sections": [
+          "waveform evaluation EVM receiver sensitivity numerology"
+        ]
+      },
+      "ts_sections_override": [
+        "38.211-4", "38.211-4.1", "38.211-4.2", "38.211-4.3",
+        "38.213-4"
+      ],
+      "block_glossary": {
+        "AGC": "Automatic Gain Control",
+        "TD-AGC": "Time Domain AGC",
+        "ADC": "Analog-to-Digital Converter",
+        "EVM": "Error Vector Magnitude",
+        "SCS": "Subcarrier Spacing",
+        "CP": "Cyclic Prefix",
+        "CFO": "Carrier Frequency Offset"
+      }
+    },
+    "RX-B": {
+      "name": "Cell Searcher",
+      "short_name": "Cell Search & Sync",
+      "chain": "RX",
+      "domain_keys": ["beam", "timing", "PDCCH"],
+      "primary_keywords": ["SSB", "PSS", "SSS", "PBCH", "cell search", "initial access", "cell selection", "cell reselection", "MIB"],
+      "neo4j_regex": "(?si).*(cell search|SSB|PSS|SSS|PBCH|DMRS.*PBCH|synchronization signal|MIB|SIB1|initial access|cell selection|cell reselection|beam sweep|L1-RSRP|beam measurement|SSB burst|on.demand SSB|SSB periodicity|SSB index|PBCH DMRS|half frame|SS.*block).*",
+      "noise_regex": "(?si).*(sidelink|NTN|CSI.*codebook|HARQ|LDPC|PUSCH.*data|PDSCH.*data|PUCCH.*format|UCI.*bits|CR.*section|ambient IoT).*",
+      "vdb_queries": {
+        "tdoc_chunks": [
+          "SSB cell search initial access beam sweep on-demand periodicity",
+          "PBCH MIB SIB1 broadcast channel decoding synchronization signal",
+          "L1-RSRP beam measurement cell selection reselection"
+        ],
+        "ts_sections": [
+          "SSB synchronization signal block PSS SSS transmission",
+          "PBCH physical broadcast channel structure encoding",
+          "cell search initial access SSB beam sweep periodicity"
+        ],
+        "cr_chunks": [
+          "SSB on-demand periodicity change cell search update"
+        ],
+        "tr_sections": [
+          "cell search SSB beam management initial access coverage"
+        ]
+      },
+      "ts_sections_override": [
+        "38.211-7.4.2", "38.211-7.3.5",
+        "38.213-4", "38.213-8",
+        "38.212-7.1"
+      ],
+      "block_glossary": {
+        "SSB": "Synchronization Signal Block",
+        "PSS": "Primary Synchronization Signal",
+        "SSS": "Secondary Synchronization Signal",
+        "PBCH": "Physical Broadcast Channel",
+        "MIB": "Master Information Block",
+        "SIB1": "System Information Block 1",
+        "L1-RSRP": "Layer 1 Reference Signal Received Power"
+      }
+    },
+    "RX-C": {
+      "name": "FFT + Data Deallocator",
+      "short_name": "FFT & Resource Demapping",
+      "chain": "RX",
+      "domain_keys": ["PDSCH", "PDCCH", "timing", "MIMO"],
+      "primary_keywords": ["resource mapping", "resource element", "resource grid", "FFT", "BWP", "bandwidth part", "PRB", "guard band", "DC subcarrier", "carrier aggregation"],
+      "neo4j_regex": "(?si).*(resource mapping|resource element|resource grid|FFT|IFFT|guard band|DC subcarrier|interlace|PRB bundling|bandwidth part|BWP|RB allocation|frequency domain|resource block|numerology|slot format|PDSCH mapping|PDCCH mapping|carrier aggregation|CA|NR.band).*",
+      "noise_regex": "(?si).*(sidelink|NTN|cell search|PRACH|codebook.*type|HARQ.*process|LDPC encoding|polar encoding|AGC|front-end|ambient IoT|TPC|power control|power amplifier|DPD|PHR|power headroom).*",
+      "vdb_queries": {
+        "tdoc_chunks": [
+          "resource mapping frequency domain PDSCH allocation FFT grid element",
+          "BWP bandwidth part carrier aggregation CA guard band DC subcarrier",
+          "slot format PDSCH PDCCH mapping resource grid numerology"
+        ],
+        "ts_sections": [
+          "resource mapping PDSCH physical downlink shared channel resource element",
+          "bandwidth part BWP activation deactivation resource grid",
+          "carrier aggregation component carrier frequency band"
+        ],
+        "cr_chunks": [
+          "resource mapping grid allocation change BWP update",
+          "bandwidth part BWP carrier aggregation frequency domain CR",
+          "PDSCH PDCCH resource element mapping modification"
+        ],
+        "tr_sections": [
+          "frequency domain resource allocation BWP numerology evaluation"
+        ]
+      },
+      "ts_sections_override": [
+        "38.211-4.4", "38.211-7.3.1", "38.211-7.4",
+        "38.214-5.1.2", "38.213-12"
+      ],
+      "block_glossary": {
+        "RE": "Resource Element",
+        "RB": "Resource Block (주파수 축 연속 부반송파 12개, TS 38.211 §4.4.4.1)",
+        "BWP": "Bandwidth Part",
+        "CA": "Carrier Aggregation",
+        "PRB": "Physical Resource Block",
+        "CORESET": "Control Resource Set"
+      }
+    },
+    "RX-D": {
+      "name": "Channel Estimator + Interference Whitener + Time Correlator + STR/DSE",
+      "short_name": "Channel Estimation & Interference",
+      "chain": "RX",
+      "domain_keys": ["MIMO", "CSI", "beam", "AI_ML"],
+      "primary_keywords": ["channel estimation", "DMRS", "pilot", "PTRS", "interference", "IRC", "MMSE", "phase tracking", "whitening", "noise estimation", "TRS", "tracking reference"],
+      "neo4j_regex": "(?si).*(channel estimation|channel estimat|DMRS|demodulation reference|pilot|PTRS|phase tracking|interference|IRC|MMSE|whitening|noise estimation|Doppler|frequency offset|delay spread|timing|multi-TRP|mTRP|SRS channel|channel coherence|TRS|tracking reference).*",
+      "noise_regex": "(?si).*(sidelink|NTN|PRACH detection|SRS switching|positioning PRS|RedCap|ambient IoT|V2X|random access|SSB numerology|UCI.*packing|HARQ.*process|LDPC.*decoding|polar.*decoding|power control|TPC|PHR).*",
+      "vdb_queries": {
+        "tdoc_chunks": [
+          "channel estimation DMRS pilot enhancement interference whitening modem",
+          "multi-TRP mTRP channel estimation inter-TRP interference management",
+          "AI ML channel estimation neural network model training inference",
+          "mobility measurement SINR estimation channel model high speed"
+        ],
+        "ts_sections": [
+          "DMRS channel estimation reference signal configuration pilot density",
+          "interference measurement IMR NZP ZP CSI-RS noise whitening",
+          "SRS channel sounding reciprocity estimation uplink measurement"
+        ],
+        "cr_chunks": [
+          "channel estimation DMRS density pilot pattern change",
+          "interference whitening IMR ZP-CSI-RS configuration update"
+        ],
+        "tr_sections": [
+          "channel estimation AI ML enhancement interference mitigation performance",
+          "multi-TRP channel model coherence joint transmission JT"
+        ]
+      },
+      "ts_sections_override": [
+        "38.211-7.4.1", "38.211-7.4.2", "38.211-7.3.1",
+        "38.214-5.1", "38.214-5.2.1",
+        "38.215-5.1", "38.215-5.2"
+      ],
+      "block_glossary": {
+        "DMRS": "Demodulation Reference Signal",
+        "PTRS": "Phase Tracking Reference Signal",
+        "IMR": "Interference Measurement Resource",
+        "IRC": "Interference Rejection Combining",
+        "MMSE": "Minimum Mean Square Error",
+        "mTRP": "multi-Transmission Reception Point",
+        "TRS": "Tracking Reference Signal",
+        "SINR": "Signal-to-Interference-plus-Noise Ratio"
+      }
+    },
+    "RX-E": {
+      "name": "Symbol Detector + FD-AGC + SINR Measurement + CSI/Mobility Meas",
+      "short_name": "Detection & CSI/Mobility Measurement",
+      "chain": "RX",
+      "domain_keys": ["CSI", "MIMO", "beam", "PDSCH", "AI_ML"],
+      "primary_keywords": ["CQI", "SINR", "L1-RSRP", "L1-SINR", "CSI measurement", "RLM", "symbol detection", "equalization", "MLD", "link adaptation"],
+      "neo4j_regex": "(?si).*(MMSE|detection|symbol detection|equalization|MLD|sphere decoding|CQI|SINR measurement|RSRP|L1-SINR|L3|L1.*measurement|CSI measurement|mobility measurement|Doppler|UE speed|measurement report|measurement gap|beam measurement|CSI-RS.*measurement|NZP CSI-RS|RLM|RRM|FD.AGC|frequency domain.*gain|interference.*estimation|MCS.*selection|link adaptation|outer loop|OLLA).*",
+      "noise_regex": "(?si).*(sidelink|NTN|PRACH|codebook.*phase|UCI.*packing|LDPC.*encoding|polar.*encoding|PUCCH.*format.*define|timing.*advance.*procedure|ambient IoT).*",
+      "vdb_queries": {
+        "tdoc_chunks": [
+          "CQI SINR measurement link adaptation outer loop OLLA MCS selection",
+          "L1-RSRP L1-SINR mobility measurement Doppler estimation beam failure",
+          "CSI measurement NZP CSI-RS resource configuration PDSCH demodulation",
+          "AI ML symbol detection MMSE equalization interference estimation"
+        ],
+        "ts_sections": [
+          "CQI CSI measurement reporting NZP CSI-RS SINR quantization",
+          "L1-RSRP beam measurement mobility RLM threshold",
+          "MCS table link adaptation CQI to MCS mapping"
+        ],
+        "cr_chunks": [
+          "CQI measurement CSI reporting update change",
+          "L1-RSRP measurement configuration change"
+        ],
+        "tr_sections": [
+          "symbol detection ML inference SINR estimation performance",
+          "CSI measurement mobility Doppler high speed enhancement"
+        ]
+      },
+      "ts_sections_override": [
+        "38.214-5.2.2", "38.215-5.1",
+        "38.213-7.5", "38.213-10.1",
+        "38.214-5.1.6"
+      ],
+      "block_glossary": {
+        "FD-AGC": "Frequency Domain AGC",
+        "OLLA": "Outer Loop Link Adaptation",
+        "RLM": "Radio Link Monitoring",
+        "RRM": "Radio Resource Management",
+        "L1-SINR": "Layer 1 SINR Measurement",
+        "CQI": "Channel Quality Indicator",
+        "MCS": "Modulation and Coding Scheme"
+      }
+    },
+    "RX-F": {
+      "name": "Decoder (LDPC/Polar) + HARQ",
+      "short_name": "Channel Decoder & HARQ",
+      "chain": "RX",
+      "domain_keys": ["HARQ", "PDSCH", "PDCCH"],
+      "primary_keywords": ["LDPC", "polar", "HARQ", "transport block", "TBS", "redundancy version", "code block", "rate matching", "retransmission", "HARQ-ACK"],
+      "neo4j_regex": "(?si).*(LDPC|polar|channel coding|decoding|code rate|TBS|transport block|redundancy version|RV|HARQ|retransmission|NDI|HARQ process|HARQ buffer|HARQ timing|HARQ feedback|UCI.*HARQ|HARQ-ACK|PDSCH.*TDRA|K1|TB.*size|code block|segmentation|CRC|BLER|CBG|code block group).*",
+      "noise_regex": "(?si).*(sidelink|NTN|beam management|codebook.*type.*I|codebook.*type.*II|SRS|resource mapping|cell search|PRACH.*detection|AGC|front.end|channel estimation.*pilot|ambient IoT).*",
+      "vdb_queries": {
+        "tdoc_chunks": [
+          "LDPC decoding HARQ retransmission HARQ-ACK timing K1 codebook",
+          "transport block size TBS code rate MCS BLER target HARQ process",
+          "HARQ feedback UCI HARQ-ACK PUCCH PUSCH multiplexing timing"
+        ],
+        "ts_sections": [
+          "LDPC base graph transport block HARQ process redundancy version",
+          "HARQ-ACK codebook PUCCH timing K1 PDSCH HARQ feedback",
+          "PDSCH HARQ timing TDRA slot offset K0 K1"
+        ],
+        "cr_chunks": [
+          "HARQ process LDPC decoding change transport block update",
+          "HARQ timing K1 PDSCH HARQ-ACK update"
+        ],
+        "tr_sections": [
+          "HARQ enhancement latency LDPC performance decoding complexity"
+        ]
+      },
+      "ts_sections_override": [
+        "38.212-7.2", "38.212-7.3",
+        "38.213-9.1", "38.213-9.2",
+        "38.214-5.1.3"
+      ],
+      "block_glossary": {
+        "LDPC": "Low-Density Parity-Check",
+        "RV": "Redundancy Version",
+        "CBG": "Code Block Group",
+        "NDI": "New Data Indicator",
+        "K1": "HARQ Feedback Timing Offset (slots)",
+        "TBS": "Transport Block Size",
+        "BLER": "Block Error Rate"
+      }
+    },
+    "TX-A": {
+      "name": "Tx Physical Channel / RS Generator",
+      "short_name": "Tx Channel & RS Generation",
+      "chain": "TX",
+      "domain_keys": ["PUSCH", "PUCCH", "HARQ", "CSI", "beam"],
+      "primary_keywords": ["PUSCH", "PUCCH", "PRACH", "SRS", "UCI", "uplink channel", "UL-SCH", "scheduling request", "DMRS UL", "UL RS"],
+      "neo4j_regex": "(?si).*(PUSCH|PUCCH|PRACH|SRS|uplink|UL.*channel|UL.*RS|DMRS.*UL|PTRS.*UL|UCI|HARQ-ACK.*UL|SR|CSI.*report|CSI.*UL|sounding|antenna port.*UL|precoding.*UL|codebook.*UL|transform precod|pi/2.*BPSK|UL.*waveform|PUSCH.*repetition|PUSCH.*hopping|PUCCH.*format|PUCCH.*resource|PRACH.*format|PRACH.*preamble|SRS.*resource|SRS.*port|SRS.*antenna|SRS.*switching).*",
+      "noise_regex": "(?si).*(sidelink|NTN.*non-terrestrial|codebook.*Type.*I.*DL|codebook.*Type.*II.*DL|PDSCH|DL.*only|SSB.*burst|LDPC.*decoding.*only|polar.*decoding.*only|channel.*estimation.*DL|ambient IoT).*",
+      "vdb_queries": {
+        "tdoc_chunks": [
+          "PUSCH uplink transmission DMRS PTRS pilot pattern enhancement",
+          "PUCCH format UCI HARQ-ACK CSI report uplink control",
+          "SRS sounding reference signal port switching antenna selection",
+          "PRACH preamble format random access uplink timing"
+        ],
+        "ts_sections": [
+          "PUSCH physical uplink shared channel DMRS configuration mapping",
+          "PUCCH format UCI HARQ-ACK SR CSI resource",
+          "SRS sounding reference signal configuration port"
+        ],
+        "cr_chunks": [
+          "PUSCH PUCCH SRS uplink channel change update",
+          "UCI HARQ-ACK PUCCH format update"
+        ],
+        "tr_sections": [
+          "uplink enhancement PUSCH PUCCH performance evaluation coverage"
+        ]
+      },
+      "ts_sections_override": [
+        "38.211-6.3", "38.211-6.4",
+        "38.212-6.3", "38.214-6.1",
+        "38.213-9"
+      ],
+      "block_glossary": {
+        "UCI": "Uplink Control Information",
+        "SR": "Scheduling Request",
+        "PRACH": "Physical Random Access Channel",
+        "SRS": "Sounding Reference Signal",
+        "PHR": "Power Headroom Report"
+      }
+    },
+    "TX-B": {
+      "name": "DFT / IFFT",
+      "short_name": "DFT & IFFT Waveform",
+      "chain": "TX",
+      "domain_keys": ["PUSCH", "timing", "MIMO"],
+      "primary_keywords": ["transform precoding", "DFT spread", "DFTS-OFDM", "PAPR", "pi/2 BPSK", "SC-FDMA", "cubic metric", "IFFT", "DFT-s"],
+      "neo4j_regex": "(?si).*(transform precoding|DFT.*spread|SC-FDMA|OFDM|pi.2.*BPSK|CP-OFDM|DFTS-OFDM|waveform|IFFT|FFT.*UL|PAPR.*UL|cubic metric|waveform.*UL|uplink.*waveform|UL.*CP.OFDM|guard.*interval|numerology.*UL|oversampling|upsampling).*",
+      "noise_regex": "(?si).*(sidelink|NTN|cell search|SSB|PDSCH.*data|DL.*only|CSI.*codebook|HARQ.*DL|LDPC.*decoding.*only|ambient IoT|power control|TPC|PHR|power amplifier|PUSCH.*power|PUCCH.*power|channel estimation|DMRS.*density|resource mapping|carrier aggregation).*",
+      "vdb_queries": {
+        "tdoc_chunks": [
+          "transform precoding DFT spread DFTS-OFDM PAPR waveform uplink",
+          "pi/2 BPSK OFDM CP waveform numerology subcarrier spacing uplink"
+        ],
+        "ts_sections": [
+          "transform precoding PUSCH DFT spread OFDM waveform",
+          "OFDM baseband signal generation CP cyclic prefix waveform"
+        ],
+        "cr_chunks": [
+          "transform precoding waveform PUSCH change"
+        ],
+        "tr_sections": [
+          "waveform evaluation transform precoding PAPR coverage performance"
+        ]
+      },
+      "ts_sections_override": [
+        "38.211-5.3", "38.211-6.3.1",
+        "38.214-6.1.4"
+      ],
+      "block_glossary": {
+        "DFTS-OFDM": "DFT-Spread OFDM (transform precoding)",
+        "PAPR": "Peak-to-Average Power Ratio",
+        "CP-OFDM": "Cyclic Prefix OFDM",
+        "pi/2-BPSK": "pi/2 shifted BPSK modulation"
+      }
+    },
+    "TX-C": {
+      "name": "Tx front-end (PAPR, DPD, Power Control)",
+      "short_name": "Tx Front-End & Power Control",
+      "chain": "TX",
+      "domain_keys": ["power_control", "PUSCH", "PUCCH"],
+      "primary_keywords": ["power control", "TPC", "P0", "alpha", "pathloss", "PHR", "power headroom", "MPR", "A-MPR", "DPD", "power amplifier"],
+      "neo4j_regex": "(?si).*(power control|TPC|P0|alpha|closed.loop|open.loop|pathloss|PUSCH.*power|PUCCH.*power|SRS.*power|PRACH.*power|maximum.*power|power.*headroom|PHR|transmit.*power|PA|power amplifier|PAPR|DPD|digital pre.distortion|EVM|MPR|AMPR|UE.*power|power.*class|nonlinearity|clipping).*",
+      "noise_regex": "(?si).*(sidelink|NTN|cell search|SSB|DL.*only|PDSCH.*data|CSI.*codebook.*type.*II|LDPC.*decoding.*only|HARQ.*DL|ambient IoT|transform precoding|DFT.*spread|DFTS.OFDM|SC-FDMA|channel estimation|DMRS.*density|resource mapping|constellation shaping|PAPR.*reduction.*feedback|low.PAPR.*waveform|Draft LS.*waveform|LS.*CP.OFDM.*PAPR.*MPR|reuse.*legacy.*CSI.*report).*",
+      "vdb_queries": {
+        "tdoc_chunks": [
+          "power control TPC PUSCH PUCCH closed loop open loop pathloss PHR",
+          "PAPR DPD power amplifier nonlinearity transmit power UE class"
+        ],
+        "ts_sections": [
+          "PUSCH power control TPC command P0 alpha pathloss",
+          "PUCCH power control SRS power open loop closed loop"
+        ],
+        "cr_chunks": [
+          "power control PUSCH PUCCH SRS change update"
+        ],
+        "tr_sections": [
+          "power control coverage enhancement evaluation pathloss compensation"
+        ]
+      },
+      "ts_sections_override": [
+        "38.213-7", "38.213-7.1",
+        "38.214-6.1.4", "38.214-7.1"
+      ],
+      "block_glossary": {
+        "TPC": "Transmit Power Control",
+        "PHR": "Power Headroom Report",
+        "DPD": "Digital Pre-Distortion",
+        "MPR": "Maximum Power Reduction",
+        "AMPR": "Additional MPR",
+        "P0": "Open-loop power control reference"
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "metadata": {
+    "phase": "Phase-7",
+    "wg": "RAN3",
+    "collection": "ran3_ts_sections",
+    "totalQuestions": 5,
+    "created": "2026-04-14",
+    "description": "Phase-7 TS Section VectorDB CQ — Neo4j KG 기반 독립 설계"
+  },
+  "questions": [
+    {
+      "id": "RAN3-TS-CQ-001",
+      "category": "기술키워드검색",
+      "question": "NG-RAN에서 Intra-gNB-DU handover 절차는 어떤 섹션에 정의되어 있는가?",
+      "search_query": "intra gNB-DU handover procedure",
+      "expected_sections": [
+        "38.401-8.2.1.2"
+      ],
+      "selection_method": "Neo4j: MATCH (sec:Section) WHERE toLower(sec.sectionTitle) CONTAINS 'intra-gnb-du handover' RETURN sec.sectionId → 38.401-8.2.1.2",
+      "match_mode": "prefix",
+      "recall_at": 10
+    },
+    {
+      "id": "RAN3-TS-CQ-002",
+      "category": "기술키워드검색",
+      "question": "Xn 인터페이스에서 dual connectivity 절차를 다루는 섹션은?",
+      "search_query": "Handover Preparation procedure dual connectivity E-UTRAN NR",
+      "expected_sections": [
+        "38.423-8.3"
+      ],
+      "selection_method": "Neo4j: MATCH (sec:Section) WHERE sec.sectionId STARTS WITH '38.423' AND toLower(sec.sectionTitle) CONTAINS 'dual connectivity' RETURN sec.sectionId → 38.423-8.3",
+      "match_mode": "prefix",
+      "recall_at": 15
+    },
+    {
+      "id": "RAN3-TS-CQ-003",
+      "category": "기술키워드검색",
+      "question": "NGAP에서 paging 관련 절차를 정의하는 섹션은?",
+      "search_query": "paging procedure NGAP",
+      "expected_sections": [
+        "38.413-8.5.1"
+      ],
+      "selection_method": "Neo4j: MATCH (sec:Section) WHERE sec.sectionId STARTS WITH '38.413' AND toLower(sec.sectionTitle) CONTAINS 'paging' RETURN sec.sectionId → 38.413-8.5.1 (Paging)",
+      "match_mode": "prefix",
+      "recall_at": 10
+    },
+    {
+      "id": "RAN3-TS-CQ-004",
+      "category": "기술키워드검색",
+      "question": "F1AP에서 IAB 관련 TNL 주소 정보를 포함하는 IE 섹션은?",
+      "search_query": "IAB TNL address information F1AP",
+      "expected_sections": [
+        "38.473-9.3.1.101"
+      ],
+      "selection_method": "Neo4j: MATCH (sec:Section) WHERE sec.sectionId STARTS WITH '38.473' AND toLower(sec.sectionTitle) CONTAINS 'iab tnl' RETURN sec.sectionId → 38.473-9.3.1.101 (IAB TNL Addresses Requested)",
+      "match_mode": "prefix",
+      "recall_at": 10
+    },
+    {
+      "id": "RAN3-TS-CQ-005",
+      "category": "기술키워드검색",
+      "question": "NG-RAN 아키텍처에서 user plane과 control plane 분리 구조를 설명하는 섹션은?",
+      "search_query": "user plane control plane architecture separation",
+      "expected_sections": [
+        "38.401-5.2",
+        "38.401-5.3"
+      ],
+      "selection_method": "Neo4j: MATCH (sec:Section) WHERE sec.sectionId IN ['38.401-5.2', '38.401-5.3'] RETURN sec.sectionId, sec.sectionTitle → 38.401-5.2 (User plane), 38.401-5.3 (Control plane)",
+      "match_mode": "prefix",
+      "recall_at": 10
+    }
+  ]
+}

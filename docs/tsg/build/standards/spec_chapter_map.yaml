@@ -1,0 +1,489 @@
+# SPECTRA spec chapter semantic map
+# =============================================================================
+# Purpose: D8 (chapter boundary check) 해결 — LLM 답변 합성 시 chunk의
+#   sectionNumber로부터 chapter context를 추론해서 잘못된 인용 방지.
+#
+# Example: Q1에서 38.211 §8.4.1.5.3 (sidelink) chunk가 retrieved되었을 때
+#   downlink Type-II 컨텍스트에 인용하면 안 됨. system prompt가 이 매핑을
+#   참조해 "chapter §8 = sidelink → DL/UL 컨텍스트에 인용 금지" 룰 적용.
+#
+# Coverage: 기준 수집 범위 90 spec 중 88종 등재·2종 보류(아래 Curation Status).
+#   기준 범위 밖 36/37-series 참조 9종을 더해 registry에는 총 97종을 등재한다.
+#   chapters(장 단위 topic)는 그중 핵심 11 spec에만 등재 — 나머지는 wg/role registry.
+# Source: spec→WG = corpus 파티션 실측(corpus/tsg/RAN/formal/TS/RAN{N}/source/),
+#   title = 각 spec docx cover page 원문 추출(줄바꿈이 "; "로 보존됨) 또는 KG tdoc:specTitle,
+#   chapter title = 로컬 정본 DOCX의 Heading1(2026-10-29 대조); topic = 해당 장의 기능 분류.
+#   판본별 장 경계는 검색한 원문 sectionNumber/title을 함께 확인한다.
+# 본 파일이 spec→WG/role 매핑의 유일한 SoT다. 코드(retrieve/generate/catalog/test)는
+#   spec_registry.py 로더만 경유하며, 어떤 모듈에도 spec 리터럴 매핑을 두지 않는다.
+# =============================================================================
+#
+# Schema:
+#   spec_chapter_map:
+#     "<spec_number>":
+#       title:    canonical spec title
+#       wg:       owning WG (RAN1/2/3/4/5). 미기재 시 wg_number_block로 해석.
+#       role:     spec 기능 역할 (아래 role values). 코드가 "capability spec은 무엇인가"
+#                 같은 질문을 리터럴 없이 데이터로 묻기 위한 필드.
+#       in_corpus: 기준 코퍼스의 본문 수집·적재 범위 선언. 각 PC의 실제 DB 존재 여부는 별도 확인.
+#       [chapters]:
+#         "<N>": # chapter number (level-1)
+#           title:  chapter title
+#           topic:  semantic category (one of below)
+#           [release_added]: "Rel-X" (optional, 신규 chapter 추가 release)
+#
+# role values (title에서 기계적으로 유도 — 우선순위 순):
+#   "test"       — conformance testing/specification (RAN5 전체 + RAN4 conformance spec)
+#   "capability" — UE radio access capabilities 정의 spec
+#   "rrc"        — Radio Resource Control 프로토콜 spec (ASN.1 IE 정의 원본)
+#   "rrm"        — radio resource management 요구사항 spec
+#   "rf"         — radio transmission and reception / EMC / RF 요구사항 (그 외 RAN4 요구사항 spec)
+#   "perf"       — performance requirements (RF 요구사항으로 분류되지 않는 성능 spec)
+#   "core"       — 그 외 구조/프로토콜/물리계층 spec
+#
+# topic values (semantic category):
+#   "preamble"  — Scope / References / Definitions / Symbols / Abbreviations (§1-§3)
+#   "common"    — Frame structure / general procedures (DL/UL/SL 어느 한 쪽에도 안 묶임)
+#   "DL"        — Downlink only (sidelink/uplink 컨텍스트에 인용 금지)
+#   "UL"        — Uplink only
+#   "SL"        — Sidelink only (DL/UL 컨텍스트에 인용 금지)
+#   "V2X"       — V2X-specific (legacy, 일부 spec에 잔존)
+#   "MBS"       — Multicast Broadcast Services
+#   "IAB"       — Integrated Access-Backhaul
+#   "DAPS"      — Dual Active Protocol Stack handover
+#   "NCR"       — Network Controlled Repeater
+#   "RedCap"    — UE with reduced capabilities
+#   "LTM"       — L1/L2-Triggered Mobility (Rel-18+)
+#   "capability"— UE capability definitions
+#   "RRM"       — Radio Resource Management requirements
+#   "rrc"       — RRC procedures / IE definitions
+#   "mac"       — MAC procedures / CE definitions
+#   "test"      — Conformance test cases
+#   "annex"     — Normative / Informative Annex
+# =============================================================================
+
+# 답변 파이프라인이 인식해야 할 3GPP spec 번호 series.
+# 텍스트에서 spec 참조를 뽑는 정규식은 이 목록에서 생성한다 (모듈에 "38\.\d{3}" 류 하드코딩 금지).
+spec_series:
+  "36": "E-UTRA (LTE)"
+  "37": "다중 RAT 공통 (E-UTRA + NR)"
+  "38": "NR"
+
+# spec 번호 백단위 block → 소유 WG. 미등재 spec의 fallback 해석 규칙이며,
+# 개별 항목의 명시적 `wg` 필드가 항상 우선한다.
+# 근거: 수집 corpus 90 spec(RAN1~5 파티션 디렉터리)에 대해 전수 대조한 결과 일치.
+#   유일한 관측 예외 = 38.307(3xx 번호이나 RAN4 소유) → 아래 항목에 wg 명시로 처리.
+wg_number_block:
+  "1": RAN4
+  "2": RAN1
+  "3": RAN2
+  "4": RAN3
+  "5": RAN5
+
+# ASN.1 chunk collection(`ran{n}_ts_asn1_chunks`)을 사용하는 WG 파티션 선언.
+# 근거: 기존 Qdrant collection 목록 측정과 공용 Phase-7 AUX_STEPS의 RAN2/RAN3 선언.
+# 새 PC에서는 선택한 범위의 보조 단계를 실행한 뒤 실제 collection 생성 여부를 확인한다.
+# 여기 없는 WG의 spec에 ASN.1을 물으면 role=rrc spec(IE 정의 원본) 소유 WG로 넘긴다.
+# 없는 collection을 조회하면 예외 또는 조용한 0-hit이 되므로 dispatch 단계에서 차단한다.
+asn1_partitions:
+  - RAN2
+  - RAN3
+
+# 릴리스 태그를 달고 다니지 않는 post-baseline designator 인식 seed.
+# `-rNN` 태그가 붙는 designator 는 태그로 판정되므로 여기 둘 필요가 없다. 태그가 없는
+# designator 는 이름만으로 어느 릴리스에서 왔는지 알 수 없어, 답변이 베이스라인 릴리스
+# 질문에 이런 designator 를 끌어다 쓰면 scope 이탈이 조용히 통과한다.
+# 등재 기준: (a) 이미 표준화된 designator 를 세분·확장하거나, (b) 열거된 수치 범위를
+# 이전 극단값 너머로 확장하는 designator — 각 항목은 베이스라인 이후 도입임을 개별 확인.
+# 정규식 문자열로 소비된다(대소문자 무시). 이 키가 없으면 로더 쪽 fallback 이 쓰인다.
+release_delta_markers:
+  - '\bFR2-2\b'
+  - '\bFR2-1\b'
+  - '960\s*kHz'
+
+spec_chapter_map:
+
+  # ---------------------------------------------------------------------------
+  # 38.211 — Physical channels and modulation (RAN1)
+  # Source: 3GPP TS 38.211 V18.x ToC
+  # ---------------------------------------------------------------------------
+  "38.211":
+    title: "Physical channels and modulation"
+    wg: RAN1
+    role: core
+    in_corpus: true
+    chapters:
+      "1": {title: "Scope", topic: preamble}
+      "2": {title: "References", topic: preamble}
+      "3": {title: "Definitions of terms, symbols and abbreviations", topic: preamble}
+      "4": {title: "Frame structure and physical resources", topic: common}
+      "5": {title: "Generic functions", topic: common}
+      "6": {title: "Uplink", topic: UL}
+      "7": {title: "Downlink", topic: DL}
+      "8": {title: "Sidelink", topic: SL}
+
+  # ---------------------------------------------------------------------------
+  # 38.212 — Multiplexing and channel coding (RAN1)
+  # ---------------------------------------------------------------------------
+  "38.212":
+    title: "Multiplexing and channel coding"
+    wg: RAN1
+    role: core
+    in_corpus: true
+    chapters:
+      "1": {title: "Scope", topic: preamble}
+      "2": {title: "References", topic: preamble}
+      "3": {title: "Definitions of terms, symbols and abbreviations", topic: preamble}
+      "4": {title: "Mapping to physical channels", topic: common}
+      "5": {title: "General procedures", topic: common}
+      "6": {title: "Uplink transport channels and control information", topic: UL}
+      "7": {title: "Downlink transport channels and control information", topic: DL}
+      "8": {title: "Sidelink transport channels and control information", topic: SL}
+
+  # ---------------------------------------------------------------------------
+  # 38.213 — Physical layer procedures for control (RAN1)
+  # KG 인덱스 실측치 + 공개 ToC 보강.
+  # ---------------------------------------------------------------------------
+  "38.213":
+    title: "Physical layer procedures for control"
+    wg: RAN1
+    role: core
+    in_corpus: true
+    chapters:
+      "1": {title: "Scope", topic: preamble}
+      "2": {title: "References", topic: preamble}
+      "3": {title: "Definitions of terms, symbols and abbreviations", topic: preamble}
+      "4": {title: "Synchronization procedures", topic: common}
+      "5": {title: "Radio link monitoring", topic: common}
+      "6": {title: "Link recovery procedures", topic: common}
+      "7": {title: "Uplink Power control", topic: UL}
+      "8": {title: "Random access procedure", topic: UL}
+      "9": {title: "UE procedure for reporting control information", topic: UL}
+      "10": {title: "UE procedure for receiving control information", topic: DL}
+      "11": {title: "UE-group common signalling", topic: DL}
+      "12": {title: "Bandwidth part operation", topic: common}
+      "13": {title: "UE procedure for monitoring Type0-PDCCH CSS sets", topic: DL}
+      "14": {title: "Integrated access-backhaul operation", topic: IAB}
+      "15": {title: "Dual active protocol stack based handover", topic: DAPS}
+      "16": {title: "UE procedures for sidelink", topic: SL}
+      "17": {title: "UE with reduced capabilities", topic: RedCap}
+      "18": {title: "Multicast Broadcast Services", topic: MBS}
+      "20": {title: "Network controlled repeater", topic: NCR}
+      "21": {title: "L1/L2-triggered mobility procedures", topic: LTM, release_added: "Rel-18"}
+      "23": {title: "UE procedure to request SIB1 reception", topic: DL, release_added: "Rel-17"}
+      "24": {title: "Downlink carrier aggregation via switching", topic: DL, release_added: "Rel-19"}
+
+  # ---------------------------------------------------------------------------
+  # 38.214 — Physical layer procedures for data (RAN1)
+  # KG 인덱스 실측치 + 공개 ToC 보강.
+  # ---------------------------------------------------------------------------
+  "38.214":
+    title: "Physical layer procedures for data"
+    wg: RAN1
+    role: core
+    in_corpus: true
+    chapters:
+      "1": {title: "Scope", topic: preamble}
+      "2": {title: "References", topic: preamble}
+      "3": {title: "Definitions of terms, symbols and abbreviations", topic: preamble}
+      "4": {title: "Power control", topic: common}
+      "5": {title: "Physical downlink shared channel related procedures", topic: DL}
+      "6": {title: "Physical uplink shared channel related procedure", topic: UL}
+      "7": {title: "UE procedures for transmitting and receiving on a carrier with intra-cell guard bands", topic: common}
+      "8": {title: "Physical sidelink shared channel related procedures", topic: SL}
+      "9": {title: "UE procedures for transmitting and receiving for RTT-based propagation delay compensation", topic: common, release_added: "Rel-17"}
+
+  # ---------------------------------------------------------------------------
+  # 38.215 — Physical layer measurements (RAN1)
+  # ---------------------------------------------------------------------------
+  "38.215":
+    title: "Physical layer measurements"
+    wg: RAN1
+    role: core
+    in_corpus: true
+    chapters:
+      "1": {title: "Scope", topic: preamble}
+      "2": {title: "References", topic: preamble}
+      "3": {title: "Definitions of terms, symbols and abbreviations", topic: preamble}
+      "4": {title: "Control of UE/NG-RAN measurements", topic: common}
+      "5": {title: "Measurement capabilities for NR", topic: common}
+
+  # ---------------------------------------------------------------------------
+  # 38.300 — NR overall description (RAN2)
+  # ---------------------------------------------------------------------------
+  "38.300":
+    title: "NR; NR and NG-RAN Overall description"
+    wg: RAN2
+    role: core
+    in_corpus: true
+    chapters:
+      "1": {title: "Scope", topic: preamble}
+      "2": {title: "References", topic: preamble}
+      "3": {title: "Abbreviations and Definitions", topic: preamble}
+      "4": {title: "Overall Architecture and Functional Split", topic: common}
+      "5": {title: "Physical Layer", topic: common}
+      "6": {title: "Layer 2", topic: common}
+      "7": {title: "RRC", topic: rrc}
+      "8": {title: "NG Identities", topic: common}
+      "9": {title: "Mobility and State Transitions", topic: common}
+      "10": {title: "Scheduling", topic: common}
+      "11": {title: "UE Power Saving", topic: common}
+      "12": {title: "QoS", topic: common}
+      "13": {title: "Security", topic: common}
+      "14": {title: "UE Capabilities", topic: capability}
+      "15": {title: "Self-Configuration and Self-Optimisation", topic: common}
+      "16": {title: "Verticals Support", topic: common}
+      "17": {title: "Interference Management", topic: common}
+      "18": {title: "Small Data Transmission", topic: common}
+      "19": {title: "Support for NR coverage enhancements", topic: common}
+
+  # ---------------------------------------------------------------------------
+  # 38.306 — UE radio access capabilities (RAN2)
+  # ---------------------------------------------------------------------------
+  "38.306":
+    title: "User Equipment (UE) radio access capabilities"
+    wg: RAN2
+    role: capability
+    in_corpus: true
+    chapters:
+      "1": {title: "Scope", topic: preamble}
+      "2": {title: "References", topic: preamble}
+      "3": {title: "Definitions, symbols and abbreviations", topic: preamble}
+      "4": {title: "UE radio access capability parameters", topic: capability}
+      "5": {title: "Optional features without UE radio access capability parameters", topic: capability}
+      "6": {title: "Conditionally mandatory features without UE radio access capability parameters", topic: capability}
+      "7": {title: "Void", topic: common}
+      "8": {title: "UE Capability Constraints", topic: capability}
+
+  # ---------------------------------------------------------------------------
+  # 38.321 — MAC protocol specification (RAN2)
+  # ---------------------------------------------------------------------------
+  "38.321":
+    title: "Medium Access Control (MAC) protocol specification"
+    wg: RAN2
+    role: core
+    in_corpus: true
+    chapters:
+      "1": {title: "Scope", topic: preamble}
+      "2": {title: "References", topic: preamble}
+      "3": {title: "Definitions, symbols and abbreviations", topic: preamble}
+      "4": {title: "General", topic: mac}
+      "5": {title: "MAC procedures", topic: mac}
+      "6": {title: "Protocol Data Units, formats and parameters", topic: mac}
+      "7": {title: "Variables and constants", topic: mac}
+
+  # ---------------------------------------------------------------------------
+  # 38.331 — RRC protocol specification (RAN2)
+  # KG의 ASN.1 IE chunks는 별도 collection (ran2_ts_asn1_chunks).
+  # ---------------------------------------------------------------------------
+  "38.331":
+    title: "Radio Resource Control (RRC) protocol specification"
+    wg: RAN2
+    role: rrc
+    in_corpus: true
+    chapters:
+      "1": {title: "Scope", topic: preamble}
+      "2": {title: "References", topic: preamble}
+      "3": {title: "Definitions, symbols and abbreviations", topic: preamble}
+      "4": {title: "General", topic: rrc}
+      "5": {title: "Procedures", topic: rrc}
+      "6": {title: "Protocol data units, formats and parameters (ASN.1)", topic: rrc}
+      "7": {title: "Variables and constants", topic: rrc}
+      "8": {title: "Protocol data unit abstract syntax", topic: rrc}
+      "9": {title: "Specified and default radio configurations", topic: rrc}
+      "10": {title: "Generic error handling", topic: rrc}
+      "11": {title: "Radio information related interactions between network nodes", topic: rrc}
+      "12": {title: "Processing delay requirements for RRC procedures", topic: rrc}
+
+  # ---------------------------------------------------------------------------
+  # 38.133 — Requirements for support of radio resource management (RAN4)
+  # ---------------------------------------------------------------------------
+  "38.133":
+    title: "Requirements for support of radio resource management"
+    wg: RAN4
+    role: rrm
+    in_corpus: true
+    chapters:
+      "1": {title: "Scope", topic: preamble}
+      "2": {title: "References", topic: preamble}
+      "3": {title: "Definitions, symbols and abbreviations", topic: preamble}
+      "4": {title: "SA: RRC_IDLE state mobility", topic: RRM}
+      "5": {title: "SA: RRC_INACTIVE state mobility", topic: RRM}
+      "6": {title: "RRC_CONNECTED state mobility", topic: RRM}
+      "7": {title: "Timing", topic: RRM}
+      "8": {title: "Signalling characteristics", topic: RRM}
+      "9": {title: "Measurement Procedure", topic: RRM}
+      "10": {title: "Measurement Performance requirements", topic: RRM}
+
+  # ---------------------------------------------------------------------------
+  # 38.521-4 — UE conformance specification: Performance (RAN5)
+  # ---------------------------------------------------------------------------
+  "38.521-4":
+    title: "User Equipment (UE) conformance specification; Radio transmission and reception; Part 4: Performance requirements"
+    wg: RAN5
+    role: test
+    in_corpus: true
+    chapters:
+      "1": {title: "Scope", topic: preamble}
+      "2": {title: "References", topic: preamble}
+      "3": {title: "Definition of terms, symbols and abbreviations", topic: preamble}
+      "4": {title: "General", topic: test}
+      "5": {title: "Demodulation performance requirements (Conducted requirements)", topic: test}
+      "6": {title: "CSI reporting requirements (Conducted requirements)", topic: test}
+      "7": {title: "Demodulation performance requirements (Radiated requirements)", topic: test}
+      "8": {title: "CSI reporting requirements (Radiated requirements)", topic: test}
+      "9": {title: "Demodulation performance requirements for interworking", topic: test}
+      "10": {title: "CSI reporting requirements for interworking", topic: test}
+      "11": {title: "V2X requirements", topic: V2X}
+
+  # ===========================================================================
+  # 나머지 등재 spec — chapters 미등재, wg/role registry 용도.
+  # wg 근거: 각 spec 이 수집된 corpus WG 파티션(corpus/tsg/RAN/formal/TS/RAN{N}/source/).
+  # title 근거: 해당 spec docx cover page 원문("; " = cover 줄바꿈) 또는 KG tdoc:specTitle.
+  # ===========================================================================
+
+  # --- RAN1 ---
+  "38.201": {title: "NR; Physical layer; General description", wg: RAN1, role: core, in_corpus: true}
+  "38.202": {title: "NR; Services provided by the physical layer", wg: RAN1, role: core, in_corpus: true}
+  "38.291": {title: "NR; Ambient IoT Physical layer", wg: RAN1, role: core, in_corpus: true}
+
+  # --- RAN2 ---
+  "37.324": {title: "E-UTRA and NR; Service Data Adaptation Protocol (SDAP) specification", wg: RAN2, role: core, in_corpus: true}
+  "38.304": {title: "NR; User Equipment (UE) procedures in Idle mode and RRC Inactive state", wg: RAN2, role: core, in_corpus: true}
+  "38.305": {title: "NG Radio Access Network (NG-RAN); Stage 2 functional specification of; User Equipment (UE) positioning in NG-RAN", wg: RAN2, role: core, in_corpus: true}
+  "38.314": {title: "NR; Layer 2 Measurements", wg: RAN2, role: core, in_corpus: true}
+  "38.322": {title: "NR; Radio Link Control (RLC) protocol specification", wg: RAN2, role: core, in_corpus: true}
+  "38.323": {title: "NR; Packet Data Convergence Protocol (PDCP) specification", wg: RAN2, role: core, in_corpus: true}
+  "38.340": {title: "NR; Backhaul Adaptation Protocol (BAP) specification", wg: RAN2, role: core, in_corpus: true}
+  "38.351": {title: "NR; Sidelink Relay Adaptation Protocol (SRAP) Specification", wg: RAN2, role: core, in_corpus: true}
+  "38.355": {title: "NR; Sidelink Positioning Protocol (SLPP); Protocol specification", wg: RAN2, role: core, in_corpus: true}
+  "38.391": {title: "NR; Ambient IoT Medium Access Control Protocol specification", wg: RAN2, role: core, in_corpus: true}
+
+  # --- RAN3 ---
+  "38.401": {title: "NG-RAN; Architecture description", wg: RAN3, role: core, in_corpus: true}
+  "38.410": {title: "NG-RAN; NG general aspects and principles", wg: RAN3, role: core, in_corpus: true}
+  "38.411": {title: "NG-RAN; NG layer 1", wg: RAN3, role: core, in_corpus: true}
+  "38.412": {title: "NG-RAN; NG signalling transport", wg: RAN3, role: core, in_corpus: true}
+  "38.413": {title: "NG-RAN; NG Application Protocol (NGAP)", wg: RAN3, role: core, in_corpus: true}
+  "38.414": {title: "NG-RAN; NG data transport", wg: RAN3, role: core, in_corpus: true}
+  "38.415": {title: "NG-RAN; PDU Session User Plane Protocol", wg: RAN3, role: core, in_corpus: true}
+  "38.420": {title: "NG-RAN; Xn general aspects and principles", wg: RAN3, role: core, in_corpus: true}
+  "38.421": {title: "NG-RAN; Xn layer 1", wg: RAN3, role: core, in_corpus: true}
+  "38.422": {title: "NG-RAN; Xn signalling transport", wg: RAN3, role: core, in_corpus: true}
+  "38.423": {title: "NG-RAN; Xn application protocol (XnAP)", wg: RAN3, role: core, in_corpus: true}
+  "38.424": {title: "NG-RAN; Xn data transport", wg: RAN3, role: core, in_corpus: true}
+  "38.425": {title: "NG-RAN; NR user plane protocol", wg: RAN3, role: core, in_corpus: true}
+  "38.455": {title: "NG-RAN; NR Positioning Protocol A (NRPPa)", wg: RAN3, role: core, in_corpus: true}
+  "38.460": {title: "NG-RAN; E1 general aspects and principles", wg: RAN3, role: core, in_corpus: true}
+  "38.461": {title: "NG-RAN; E1 layer 1", wg: RAN3, role: core, in_corpus: true}
+  "38.462": {title: "NG-RAN; E1 signalling transport", wg: RAN3, role: core, in_corpus: true}
+  "38.463": {title: "NG-RAN; E1 Application Protocol (E1AP)", wg: RAN3, role: core, in_corpus: true}
+  "38.470": {title: "NG-RAN; F1 general aspects and principles", wg: RAN3, role: core, in_corpus: true}
+  "38.471": {title: "NG-RAN; F1 layer 1", wg: RAN3, role: core, in_corpus: true}
+  "38.472": {title: "NG-RAN; F1 signalling transport", wg: RAN3, role: core, in_corpus: true}
+  "38.473": {title: "NG-RAN; F1 application protocol (F1AP)", wg: RAN3, role: core, in_corpus: true}
+  "38.474": {title: "NG-RAN; F1 data transport", wg: RAN3, role: core, in_corpus: true}
+
+  # --- RAN4 ---
+  "38.101-1": {title: "NR; User Equipment (UE) radio transmission and reception; Part 1: Range 1 Standalone", wg: RAN4, role: rf, in_corpus: true}
+  "38.101-2": {title: "NR; User Equipment (UE) radio transmission and reception; Part 2: Range 2 Standalone", wg: RAN4, role: rf, in_corpus: true}
+  "38.101-3": {title: "NR; User Equipment (UE) radio transmission and reception; Part 3: Range 1 and Range 2 Interworking operation with other radios", wg: RAN4, role: rf, in_corpus: true}
+  "38.101-4": {title: "NR; User Equipment (UE) radio transmission and reception; Part 4: Performance requirements", wg: RAN4, role: rf, in_corpus: true}
+  "38.101-5": {title: "NR; User Equipment (UE) radio transmission and reception; Part 5: Satellite access Radio Frequency (RF) and performance requirements", wg: RAN4, role: rf, in_corpus: true}
+  "38.104": {title: "NR; Base Station (BS) radio transmission and reception", wg: RAN4, role: rf, in_corpus: true}
+  "38.106": {title: "NR; NR Repeater Radio Transmission and Reception", wg: RAN4, role: rf, in_corpus: true}
+  "38.108": {title: "NR; Satellite Access Node radio transmission and reception", wg: RAN4, role: rf, in_corpus: true}
+  "38.113": {title: "NR; Base Station (BS) ElectroMagnetic Compatibility (EMC)", wg: RAN4, role: rf, in_corpus: true}
+  "38.114": {title: "NR; Repeaters ElectroMagnetic Compatibility (EMC)", wg: RAN4, role: rf, in_corpus: true}
+  "38.115-1": {title: "NR; Repeater conformance testing - Part 1: Conducted conformance testing", wg: RAN4, role: test, in_corpus: true}
+  "38.115-2": {title: "NR; Repeater conformance testing - Part 2: Radiated; conformance testing", wg: RAN4, role: test, in_corpus: true}
+  "38.124": {title: "NR; ElectroMagnetic Compatibility (EMC) requirements; for mobile terminals and ancillary equipment", wg: RAN4, role: rf, in_corpus: true}
+  "38.141-1": {title: "NR; Base Station (BS) conformance testing; Part 1: Conducted conformance testing", wg: RAN4, role: test, in_corpus: true}
+  "38.141-2": {title: "NR; Base Station (BS) conformance testing; Part 2: Radiated conformance testing", wg: RAN4, role: test, in_corpus: true}
+  "38.151": {title: "NR; Multiple Input Multiple Output (MIMO) Over-the-Air (OTA) performance requirements for NR UEs", wg: RAN4, role: perf, in_corpus: true}
+  "38.161": {title: "NR; User Equipment (UE) TRP (Total Radiated Power) and TRS (Total Radiated Sensitivity) requirements; Range 1 Standalone and Range 1 Interworking operation with other radios", wg: RAN4, role: rf, in_corpus: true}
+  "38.171": {title: "NR; Requirements for support of Assisted Global Navigation Satellite System (A-GNSS)", wg: RAN4, role: rf, in_corpus: true}
+  "38.174": {title: "NR; Integrated access and backhaul radio transmission and reception", wg: RAN4, role: rf, in_corpus: true}
+  "38.175": {title: "NR; Integrated access and backhaul ElectroMagnetic Compatibility (EMC)", wg: RAN4, role: rf, in_corpus: true}
+  "38.176-1": {title: "NR; Integrated access and backhaul (IAB) conformance testing; Part 1: Conducted conformance testing", wg: RAN4, role: test, in_corpus: true}
+  "38.176-2": {title: "NR; Integrated Access and Backhaul (IAB) conformance testing; Part 2: Radiated conformance testing", wg: RAN4, role: test, in_corpus: true}
+  "38.181": {title: "NR; Satellite Access Node (SAN) conformance testing", wg: RAN4, role: test, in_corpus: true}
+  "38.191": {title: "NR; Ambient IoT device radio transmission and reception", wg: RAN4, role: rf, in_corpus: true}
+  "38.194": {title: "NR; Ambient IoT Base Station (BS) and Carrier-Wave (CW) node radio transmission and reception", wg: RAN4, role: rf, in_corpus: true}
+  "38.195": {title: "NR; Ambient IoT Base Station (BS) and Carrier-Wave (CW) node conformance testing", wg: RAN4, role: test, in_corpus: true}
+  # 38.307 = wg_number_block("3"→RAN2) 의 유일한 관측 예외. corpus 파티션 실측상 RAN4 소유.
+  "38.307": {title: "NR; Requirements on User Equipments (UEs); supporting a release-independent frequency band", wg: RAN4, role: rf, in_corpus: true}
+
+  # --- RAN5 ---
+  "38.508-1": {title: "5GS; User Equipment (UE) conformance specification; Part 1: Common test environment", wg: RAN5, role: test, in_corpus: true}
+  "38.508-2": {title: "5GS; User Equipment (UE) conformance specification; Part 2: Common Implementation Conformance Statement (ICS) proforma", wg: RAN5, role: test, in_corpus: true}
+  "38.509": {title: "5GS; Special conformance testing functions for User Equipment (UE)", wg: RAN5, role: test, in_corpus: true}
+  "38.521-1": {title: "NR; User Equipment (UE) conformance specification; Radio transmission and reception; Part 1: Range 1 Standalone", wg: RAN5, role: test, in_corpus: true}
+  "38.521-2": {title: "NR; User Equipment (UE) conformance specification; Radio transmission and reception; Part 2: Range 2 Standalone", wg: RAN5, role: test, in_corpus: true}
+  "38.521-3": {title: "NR; User Equipment (UE) conformance specification; Radio transmission and reception; Part 3: Range 1 and Range 2 Interworking operation with other radios", wg: RAN5, role: test, in_corpus: true}
+  "38.521-5": {title: "NR; User Equipment (UE) conformance specification; Radio transmission and reception; Part 5: Satellite access Radio Frequency (RF) and performance", wg: RAN5, role: test, in_corpus: true}
+  "38.522": {title: "NR; User Equipment (UE) conformance specification; Applicability of radio transmission, radio reception and radio resource management test cases", wg: RAN5, role: test, in_corpus: true}
+  "38.523-1": {title: "5GS; User Equipment (UE) conformance specification; Part 1: Protocol", wg: RAN5, role: test, in_corpus: true}
+  "38.523-2": {title: "5GS; User Equipment (UE) conformance specification; Part 2: Applicability of protocol test cases", wg: RAN5, role: test, in_corpus: true}
+  "38.523-3": {title: "5GS; User Equipment (UE) conformance specification; Part 3: Protocol Test Suites", wg: RAN5, role: test, in_corpus: true}
+  "38.533": {title: "NR; User Equipment (UE) conformance specification; Radio Resource Management (RRM)", wg: RAN5, role: test, in_corpus: true}
+  "38.551": {title: "NR; User Equipment (UE) Multiple Input Multiple Output (MIMO) Over-the-Air (OTA) performance; Conformance testing", wg: RAN5, role: test, in_corpus: true}
+  "38.561": {title: "NR; User Equipment (UE) conformance specification; UE TRP (Total Radiated Power) and TRS (Total Radiated Sensitivity) requirements and test methodologies for FR1 (NR SA and EN-DC)", wg: RAN5, role: test, in_corpus: true}
+
+  # ===========================================================================
+  # 기준 코퍼스 밖 참조 spec (36/37-series) — 본문 수집을 추가하려면 범위 선언과 입력을 함께 갱신.
+  # title 근거: SPECTRA KG tdoc:specTitle(참조 관계로 적재된 값).
+  # wg 미기재: 이 저장소 corpus 에 LTE 소유 WG 를 입증할 파티션 근거가 없어 단정하지 않는다.
+  #   조회 시 wg_number_block fallback 으로 해석된다.
+  # ===========================================================================
+  "36.201": {title: "E-UTRA; Long Term Evolution (LTE) physical layer; General description", role: core, in_corpus: false}
+  "36.211": {title: "E-UTRA; Physical channels and modulation", role: core, in_corpus: false}
+  "36.212": {title: "E-UTRA; Multiplexing and channel coding", role: core, in_corpus: false}
+  "36.213": {title: "E-UTRA; Physical layer procedures", role: core, in_corpus: false}
+  "36.214": {title: "E-UTRA; Physical layer; Measurements", role: core, in_corpus: false}
+  "36.302": {title: "E-UTRA; Services provided by the physical layer", role: core, in_corpus: false}
+  "36.306": {title: "E-UTRA; User Equipment (UE) radio access capabilities", role: capability, in_corpus: false}
+  "36.331": {title: "E-UTRA; Radio Resource Control (RRC); Protocol specification", role: rrc, in_corpus: false}
+  "37.213": {title: "Physical layer procedures for shared spectrum channel access", role: core, in_corpus: false}
+
+# =============================================================================
+# Cross-chapter rules (system prompt 통합 시 사용)
+# =============================================================================
+#
+# Rule 1: chunk의 sectionNumber로부터 chapter (level-1) 추출 → spec_chapter_map
+#         의 topic 조회 → 답변의 컨텍스트와 비교.
+#
+# Rule 2: 답변 컨텍스트가 "downlink" / "DL"이면, topic="SL" 또는 topic="UL" 청크
+#         인용 금지. (Q1 ❷ 결함 직접 방지.)
+#
+# Rule 3: 답변 컨텍스트가 "Type-II codebook" 같은 PHY/CSI feature면, topic="DL"
+#         (38.214 §5) 청크 우선. topic="UL" / "SL" / "V2X" / "test" / "annex"는 후순위.
+#
+# Rule 4: 답변 §1 Motivation에서 RP-WID 부재 시 system prompt rule 9 + 13 적용
+#         (specific number invent 금지).
+#
+# 적용 위치: scripts/capability/answer/answer_pipeline/system_prompt.md
+#         또는 generate_answer.py에서 spec_chapter_map.yaml 로드 + chunk
+#         metadata 첨부 시 chapter context를 함께 LLM에 전달.
+
+# =============================================================================
+# Curation Status
+# =============================================================================
+#
+# chapters(11 spec): 3GPP ToC와 기존 SPECTRA KG 관측을 바탕으로 작성.
+# wg/role registry(그 외): corpus 파티션 + cover page/KG title 실측에서 기계 유도.
+# 검수 필요: 표준 엔지니어가 각 chapter title / topic 분류 spot-check.
+#
+# 미등재 (근거 부족 — 추정 등재 금지):
+# - 38.173: 수집물이 TR skeleton 초안(.doc)뿐이라 TS cover title 확보 불가.
+# - 38.475: 수집물이 .doc 초안/cover 뿐이라 cover title 파싱 불가.
+#   두 spec 모두 corpus 파티션상 소유 WG(각 RAN4/RAN3)는 확인되나 title 미확보라 보류.
+#
+# 우선 검수 권장:
+# - 38.213 §17-24 (Rel-17+ 신규 chapters — title 정확성)
+# - 38.214 §7, §9 (Rel-17+ 신규 chapters)
+# - 38.300 §16, §18, §19 (판본별 장 제목·도입 시점)
+# - 38.331 §10, §11 (해당 판본의 절 제목·범위)
+# - 38.521-4 §11 V2X (legacy vs current)
+#
+# 검수 후 변경: 이 파일 직접 edit. version commit 시 변경 이력 기록.

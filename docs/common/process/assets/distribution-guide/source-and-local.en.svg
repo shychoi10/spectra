@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="504" viewBox="0 0 1200 504" role="img" aria-labelledby="title desc">
+<title id="title">What Git shares and what stays local</title>
+<desc id="desc">The repository provides code, schemas, settings, source download lists, skills, and guides. Each PC obtains its official inputs, package and container files, and model. Parsing preserves source IDs and structure. Neo4j supports relationship queries and Qdrant supports semantic search. The agent checks the original evidence before drafting.</desc>
+<defs><marker id="end" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9Z" fill="#558495"/></marker></defs>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="0" y="0" width="1200" height="504" rx="0" fill="#ffffff" stroke="none" stroke-width="1.5"/>
+<text x="28" y="44" text-anchor="start" font-size="30" font-weight="700" fill="#17364a">What Git shares and what stays local</text>
+<text x="28" y="75" text-anchor="start" font-size="18" font-weight="400" fill="#506875">One shared method. Each installation retrieves and builds its own knowledge base.</text>
+<rect x="28" y="102" width="548" height="92" rx="14" fill="#f1f6ff" stroke="#cbd9f0" stroke-width="1.5"/>
+<text x="46" y="136" text-anchor="start" font-size="20" font-weight="700" fill="#285ec7">Shared Git repository</text>
+<text x="46" y="166" text-anchor="start" font-size="16" font-weight="400" fill="#344e61">Code, schemas, settings, download lists, skills, and guides.</text>
+<rect x="624" y="102" width="548" height="92" rx="14" fill="#eef9f6" stroke="#c5e1d9" stroke-width="1.5"/>
+<text x="642" y="136" text-anchor="start" font-size="20" font-weight="700" fill="#007f7a">Each PC downloads what it needs</text>
+<text x="642" y="166" text-anchor="start" font-size="16" font-weight="400" fill="#344e61">Official documents, packages, container images, and model files.</text>
+<path d="M302 196 V220" fill="none" stroke="#558495" stroke-width="2" marker-end="url(#end)"/>
+<path d="M898 196 V220" fill="none" stroke="#558495" stroke-width="2" marker-end="url(#end)"/>
+<rect x="28" y="224" width="1144" height="257" rx="14" fill="#f5f8fa" stroke="#d2e0e7" stroke-width="1.5"/>
+<text x="48" y="253" text-anchor="start" font-size="21" font-weight="700" fill="#17364a">Local knowledge base</text>
+<rect x="300" y="264" width="600" height="39" rx="10" fill="#ffffff" stroke="#d2e0e7" stroke-width="1.5"/>
+<text x="600" y="290" text-anchor="middle" font-size="18" font-weight="400" fill="#344e61">Collect and parse sources while preserving IDs and structure</text>
+<path d="M600 305 V317 H302 V332" fill="none" stroke="#558495" stroke-width="2" marker-end="url(#end)"/>
+<path d="M600 305 V317 H898 V332" fill="none" stroke="#558495" stroke-width="2" marker-end="url(#end)"/>
+<rect x="54" y="336" width="496" height="82" rx="14" fill="#f1f6ff" stroke="#cbd9f0" stroke-width="1.5"/>
+<text x="72" y="370" text-anchor="start" font-size="20" font-weight="700" fill="#285ec7">Neo4j · Knowledge graph</text>
+<text x="72" y="400" text-anchor="start" font-size="16" font-weight="400" fill="#344e61">Look up links between documents, clauses, and versions.</text>
+<rect x="650" y="336" width="496" height="82" rx="14" fill="#eef9f6" stroke="#c5e1d9" stroke-width="1.5"/>
+<text x="668" y="370" text-anchor="start" font-size="20" font-weight="700" fill="#007f7a">Local embeddings · Qdrant</text>
+<text x="668" y="400" text-anchor="start" font-size="16" font-weight="400" fill="#344e61">Find related passages and their source IDs.</text>
+<path d="M302 421 V431 H425 V442" fill="none" stroke="#558495" stroke-width="2" marker-end="url(#end)"/>
+<path d="M898 421 V431 H775 V442" fill="none" stroke="#558495" stroke-width="2" marker-end="url(#end)"/>
+<rect x="402" y="445" width="396" height="27" rx="8" fill="#17364a" stroke="none" stroke-width="1.5"/>
+<text x="600" y="464" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">Approved agent checks sources and drafts with evidence</text>
+</g>
+</svg>

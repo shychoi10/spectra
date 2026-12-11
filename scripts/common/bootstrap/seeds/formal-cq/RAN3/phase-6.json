@@ -1,0 +1,144 @@
+{
+  "metadata": {
+    "version": "2.0",
+    "created": "2026-04-14",
+    "description": "Phase-6 CQ — Neo4j KG 기반 독립 설계 (순환검증 해소)",
+    "categories": [
+      "시나리오1_기술키워드검색",
+      "시나리오2_회사별제안검색",
+      "시나리오3_KG연동검색",
+      "시나리오4_비교분석검색",
+      "시나리오5_시간순추적검색"
+    ],
+    "warning": "selection_method=Neo4j title CONTAINS, validator=Qdrant embedding. mismatch 가능. 재검증 시 docs/tsg/build/known-limitations/vdb_semantic_search_evaluation.md 참조"
+  },
+  "questions": [
+    {
+      "id": "VDB-CQ-001",
+      "category": "시나리오1_기술키워드검색",
+      "cq_type": "topic_search",
+      "recall_threshold": 10,
+      "persona": "표준화 엔지니어",
+      "scenario": "시나리오 1: 기술 키워드 검색",
+      "question": "Conditional Handover 절차 관련 기고서는?",
+      "search_query": "conditional handover execution procedure NES",
+      "filters": {
+        "meetingId": "RAN3#123-bis"
+      },
+      "expected_tdocs": [
+        "R3-241534",
+        "R3-241644",
+        "R3-241645",
+        "R3-241646"
+      ],
+      "selection_method": "Neo4j: MATCH (t:Tdoc) WHERE t.title CONTAINS 'handover' OR t.title CONTAINS 'Handover' RETURN t.tdocNumber, t.title LIMIT 5"
+    },
+    {
+      "id": "VDB-CQ-002",
+      "category": "시나리오1_기술키워드검색",
+      "cq_type": "topic_search",
+      "recall_threshold": 10,
+      "persona": "표준화 엔지니어",
+      "scenario": "시나리오 1: 기술 키워드 검색",
+      "question": "NTN store-and-forward 및 regenerative payload 관련 기고서는?",
+      "search_query": "NTN store and forward regenerative payload satellite",
+      "filters": {
+        "meetingId": "RAN3#123-bis"
+      },
+      "expected_tdocs": [
+        "R3-241562",
+        "R3-241568",
+        "R3-241569",
+        "R3-241559"
+      ],
+      "selection_method": "Neo4j: MATCH (t:Tdoc) WHERE t.title CONTAINS 'NTN' RETURN t.tdocNumber, t.title LIMIT 5"
+    },
+    {
+      "id": "VDB-CQ-003",
+      "category": "시나리오1_기술키워드검색",
+      "cq_type": "topic_search",
+      "recall_threshold": 10,
+      "persona": "표준화 엔지니어",
+      "scenario": "시나리오 1: 기술 키워드 검색",
+      "question": "AI/ML 기반 네트워크 슬라이싱 및 CCO 관련 기고서는?",
+      "search_query": "AI ML network slicing coverage capacity optimization CCO",
+      "filters": {
+        "meetingId": "RAN3#123-bis"
+      },
+      "expected_tdocs": [
+        "R3-241589",
+        "R3-241590",
+        "R3-241591",
+        "R3-241566",
+        "R3-241567"
+      ],
+      "selection_method": "Neo4j: MATCH (t:Tdoc) WHERE t.title CONTAINS 'AI' OR t.title CONTAINS 'ML' RETURN t.tdocNumber, t.title LIMIT 5"
+    },
+    {
+      "id": "VDB-CQ-004",
+      "category": "시나리오2_회사별제안검색",
+      "cq_type": "company_specific",
+      "recall_threshold": 10,
+      "persona": "IP/특허팀",
+      "scenario": "시나리오 2: 회사별 제안 검색",
+      "question": "Huawei가 제출한 NGAP/XnAP/F1AP 관련 기고서는?",
+      "search_query": "NGAP XnAP F1AP cause values signaling procedures",
+      "filters": {
+        "source": [
+          "Huawei"
+        ],
+        "meetingId": "RAN3#99"
+      },
+      "expected_tdocs": [
+        "R3-181531",
+        "R3-180985",
+        "R3-180978",
+        "R3-181476",
+        "R3-181558"
+      ],
+      "selection_method": "Neo4j: MATCH (t:Tdoc)-[:SUBMITTED_BY]->(c:Company) WHERE c.companyName CONTAINS 'Huawei' AND (t.title CONTAINS 'NGAP' OR t.title CONTAINS 'XnAP' OR t.title CONTAINS 'F1AP') RETURN t.tdocNumber, t.title LIMIT 5"
+    },
+    {
+      "id": "VDB-CQ-005",
+      "category": "시나리오3_KG연동검색",
+      "cq_type": "topic_search",
+      "recall_threshold": 10,
+      "persona": "전략/기획팀",
+      "scenario": "시나리오 3: KG 연동 검색",
+      "question": "IAB 노드 등록 해제 및 모바일 IAB 절차 관련 기고서는?",
+      "search_query": "IAB node de-registration mobile IAB migration procedure",
+      "filters": {
+        "meetingId": "RAN3#123-bis"
+      },
+      "expected_tdocs": [
+        "R3-241537",
+        "R3-241538",
+        "R3-241536",
+        "R3-241521",
+        "R3-241518"
+      ],
+      "selection_method": "Neo4j: MATCH (t:Tdoc) WHERE t.title CONTAINS 'IAB' RETURN t.tdocNumber, t.title LIMIT 5"
+    },
+    {
+      "id": "VDB-CQ-006",
+      "category": "시나리오5_시간순추적검색",
+      "cq_type": "topic_search",
+      "recall_threshold": 10,
+      "persona": "전략/기획팀",
+      "scenario": "시나리오 5: 시간순 추적 검색",
+      "question": "Ambient IoT paging 및 디바이스 컨텍스트 관리 관련 기고서 추적",
+      "search_query": "ambient IoT paging device context management signalling",
+      "filters": {
+        "meetingId": "RAN3#123-bis"
+      },
+      "expected_tdocs": [
+        "R3-241808",
+        "R3-241838",
+        "R3-241839",
+        "R3-241851",
+        "R3-241608"
+      ],
+      "selection_method": "Neo4j: MATCH (t:Tdoc) WHERE t.title CONTAINS 'paging' OR t.title CONTAINS 'Paging' RETURN t.tdocNumber, t.title LIMIT 5"
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "_comment": "Phase-10 RAN2 설정. Spec §2.4 기반.",
+  "scope": {
+    "wg": "RAN2",
+    "meeting_range": {
+      "start": 93,
+      "end": 135,
+      "_comment": "처리 대상 회의 범위. end 는 운영자가 수동 갱신. TSGR2_93 ~ TSGR2_135"
+    }
+  },
+  "neo4j": {
+    "uri": "bolt://localhost:7688",
+    "user": "neo4j",
+    "password_env": "NEO4J_PASSWORD",
+    "database": "neo4j"
+  },
+  "qdrant": {
+    "host": "localhost",
+    "port": 6333,
+    "collections": {
+      "tdoc_chunks": "ran2_tdoc_chunks",
+      "ts_sections": "ran2_ts_sections",
+      "cr_chunks": "ran2_cr_chunks",
+      "tr_sections": "ran2_tr_sections"
+    }
+  },
+  "ftp": {
+    "base_url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/",
+    "verify_ssl": true,
+    "timeout": 60
+  },
+  "paths": {
+    "source": "data/corpus/tsg/RAN/formal/meetings/RAN2/source",
+    "derived": "data/corpus/tsg/RAN/formal/meetings/RAN2/derived",
+    "logs": "logs/tsg/RAN/formal/RAN2/phase-10"
+  },
+  "phase11": {
+    "_comment": "Phase-11 RAN2 파이프라인 설정 확장 (Phase-11 RAN2 Spec §2.1)",
+    "ts": {
+      "scope_specs": [
+        "37.324",
+        "38.300",
+        "38.304",
+        "38.305",
+        "38.306",
+        "38.314",
+        "38.321",
+        "38.322",
+        "38.323",
+        "38.331",
+        "38.340",
+        "38.351",
+        "38.355",
+        "38.391"
+      ],
+      "docx_input_dir": "ontology/input/tsg/RAN/formal/TS/RAN2",
+      "ftp_root_url": "https://www.3gpp.org/ftp/Specs/archive/38_series"
+    },
+    "cr": {
+      "csv_dir": "data/corpus/tsg/RAN/formal/change-requests/RAN2/source",
+      "docx_input_dir": "data/corpus/tsg/RAN/formal/change-requests/RAN2/derived",
+      "tsg_ftp_url": "https://www.3gpp.org/ftp/tsg_ran/TSG_RAN/"
+    },
+    "tr": {
+      "docx_input_dir": "ontology/input/tsg/RAN/formal/TR/RAN2",
+      "tr_impact_csv": "ontology/input/tsg/RAN/formal/TR/RAN2/tr_impact_mapping.csv"
+    },
+    "state_file": "logs/tsg/RAN/formal/RAN2/phase-11/phase11_state.json"
+  }
+}

@@ -1,0 +1,3 @@
+{
+  "argv": ["python3", "scripts/common/bootstrap/approved_cli_runner.py", "--agent", "claude", "--mode", "json"]
+}

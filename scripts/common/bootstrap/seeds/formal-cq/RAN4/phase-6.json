@@ -1,0 +1,170 @@
+{
+  "metadata": {
+    "version": "4.0",
+    "created": "2026-04-14",
+    "description": "Phase-6 CQ — 과거 semantic top-20 후보를 title 의미로 검토한 고정 레이블 회귀 질문",
+    "categories": [
+      "시나리오1_기술키워드검색",
+      "시나리오2_회사별제안검색",
+      "시나리오3_KG연동검색",
+      "시나리오4_비교분석검색",
+      "시나리오5_시간순추적검색"
+    ],
+    "evaluation_scope": "candidate-conditioned historical regression; 독립 표본 평가와 구분. 기존 레이블 선택 경위는 각 selection_method에 보존.",
+    "label_review_required": [
+      "VDB-CQ-003",
+      "VDB-CQ-004"
+    ]
+  },
+  "questions": [
+    {
+      "id": "VDB-CQ-001",
+      "category": "시나리오1_기술키워드검색",
+      "cq_type": "topic_search",
+      "recall_threshold": 10,
+      "persona": "표준화 엔지니어",
+      "scenario": "시나리오 1: 기술 키워드 검색",
+      "question": "FR2 inter-band CA 및 테스트 시간 단축 관련 기고서는?",
+      "search_query": "FR2 inter-band CA testing time reduction enhanced test methods",
+      "filters": {},
+      "expected_tdocs": [
+        "R4-1913548",
+        "R4-1913549",
+        "R4-2104519",
+        "R4-2009962",
+        "R4-2015173",
+        "R4-1913148",
+        "R4-2012744",
+        "R4-2100895",
+        "R4-1913253",
+        "R4-1913931"
+      ],
+      "selection_method": "v4.0: semantic top-20 후보 + title 의미 평가 (2026-04-20)"
+    },
+    {
+      "id": "VDB-CQ-002",
+      "category": "시나리오1_기술키워드검색",
+      "cq_type": "topic_search",
+      "recall_threshold": 10,
+      "persona": "표준화 엔지니어",
+      "scenario": "시나리오 1: 기술 키워드 검색",
+      "question": "RedCap UE half-duplex FDD switching time 관련 논의는?",
+      "search_query": "RedCap reduced capability UE half-duplex FDD switching time HD-FDD",
+      "filters": {},
+      "expected_tdocs": [
+        "R4-2107340",
+        "R4-2104542",
+        "R4-2107248",
+        "R4-2114073",
+        "R4-2109683",
+        "R4-2118993",
+        "R4-2203690"
+      ],
+      "selection_method": "v4.0: semantic top-20 후보 + title 의미 평가 (2026-04-20)"
+    },
+    {
+      "id": "VDB-CQ-003",
+      "category": "시나리오1_기술키워드검색",
+      "cq_type": "topic_search",
+      "recall_threshold": 10,
+      "persona": "표준화 엔지니어",
+      "scenario": "시나리오 1: 기술 키워드 검색",
+      "question": "HPUE sidelink 및 NR FDD band power class 관련 기고서는?",
+      "search_query": "HPUE high power UE sidelink NR FDD band power class SAR PC1.5",
+      "filters": {},
+      "expected_tdocs": [
+        "R4-2102610",
+        "R4-2404605",
+        "R4-2404455",
+        "R4-2112999",
+        "R4-2408352",
+        "R4-2102417",
+        "R4-2520823",
+        "R4-2408353",
+        "R4-2411880",
+        "R4-2102186"
+      ],
+      "selection_method": "v4.0: semantic top-20 후보 + title 의미 평가 (2026-04-20)",
+      "note": "HPUE sidelink 관련 tdoc은 RAN4 코퍼스에 부재. HPUE FDD/CA/PC1.5로 대체 (의미 인접).",
+      "label_review_required": true
+    },
+    {
+      "id": "VDB-CQ-004",
+      "category": "시나리오2_회사별제안검색",
+      "cq_type": "company_specific",
+      "recall_threshold": 10,
+      "persona": "IP/특허팀",
+      "scenario": "시나리오 2: 회사별 제안 검색",
+      "question": "Qualcomm이 제출한 FR2 관련 기고서는?",
+      "search_query": "FR2 mmWave beam TRS SSB configurations requirements",
+      "filters": {
+        "source": [
+          "Qualcomm"
+        ]
+      },
+      "expected_tdocs": [
+        "R4-2522199",
+        "R4-2522158",
+        "R4-2522150",
+        "R4-1807656",
+        "R4-1804661",
+        "R4-1913205",
+        "R4-165770",
+        "R4-165772",
+        "R4-1913407",
+        "R4-2212330"
+      ],
+      "selection_method": "v4.0: semantic top-20 후보 + title 의미 평가 (2026-04-20)",
+      "note": "회사 필터(Qualcomm) + 주제 필터(FR2) 교집합. 일부 non-FR2 Qualcomm 포함(AI-ML beam).",
+      "label_review_required": true
+    },
+    {
+      "id": "VDB-CQ-005",
+      "category": "시나리오3_KG연동검색",
+      "cq_type": "topic_search",
+      "recall_threshold": 10,
+      "persona": "전략/기획팀",
+      "scenario": "시나리오 3: KG 연동 검색",
+      "question": "NTN UE 동기화 및 RRM 측정 요구사항 관련 기고서는?",
+      "search_query": "NTN non-terrestrial network UL time frequency synchronization RRM measurement timing",
+      "filters": {},
+      "expected_tdocs": [
+        "R4-2105140",
+        "R4-2102893",
+        "R4-2401016",
+        "R4-2418108",
+        "R4-2106360",
+        "R4-2109855",
+        "R4-2100780",
+        "R4-2109483",
+        "R4-2503896",
+        "R4-2112424"
+      ],
+      "selection_method": "v4.0: semantic top-20 후보 + title 의미 평가 (2026-04-20)"
+    },
+    {
+      "id": "VDB-CQ-006",
+      "category": "시나리오4_비교분석검색",
+      "cq_type": "comparison",
+      "recall_threshold": 10,
+      "persona": "표준화 엔지니어",
+      "scenario": "시나리오 4: 비교 분석 검색",
+      "question": "NR V2X sidelink PSSCH/PSCCH/PSBCH demodulation 시뮬레이션 결과 기고서는?",
+      "search_query": "NR V2X sidelink PSSCH PSCCH PSBCH PSFCH demodulation simulation coexistence",
+      "filters": {},
+      "expected_tdocs": [
+        "R4-2100657",
+        "R4-2015641",
+        "R4-2014652",
+        "R4-2101068",
+        "R4-2100409",
+        "R4-2109047",
+        "R4-2017470",
+        "R4-2104773",
+        "R4-2014419",
+        "R4-2103991"
+      ],
+      "selection_method": "v4.0: semantic top-20 후보 + title 의미 평가 (2026-04-20)"
+    }
+  ]
+}

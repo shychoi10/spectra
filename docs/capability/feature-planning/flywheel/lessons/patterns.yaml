@@ -1,0 +1,1867 @@
+schema_version: '1.0'
+last_updated: '2026-08-31'
+id_prefix: FP-P-
+total_patterns: 71
+patterns:
+- id: FP-P-001
+  name: 약어 단독 프로브 0건을 축 결손으로 승격
+  discovered_in: fp-cycle-00 · LTM_probe (phy_channels 축)
+  root_cause_category: FP-R1
+  severity: high
+  description: 'ROOT = 프로브 어휘 한 갈래의 실패를 대상의 부재로 읽는다. LTM 케이스에서 phy_channels 축을 약어
+    `LTM` 단독 프로브 0건으로 "이 축은 건드릴 것이 없다"고 판정했는데, 같은 축을 앵커 식별자 갈래(`EarlyUL-SyncConfig`)로
+    다시 프로브하자 즉시 회수됐다. 3GPP 문면은 같은 대상을 약어·서술어· 앵커 식별자 셋으로 각각 부르고, 그 셋 중 어느 것을 쓰느냐는
+    문서 종류(TS 본문 / TDoc 제목 / ASN.1)마다 다르다. 한 갈래만 조회하면 일부 문서 종류의 결과만으로 축 전체를 판정할 수 있다.
+    기획 산출물에서 이 실패는 표면에 흔적을 남기지 않는다 — 빠진 축은 그냥 없는 절이다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/layer_sweep.py — 축별 프로브 어휘 생성
+  - scripts/capability/feature-planning/check_feature_layer_coverage.py — verdict
+    별 증거 요구
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — probe 어휘 3갈래 정의
+  fix_recipe: FP-FR-001
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-002
+  name: 미적재 spec 을 파티션 0건 근거로 absent 로 닫음
+  discovered_in: fp-cycle-00 · LTM_probe (37.340 / ran2_ts_sections)
+  root_cause_category: FP-R2
+  severity: critical
+  description: 'ROOT = 세지 않은 것을 세었다고 말한다. `ran2_ts_sections` 파티션 조회 0건을 근거로 37.340
+    축을 `absent` 로 닫으려 했는데, 그 spec 은 애초에 TS 본문이 corpus 에 적재되지 않은 대상이었다. 0건은 "그 안에 없다"가
+    아니라 "그 안을 보지 않았다"의 값이었고, 실제 근거는 같은 WG 의 CR 파티션에 실재했다. absent 는 전수를 센 뒤에만 쓸 수 있는
+    강한 주장이며, 미적재는 out_of_corpus 라는 별도 어휘로 공시해야 한다. 심각도가 critical 인 이유는 이 결함이 산출물을
+    더 확신에 차 보이게 만들기 때문이다 — "없음을 확인했다"는 문장은 "확인하지 못했다"보다 완결돼 보인다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/layer_sweep.py — 파티션 선택과 verdict 결정
+  - scripts/capability/feature-planning/check_feature_corpus_boundary.py — is_in_corpus
+    위임
+  - docs/tsg/build/standards/spec_chapter_map.yaml — 적재 판정 SoT
+  fix_recipe: FP-FR-002
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-003
+  name: 산출 코드와 소비 코드가 같은 계약을 다른 키 이름으로 읽음
+  discovered_in: fp-cycle-00 · LTM_probe (wi_binding 블록)
+  root_cause_category: FP-R3
+  severity: high
+  description: 'ROOT = 단계 사이의 계약이 코드 두 곳에 각자 적혀 있다. Step 0(feature_resolve.py)이 쓰는
+    `wi_binding` 블록의 키를 바꾸자, 그 블록을 읽는 Step 5(synthesize.py)의 렌더러가 구 키 (`title_evidence`·`bind_reason`)를
+    계속 기대하면서 연결 근거 줄이 빈칸으로 렌더됐다. 게이트는 통과했다 — 게이트가 보는 것은 필드의 존재였고, 렌더러가 그 필드를 실제로 쓰는지는
+    보지 않았기 때문이다. 이 부류는 축 커버리지·경계와 달리 산출물의 *내용*이 아니라 *단계 간 인터페이스*에서 난다. 같은 스키마로 케이스를
+    반복하는 것만으로는 이 부류를 확인하기 어려우며, 스키마 변경 후 생성·읽기 코드를 함께 대조해야 한다. 🔴 저장된 로그가 구 스키마일 때
+    로그를 손으로 고치는 것은 hand-patch 이므로 금지이며, 유일한 교정 경로는 해당 Step 의 재실행이다. 두 번째 실례(같은 ROOT,
+    다른 블록): Step 3(wi_activity.py)의 SKIP 분기가 사유를 `reason` 으로 냈는데 소비처 synthesize.py
+    `_activity()` 는 `skip_reason` 을 읽어, SKIP 사유가 직렬화에서 탈락하고 최종 로그에는 빈 집계만 남았다 — 빈
+    집계는 "세지 않았다" 가 아니라 "활동이 없다" 처럼 읽히므로 거짓 주장이 된다. FP-FR-003 의 대응 검사가 `wi_binding`
+    블록 한 곳에만 있어 이 실례는 잡히지 않았고, 게이트 4종이 전부 exit 0 인 채로 코드 대조에서만 드러났다. 레시피의 일반성이 논증이
+    아니라 범위 한정으로 지지된다는 experimental 사유가 관측으로 확인된 표본이다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/feature_resolve.py — wi_binding 블록 산출
+  - scripts/capability/feature-planning/synthesize.py `_wi_binding()` / `render_scope()`
+    — 소비
+  - scripts/capability/feature-planning/check_feature_wi_binding.py — 계약 검사
+  - scripts/capability/feature-planning/wi_activity.py — activity 블록 SKIP 분기 산출(두
+    번째 실례)
+  - scripts/capability/feature-planning/synthesize.py `_activity()` — 소비(두 번째 실례,
+    대응 검사 없음)
+  fix_recipe: FP-FR-003
+  times_observed: 2
+  times_recurred: 0
+- id: FP-P-004
+  name: 저장소가 자기 수량·강제 선언을 자기 선언으로만 믿음 — 카운터 드리프트와 기록 자리 부재
+  discovered_in: fp-cycle-00 · 저장소 게이트 신설 중(이 트랙 자신의 관측 + 이웃 답변 트랙 실측)
+  root_cause_category: FP-R4
+  severity: high
+  description: 'ROOT = 저장소가 자기 자신에 대해 하는 진술("N건 쌓였다"·"이 규칙은 강제된다"·"이 사이클은 닫혔다")이 실제와
+    대조되지 않은 채 읽는 사람에게는 정상으로 보인다. 두 형태로 관측됐다. ① 이 트랙: fp-cycle-00 을 status open 으로
+    열어 두고도 flywheel/cycles/ 아래 기록 디렉토리를 만들지 않아, 회전 중 발견한 결함과 검증 결과가 기록될 자리 자체가 없었다.
+    대화 안에서만 존재하는 결함은 다음 회전에 전달되지 않는다. ② 이웃 답변 트랙(docs/capability/answer/flywheel/lessons/):
+    선언 카운터가 실제 항목 수와 벌어진 채로 회전이 계속됐다 — 실측 patterns 선언 47 / 실제 48, fix_recipes 선언 48
+    / 실제 49, stats.cumulative.total_taxonomy_categories 46 / 실제 55. 항목을 넣으면서 카운터를
+    손으로 맞추는 절차라 한 곳만 갱신되면 아무도 모른다. 가장 무거운 변형은 아직 관측되지 않았으나 같은 원인 부류다 — status 를 enforced
+    로 적어 둔 규칙의 게이트가 러너에 배선되지 않은 경우. 규칙은 enforced 로 선언돼 있어도 실제 실행은 해당 검사 없이 통과할 수 있다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/flywheel/lessons/*.yaml — 선언 카운터·참조·enforced
+    표기
+  - docs/capability/feature-planning/flywheel/cycles/ — 회전 기록의 목적지
+  - scripts/common/data-integrity/run_all_integrity_checks.py — 강제가 실제로 걸리는 자리
+  fix_recipe: FP-FR-004
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-005
+  name: 배경 원소가 축에 닿는 길이 하나뿐이라 미귀속이 '해당 축 근거 없음'으로 읽힘
+  discovered_in: fp-cycle-00 · LTM_probe (Step 4 배경/role 원소 → {axis}.background gap)
+  root_cause_category: FP-R5
+  severity: high
+  description: 'ROOT = 귀속 경로가 단수라 그 한 길이 막히면 값이 "없다"로 접힌다. Step 4 의 배경 원소는 단수 필드 `related_axis`
+    하나로만 축에 붙었고, 그 붙임은 TDoc 본문이 spec 번호를 문면에 쓰는 경우에만 성립했다. 그런데 TDoc 본문은 spec 번호를 거의
+    쓰지 않는다 — 제목·본문이 기능 이름과 회의 맥락으로 말하고 번호는 첨부·헤더 쪽에 있다. 그 결과 배경 원소 대부분이 어느 축에도 닿지
+    못했고, 산출물에는 `{axis}.background` gap 으로 나타났다. 이 gap 은 "corpus 에 배경 근거가 없다"로 읽히지만
+    실제 값은 "닿는 길이 없었다"이다. 두 문장은 다음 행동이 정반대다 — 앞은 웹 보강을, 뒤는 귀속 경로 수리를 부른다. 수리는 `related_axis`(단수)를
+    `related_axes`(복수)로 넓히고 근거 갈래를 둘로 나눈 것이다: 축 대상 spec 번호의 verbatim 등장, 그리고 Step
+    2 조인 앵커의 공유. 둘 다 추론 없이 문면에서 확인된다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/study_web.py — 배경 원소 축 귀속(related_axis → related_axes)
+  - scripts/capability/feature-planning/synthesize.py — {axis}.background gap 산출
+  - docs/capability/feature-planning/steps/step_4_study_and_web.md — 귀속 갈래 계약
+  fix_recipe: FP-FR-005
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-006
+  name: 추출 어휘를 채택 판정에도 사용 — 형식 어휘가 앵커인 조인이 feature 근거로 등재
+  discovered_in: fp-cycle-00 · LTM_probe (Step 2 조인 채택, 등재 841건 중 179건)
+  root_cause_category: FP-R5
+  severity: critical
+  description: 'ROOT = 회수를 넓히려고 만든 어휘를 그대로 채택 판정에 쓰면 판정이 전이적으로 넓어진다. Step 1 harvest
+    는 feature 어휘와 같은 span 에 나타난 표면형을 식별 어휘로 흡수한다 — 회수용 으로는 옳다. 그런데 Step 5 가 조인의 feature
+    관련성을 판정할 때 같은 union 어휘 (`_identity_terms`)를 썼고, 그래서 앵커가 `OCTET STRING (SIZE(1..8))`
+    이나 `IAB-IP-AddressConfigurationList-r16` 같은 형식·타 기능 어휘인 조인까지 feature 근거로 등재됐다.
+    실측: 등재 841건 중 179건이 조인 어디에도 feature 어휘가 없이 이 경로로만 들어왔다. 이 결함은 산출물을 더 그럴듯하게 만든다
+    — 근거 표가 길어지고 축 커버리지가 올라간다. 의심 트리거가 생기지 않는다는 점이 FP-P-005 와 같은 뿌리인 이유다. 수리는 판정 어휘를
+    Step 0 고정 어휘(`_base_identity_terms`)로 물리 분리하고, 조인 채택을 두 갈래(anchor = 앵커 표면형 자체가
+    feature 식별 어휘 / span = 조인 성립 verbatim span 안에 feature 어휘 공기)로 좁힌 것이다. harvest
+    의 "같은 span 공기" 논리 자체는 옳으나 그것은 국소 근거이므로 전역 판정 어휘로 승격시키지 않고 조인 단위로 다시 확인한다. 미채택
+    접점은 버리지 않고 `truncation.join_triage` 집계로 이관한다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/synthesize.py — _base_identity_terms / _join_identity
+    / _split_joins
+  - scripts/capability/feature-planning/layer_sweep.py — harvest 증분 어휘(회수용)
+  - docs/capability/feature-planning/steps/step_5_synthesis.md — 조인 채택 계약
+  fix_recipe: FP-FR-005
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-007
+  name: 소스 문자열은 계약을 만족하나 렌더 결과에서 항목이 한 덩어리로 병합됨
+  discovered_in: fp-cycle-00 · LTM_probe (01_feature_plan.md 근거·데이터 교환 절, 사용자 지적)
+  root_cause_category: FP-R6
+  severity: medium
+  description: 'ROOT = 생산자가 자기가 쓴 문자열만 보고 독자가 보는 렌더 결과를 보지 않는다. 나열을 두 칸 들여쓴 평문 줄로
+    내면 마크다운은 앞뒤 줄과 한 문단으로 병합하고, 그 결과 근거·주고받는 데이터 항목이 다닥다닥 붙어 사람이 자기 담당 절을 떼어 읽을 수
+    없다. 산출물의 목적 자체가 "담당자가 자기 절만 보고 구현에 들어간다"인데, 계약 검사(축 절 존재·판정 어휘·미완 마커)는 전부 통과한
+    상태로 이 실패가 성립한다 — 게이트가 보는 것은 소스 문자열이고 사람이 보는 것은 렌더 결과다. 같은 부류는 감사기에서도 나타났다. 파서가
+    표기 한 형태만 처리하면 서식 개선이 곧 게이트 회귀가 된다(항목 라벨을 하위 헤딩으로 올리자 `section_labels()` 가 그 라벨을
+    못 찾은 건). 수리는 나열=표/목록, 부연=인용 블록, 라벨=하위 헤딩으로 서식 규약을 고정하고, 파서는 의미를 고정한 채 표기만 확장하는
+    것이다(SUBHEAD_RE 신설). 읽기용 사본(`*_readable.md`)을 따로 만드는 길은 금지한다 — 정본이 둘이면 해시를 기록하고
+    검사할 대상이 불명확해진다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/synthesize.py — 서식 헬퍼(표/목록/인용 블록 렌더)
+  - scripts/capability/feature-planning/audit_feature_plan.py — SUBHEAD_RE / section_labels()
+  - docs/capability/feature-planning/steps/step_5_synthesis.md — 산출물 표면 계약
+  fix_recipe: FP-FR-006
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-008
+  name: 닫힌 산출물을 고치는 유일한 경로가 규율이 금지한 직접 편집이었음
+  discovered_in: fp-cycle-00 · LTM_probe (서식 개선을 적용하려는 순간 재생성 경로 부재로 드러남)
+  root_cause_category: FP-R7
+  severity: high
+  description: 'ROOT = 규율이 금지한 경로가 유일하게 실행 가능한 경로였다. 산출물 본문의 합성 서술(축별 판단· 구현 전제선·MSC
+    서술)은 어느 로그에도 없고 이전 산출물 파일에만 있었다. 그래서 렌더러를 다시 돌리면 그 서술이 사라지고, 사라지지 않게 하려면 닫힌 파일을
+    손으로 여는 수밖에 없다 — CLAUDE.md §0.6 이 hand-patch 를 금지하는 바로 그 동작이다. 결함은 개별 코드가 아니라 **경로
+    배치**에 있다: 산출물이 입력의 함수가 아니었으므로 재생성이라는 허용된 경로가 애초에 존재하지 않았다. 수리는 금지를 더 세게 하는 것이
+    아니라 허용된 경로를 실재하게 만드는 것 — 합성 서술 지속층(`synthesis.json`)을 세워 렌더러의 입력으로 넣고, 재실행 후 산출물
+    바이트 동일성을 실측했다. 같은 원인 부류의 다른 실례가 둘 더 있다. ① `wi.release_consistency` 는 정당한 cross-release
+    근거를 지워야만 통과하므로, 통과가 곧 근거 삭제다(그래서 통과시키지 않고 FAIL 을 남겼다). ② 답변 트랙 선례로, chunkId 근거
+    기록 토큰이 release 검사에 걸려 근거 기록 삭제가 통과 경로였던 건이 있다 (`check_feature_wi_binding` 1.2.0
+    에서 수리했으나 당시 부류로는 등재되지 않았다).
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/synthesize.py — synthesis.json 지속층 로드/병합
+  - scripts/capability/feature-planning/check_feature_wi_binding.py — release 판정식의
+    근거 기록 인식
+  - docs/capability/feature-planning/steps/step_5_synthesis.md — 재생성 계약
+  fix_recipe: FP-FR-007
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-009
+  name: census 의 spec 필터가 조용히 무효였고 매칭이 어절 경계 없는 부분문자열인데 method 는 '하한값'으로 공시
+  discovered_in: fp-cycle-00 · LTM_probe (census 행에서 서로 다른 spec 이 같은 계수를 받은 자리를 실측하다
+    드러남)
+  root_cause_category: FP-R8
+  severity: high
+  description: 'ROOT = 계수의 모집단과 매칭 단위가 라벨이 약속한 것과 다른데, method 문자열이 오차 방향을 반대로 공시했다.
+    두 갈래가 겹쳤다. ① 모집단 — `planning_common.py` `spec_condition()` 은 `collection_contracts`
+    에 `spec_field` 키가 없는 kind 에서 빈 조건을 돌려준다. 실측상 키 미보유 kind 는 `asn1_chunks`·`capabilities`·`cr_chunks`·`email_chunks`·
+    `resolution_chunks` 이고, 같은 성질의 `tdoc_chunks` 만 `spec_field: null` 을 명시 선언하고 주석까지
+    달았다. 결과로 census 행은 spec 별로 라벨되지만 분모·분자가 spec 으로 좁혀지지 않는다. 증거: 수리 전 LTM_probe 로그의
+    `ran2_cr_chunks` 가 38.322·38.323·37.340 세 spec 에 48592/203427 로 동일, `ran3_ts_asn1_chunks`
+    는 38.473·38.423 두 spec 이 312/2995 로 같은 값이다. ② 매칭 단위 — body 필드에 full-text payload
+    index 가 없어 MatchText 가 어절 경계 없는 대소문자 구분 부분문자열로 폴백한다. `ran2_cr_chunks` 실측에서 ''BFR''
+    2,672 와 ''bfr'' 10,029 로 수가 갈렸고, 표본 200건(point id 순 scroll — 무작위 표본 아님)의 어절 경계
+    매치 비율은 ''HO'' 65% · ''BFR'' 84% · ''BFD'' 92% 였다. 비-어절 매치는 하이픈·캐멀케이스 내부 등장(`maxNumberSCellBFR-r16`)이거나
+    별개 개념(`CHO`)이다. 그런데 `planning_common.py` 의 method 문자열은 "프레이즈 매칭 불가; 하한값"이라 과소
+    방향으로 공시한다. 관측 시점 케이스는 absent verdict 가 0건이고(15 recovered + 1 out_of_corpus) 원장
+    본문에도 census 수치가 인쇄되지 않아 판정 오염은 없었다. 그러나 census 는 계약상 결손 주장의 유일한 근거 형식이므로, 결손을
+    주장하는 첫 케이스에서 그대로 verdict 에 실린다 — 당시 미사용이었던 경로도 후속 결손 판정 전에 검증해야 한다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/planning_common.py — spec_condition() / count_matched_total()
+    의 method 문자열
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — collection_contracts
+    의 spec_field 선언 완결성
+  - Qdrant body 필드 full-text payload index 부재 (MatchText 폴백의 원인)
+  fix_recipe: FP-FR-008
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-010
+  name: 생성 코드가 파이썬 컨테이너를 문장에 그대로 넣어 본문에 repr 이 표시됨
+  discovered_in: fp-cycle-00 · LTM_probe (산출물 본문을 사람이 읽는 순서로 통독하다 관측)
+  root_cause_category: FP-R6
+  severity: medium
+  description: 'ROOT = 서술 문자열을 만드는 자리와 그 문자열이 배달되는 자리가 멀어서, 생산자가 자기 출력이 사람에게 어떻게 보이는지를
+    한 번도 보지 않는다. drop 사유·공백 서술·조인 요약·게이트 메시지는 f-string 안에 리스트/집합을 그대로 넣어 만들어졌고, 그
+    문장은 로그를 거쳐 산출물 표의 셀로 그대로 실린다. 결과가 `질의 토큰 [''radio'', ''link'', ''failure''] 이
+    본문에 미출현` 같은 자료구조 덤프다 — 값은 맞지만 담당자가 읽는 것은 코드 조각이다. FP-P-007 과 원인 부류는 같지만 발생 위치가
+    다르다: FP-P-007 은 렌더러의 블록 선택(들여쓴 평문 줄이 한 문단으로 병합), 이것은 생산자의 값 표기이며 렌더러를 아무리 고쳐도
+    사라지지 않는다. 두 번째 쟁점은 수정 범위다. 산출물에서 repr 만 지우는 편집은 CLAUDE.md §0.6 이 금지한 hand-patch
+    이고, 생산자를 고쳐도 그 생산자를 쓰는 Step 을 다시 돌리지 않으면 이미 닫힌 로그와 산출물에는 repr 이 그대로 남는다. 즉 수리
+    단위는 "표기 헬퍼 신설"이 아니라 "헬퍼 신설 + 그 헬퍼를 쓰는 Step 재실행 + 재실행된 산출물 실측"이다. 실측 — 수리 전 리스트
+    repr 개시 토큰이 로그 텍스트에서 LTM_probe 40,996건, 산출물 본문에서 LTM_probe 00/01/02 = 1/3/18건이었다.
+    `common.names()` 로 표기를 모으고 Step 을 재실행한 뒤 산출물 3파일 전부 0건이다. 로그에는 1건이 남아 있는데(`step1_layer_sweep.json`
+    의 method 서술 `fields=[''specNumber'', ''trNumber'']`), 이는 조회 대상 필드 이름을 적은 자리라 산출물로
+    나가지 않는다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/planning_common.py — names() 표기 헬퍼(공통 정의)
+  - scripts/capability/feature-planning/layer_sweep.py — drop 사유·회수 방법 서술
+  - scripts/capability/feature-planning/cross_layer_join.py — 조인 축 요약 서술
+  - scripts/capability/feature-planning/study_web.py — 공백(gap) 서술
+  - scripts/capability/feature-planning/check_feature_corpus_boundary.py · check_feature_wi_binding.py
+    — 게이트 메시지
+  fix_recipe: FP-FR-009
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-011
+  name: 원장 행을 본문 표의 상한(top)으로만 세워, 축 서술이 든 근거가 되짚어지지 않음
+  discovered_in: fp-cycle-00 · cycle 종결 판정용 기계 대조에서 검출(검출된 케이스는 이후 삭제됨. LTM_probe
+    는 같은 코드로 0건)
+  root_cause_category: FP-R9
+  severity: critical
+  description: 'ROOT = 되짚기 색인의 입력이 되짚을 대상의 생산자 하나만 덮는다. `synthesize.py` 의 `render_ledger`
+    는 원장 행 집합을 `cites`(=`_cited_hits`, 축별 상위 `effective_top`)로만 세웠다. 그런데 본문 인용의 생산자는
+    둘이다 — 렌더러가 찍는 근거 표와 `synthesis.json` 지속층의 축 서술. 서술은 회수 전량에서 인용할 수 있으므로, 서술이 상위
+    top 밖을 인용한 만큼 본문과 원장이 갈린다. 실측(수리 전) — 이 결함이 검출된 케이스는 이후 사용자 지시로 케이스·기록과 함께 삭제되어
+    검출 쪽 계수(본문 인용 고유 · 원장 고유 · 미수록 건수와 그 출처 분해)는 남아 있지 않다. 남은 관측은 미검출 케이스다 — LTM_probe:
+    본문 인용 고유 234 = 원장 고유 234 → 미수록 0건. **같은 코드라도 케이스에 따라 미수록 인용이 발생하거나 발생하지 않는다**
+    — 서술이 top 밖을 인용해야 갈리기 때문이다. 검출 케이스 실측이 지면에서 빠졌으므로 이 문장은 이제 논증으로만 지지된다. 검출 조건 —
+    게이트 4종과 케이스 감사기가 전부 exit 0 인 상태에서 성립했다. 그 시점의 원장 왕복은 `step_5_synthesis.md` 검증
+    3항에 문서로만 선언돼 있고 그것을 세는 기계 검사가 없었다. 계약 선언은 네 자리(같은 문서의 서두·작성 7항·완료 조건 표·검증 3항)에
+    있고, 구현만 부분집합이었다. 이 부재는 그 뒤 닫혔다 — `span.body_citations_in_ledger` 가 본문 인용 chunkId
+    집합이 원장에 전부 있는지 케이스마다 세고 0건도 위반으로 세며, `span.body_citations_recorded` 가 원장에 오르지
+    않은 인용까지 회수 기록 전체를 상대로 받는다. 위 문장은 검출 시점의 조건이지 현재 상태가 아니다. 귀속 정정 이력 — 처음에는 자리를 "`effective_top`
+    상한 때문에 plan 과 ledger 가 갈린다"로 잡았다가 코드 추적에서 반증됐다. `cites` 는 `render_plan`·`render_ledger`
+    양쪽에 같은 객체로 전달되므로 표는 두 산출물에서 동일하다. 상한은 두 집합이 갈릴 수 있게 하는 조건이지 갈림이 일어나는 자리가 아니다.
+    자리는 "원장이 서술 인용을 입력으로 받지 않음"이다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/synthesize.py — render_ledger() 행 집합 결정
+  - scripts/capability/feature-planning/synthesize.py — _cited_hits() 의 top 상한(표시
+    상한)
+  - docs/capability/feature-planning/steps/step_5_synthesis.md — 원장 계약 선언 4자리
+  fix_recipe: FP-FR-010
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-012
+  name: 서술이 인용을 붙인 채 body 와 어긋남 — 형제 chunk 오귀속(거짓 정밀도)과 한정 조건 평탄화
+  discovered_in: fp-cycle-00 · LTM_probe (cycle 종결 판정용 취지 대조 — 축별 패킷을 독립 에이전트가 blind
+    판정하고 메인이 기계 반증)
+  root_cause_category: FP-R5
+  severity: critical
+  description: 'ROOT = 서술을 확정하는 자리에 인용 body 와의 왕복 대조가 없다. 합성 세션은 회수 hit 의 식별자·메타데이터를
+    물려받아 문장에 인용을 붙이는데, 그 인용이 지목한 body 가 그 문장을 실제로 지지하는지는 어느 검사의 입력도 아니다. 결함은 두 유형으로
+    나타났다. 유형 1 — 인접 chunk 오귀속: 서술 내용은 corpus 에 실재하나 chunkId 가 릴리스 변종·이웃 절·다른 기고문(형제)을
+    가리킨다. 인용이 붙어 근거 있는 문장으로 보이므로 FP-R5 의 거짓 정밀도 설명에 해당한다. 유형 2 — 한정 평탄화: chunkId 는
+    맞으나 서술이 body 의 한정(조건 분기· 권고/의무·릴리스/FR 태그·절차 시점)보다 넓게 확정된다. 실측 — 판정 대상 15축(패킷 16축
+    중 33.501 축은 claims 0 으로 제외) claims 1,115 전수: SUPPORTED 1,028 · PARTIAL 57 · UNSUPPORTED
+    24 · OUT_OF_SCOPE 6. UNSUPPORTED 24 중 형제 오귀속 23건 — 14축 18건(인용이 `R2-2506616-body-001`
+    로 몰렸으나 실제 근거는 형제 3종에 분산) · 10축 4건(`38.413-9.4.4-004`→형제 `-005`) · 09축 1건(`R5-260274-body-011`→실제
+    `R5-255780-body-010`). 나머지 1건은 인용 body 와 반대다(04축 "DCI size 가 LTM candidate cell
+    설정 수 C 에 종속" 주장을 `38.212-Rel-18-7.3.1.2.1-001` body 산식이 반증 — Reserved bits 를 (10/12)
+    - Y1 - Y2 로 정의해 C 가 커져도 총 페이로드 크기는 불변). PARTIAL 57 은 판정 사유를 읽어 가르면 조건 분기·단서를 떼어
+    무조건 규정처럼 적은 평탄화가 주된 유형이고, 그 밖에 인용 chunk 에 없는 세부·귀속 덧붙임 · 전칭·범위 확대 · 허용/권고↔의무 격상
+    · 판본 간 차이 뭉갬이 있다. 판정과 독립인 기계 계수 — 서술 줄의 백틱 영문 span 을 인용 chunk body 에 대조해 bound
+    · misbound(인용 chunk 엔 없고 같은 축의 다른 chunk 에 있음 = 오귀속 후보; 릴리스 변종과 절 이동) · unbound(패킷
+    어느 body 에도 없음 — 요약·번역 표현이 포함되는 계수라 그 자체로 결함 수가 아님)로 가른다. 계수는 삭제된 케이스분과 합산돼서만 기록돼
+    있어 지면에서 뺐다. 검출 조건 — 게이트 4종·케이스 감사기 전부 exit 0, 원장 왕복 미수록 0(FP-FR-010 수리 후), retrieval_log
+    에 실재하지 않는 거짓 인용 0 인 상태에서 성립했다. 인용의 식별자 실재 여부만 확인하는 검사는 서술의 의미를 판단하지 못한다. severity
+    를 critical 로 두는 이유 — 인용을 따라간 반증 시도가 형제 chunk 에서 실패하거나(23건) 근거와 반대인 body 에 닿는(1건)
+    부류라서, 반증-성립-실패 계열인 FP-P-011 과 같은 축이다. 함께 관측된 것(결함 아님) — 판정 에이전트 산출 자체의 counts
+    합 불일치 1건(00축)을 메인의 기계 반증이 잡아 그 축 재판정으로 해소했다 — 검증 장치의 산출도 검증돼야 한다는 실측.
+
+    '
+  affected_components:
+  - (삭제됨) docs/capability/feature-planning/cases/LTM_probe/<판본>/01_feature_plan.md
+    — 축 서술과 인용 근거의 연결
+  - docs/capability/feature-planning/steps/step_5_synthesis.md — 서술 확정 절차(인용 body
+    재대조 자리 부재)
+  fix_recipe: FP-FR-011
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-013
+  name: 용어집이 조어로 표시해 둔 말이 대응어 없이 본문에 실림 — 생산 장치의 어휘로 독자에게 말하기
+  discovered_in: fp-cycle-01 · LTM_probe (외부 리뷰 FB-01 — 레이어 담당자가 '문구·단어가 개발팀 용어와 안
+    맞아 의도 파악이 어렵다'고 지적)
+  root_cause_category: FP-R10
+  severity: high
+  description: 'ROOT = 트랙 doctrine 이 산출물의 청중 분리 검사를 면제하면서 "구현자용 기획서는 내부 아키텍처를 정당하게
+    지칭해야 한다"고 적었고, 그 한 문장의 "내부 아키텍처"가 3GPP 아키텍처와 SPECTRA 파이프라인 내부를 함께 가리켰다(process.md
+    §4). 그래서 glossary.md 가 이미 `[SPECTRA-coined]` 로 표시해 둔 말이 표시된 채로 본문에 실릴 수 있었다. 실측
+    — `01_feature_plan.md` 4,032행에서 조어 출현 573회(평균 7행에 1회): 축 248 · 회수 150 · 판정 97
+    · 전제선 31 · 미결 항목 21 · 조인 8 · probe/census/chunkId/verdict 18. 이 중 본문 산문의 주어·목적어
+    자리에 선 것이 대다수이며, 부록 대조표는 없었다. 검출 조건 — 게이트 4종·케이스 감사기 전부 exit 0 인 상태에서 성립했다. 당시
+    검사는 문서에 포함된 내부 용어가 독자에게 이해되는지 확인하지 않았다. 작성자의 재독만으로는 익숙한 내부 용어를 놓칠 수 있으며, 이 사례는
+    외부 독자의 피드백으로 확인됐다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/process.md §4 — 청중 분리 면제 문장(루트)
+  - (삭제됨) docs/capability/feature-planning/cases/LTM_probe/<판본>/01_feature_plan.md
+    — 본문 전면
+  - docs/capability/feature-planning/steps/glossary.md — 조어 표시는 있었으나 산출물 계약과 이어지지
+    않음
+  fix_recipe: FP-FR-012
+  times_observed: 1
+  times_recurred: 1
+- id: FP-P-014
+  name: 개시 조건이 다른 두 절차가 단일 시퀀스로 접힘 — 갈래 표시 없는 단계가 다수
+  discovered_in: fp-cycle-01 · LTM_probe (외부 리뷰 FB-02 — 'L1/L3 측정 기반 동작이 분리되지 않고 하나의
+    절차 안에서 설명')
+  root_cause_category: FP-R11
+  severity: high
+  description: 'ROOT = 절차 계약이 시퀀스를 1개로 고정하고, 지속층(synthesis.json)의 단계가 평평한 문자열 리스트여서
+    갈래를 담을 자리가 없었다. 두 갈래를 회수해도 한 줄로 접는 것 외에 렌더가 불가능했다. 실측 — 절차 표 17행 중 갈래가 표시된 행 4,
+    표시 없는 행 13. 두 갈래는 개시 조건이 서로 다르고(하위 레이어 측정 보고 기반 / 상위 레이어 측정 보고 기반) 그에 따라 후속 단계의
+    주체와 교환 수단이 갈리는데, 표는 그 분기를 단일 열로 눌러 담았다. 검출 조건 — 접힌 시퀀스가 더 짧고 더 매끄럽다. 갈래를 나누면 공통
+    단계가 중복돼 문서가 길어지므로 접는 쪽이 품질이 좋아 보인다. 즉 이 결함은 산출물을 더 잘 만든 것처럼 보이게 하는 방향으로 작동하며,
+    인용 근거는 모두 있어 당시 근거 검사가 이 분기 누락을 검출하지 못했다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — lane 축 부재(루트)
+  - scripts/capability/feature-planning/synthesize.py — msc_steps[] 평평한 문자열 리스트
+  - (삭제됨) docs/capability/feature-planning/cases/LTM_probe/<판본>/01_feature_plan.md
+    — 절차 표
+  fix_recipe: FP-FR-013
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-015
+  name: 한 축 섹션이 두 release 근거를 구분 없이 인용 — 기본 동작과 확장 동작이 한 문단에서 합성
+  discovered_in: fp-cycle-01 · LTM_probe (외부 리뷰 FB-03 — 'Release별 기능 분리 필요, R18/19
+    내용이 혼합')
+  root_cause_category: FP-R12
+  severity: high
+  description: 'ROOT = 인용 식별자에 release 접사가 기계 판독 가능한 형태로 이미 붙어 있는데 렌더가 그 정보를 버렸고,
+    계약도 release 분리를 요구하지 않았다. 정보가 없어서 못 쓴 것이 아니라 있는 정보를 쓰지 않기로 한 것이 계약의 공백으로 굳은 자리다.
+    실측 — 16축 중 7축이 한 섹션 안에서 두 release 의 근거를 인용했고 산문에 release 구분이 없었다. 문서 전체 release
+    태그 분포는 기본 149 · 확장 208 · 무태그 1,166 이며, 무태그 인용이 아무 표기 없이 기본 release 주장에 쓰였다. 검출
+    조건 — release 를 섞으면 축 하나가 더 완전해 보인다. 기본 release 만 적으면 비어 보이는 자리가 확장 release 근거로
+    채워지고, 그 채움은 "회수를 더 잘했다"로 읽힌다. 인용 자체는 정확하므로 원장 왕복·verbatim 대조가 전부 통과한다 — 틀린 것은
+    인용이 아니라 인용들을 한 덩어리로 합성한 서술 단위의 경계다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — release 그룹 부재(루트)
+  - scripts/capability/feature-planning/plan_doc.py — 렌더가 release 접사를 폐기
+  - (삭제됨) docs/capability/feature-planning/cases/LTM_probe/<판본>/01_feature_plan.md
+    — 축 섹션 7곳
+  fix_recipe: FP-FR-014
+  times_observed: 1
+  times_recurred: 1
+- id: FP-P-016
+  name: 제약값이 한쪽 끝만 실림 — 상한 파라미터를 인용하면서 값 범위는 한 번도 적지 않음
+  discovered_in: fp-cycle-01 · LTM_probe (외부 리뷰 FB-04 — 'Capability나 제약사항의 경우 min/max
+    값을 동시에 표기 필요')
+  root_cause_category: FP-R13
+  severity: high
+  description: 'ROOT = 계약에 값 표기 규정이 없어, 근거 절에 적힌 대로 옮기면 반쪽 값이 그대로 산출물이 됐다. 양끝을 모으는
+    것은 회수 과업인데(상한은 ASN.1 정의에, 하한은 요구 절이나 다른 spec 에 따로 있다) 그 회수를 요구하는 규정이 없으면 먼저 만난
+    한쪽만 실린다. 실측 — 수치와 단위를 함께 적은 79행 중 양끝을 적은 행 0, 단일 값 55행(70%). capability 축은 상한
+    파라미터 세 개의 이름을 인용하면서 그 값 범위를 한 번도 적지 않았다. 검출 조건 — 단일 값은 인용에 충실하다. 근거 절에 그렇게 쓰여
+    있으니 원장 대조도 통과하고 verbatim span 도 일치한다. 문제는 인용 값의 오류보다 범위 정보의 누락에 있어 당시 근거 검사가 검출하지
+    못했으며, 단일 값만으로도 표의 셀이 채워져 누락을 알아보기 어려웠다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — 경계값 표 계약 부재(루트)
+  - scripts/capability/feature-planning/synthesize.py — 축 스키마에 경계값 키 없음
+  - (삭제됨) docs/capability/feature-planning/cases/LTM_probe/<판본>/01_feature_plan.md
+    — 수치 서술 55행
+  fix_recipe: FP-FR-015
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-017
+  name: 완료 판정이 산출물에 자리를 갖지 못함 — 회수 성공 축 대다수가 종결 조건 0건
+  discovered_in: fp-cycle-01 · LTM_probe (외부 리뷰 FB-05 — '완료 판정의 기준이 모호')
+  root_cause_category: FP-R14
+  severity: high
+  description: 'ROOT = 축 섹션의 블록 계약이 다섯 자리(해야 하는 동작·근거·주고받는 데이터·구현 전제선· 미결 항목)로 고정돼
+    종결 조건 자리가 없었고, 지속층 축 스키마에도 그 키가 없었다. 자리가 없으면 회수해도 실을 곳이 없다. 실측 — 16축 전부가 정확히 같은
+    5개 소제목을 렌더했고, 완료 기준으로 읽힐 문장은 총평 블록 한 곳(11행)에만 있었다. 축 단위로는 15축이 0건. 두 독해가 모두 성립한다
+    — (a) 절차가 성공했다고 판정하는 시점, (b) 이 축의 구현이 끝났다고 판정하는 기준. 어느 한쪽으로 접어 닫으면 다른 쪽이 그대로 남는다(CLAUDE.md
+    §0.8). 검출 조건 — 없는 소제목은 렌더되지 않으므로 문서에 구멍이 나지 않는다. 모든 축이 똑같은 블록 수로 가지런해서 오히려 형식이
+    잘 지켜진 것처럼 보인다. 결손이 결손처럼 보이지 않는 것이 이 패턴의 본질이다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — 종결 조건 블록 부재(루트)
+  - scripts/capability/feature-planning/synthesize.py — 축 스키마에 completion 키 없음
+  - (삭제됨) docs/capability/feature-planning/cases/LTM_probe/<판본>/01_feature_plan.md
+    — 축 15곳
+  fix_recipe: FP-FR-016
+  times_observed: 1
+  times_recurred: 1
+- id: FP-P-018
+  name: 행위 항목의 주체가 인용 출처의 소속으로 대체 — 하위/상위 레이어 몫이 그 축의 역할로 흡수되어 문서가 자기모순
+  discovered_in: fp-cycle-01 · LTM_probe (외부 리뷰 FB-06 — '실제 레이어의 역할을 잘못 배정 (예) MAC')
+  root_cause_category: FP-R15
+  severity: critical
+  description: 'ROOT = 블록 제목은 "이 레이어가 해야 하는 동작"인데 항목 선별 기준이 "이 축의 spec 에서 회수됐는가"였다.
+    한 spec 의 한 절은 여러 주체의 동작을 함께 규정하고 3GPP 절 본문은 그 주체를 문장 안에 명시하는데(`The MAC entity
+    shall` / `from lower layer` / `indicate to upper layers`), 회수 축은 그 명시를 읽지 않고 문서
+    소속만 봤다. 주체 정보는 근거 본문에 이미 있었고 그것을 버린 것이 결함이다. 실측 — MAC 축의 행위 문단이 (i) 하위 레이어가 수행하는
+    빔 측정과 (ii) 다른 레이어가 수행하는 조건 평가를 MAC 의 역할로 적었다. 인용 chunk body 자신이 "results from
+    lower layer" 라고 적고 있으며, 조건 평가 파라미터는 RRC spec 의 절에 정의돼 있다. 같은 문서의 RRC 축은 (ii)를
+    옳게 적어, 산출물이 자기 자신과 모순인 상태였다. 검출 조건 — 식별자가 붙어 있고 인용도 정확하고 원장 왕복도 통과한다. 인용 내용과 블록의
+    담당 레이어가 어긋났으며, 당시 문장 단위 검사는 이 배치 오류를 검출하지 못했다. 해당 레이어 구현자의 검토에서 확인됐다. severity
+    를 critical 로 둔 이유는 담당 동작을 잘못 구현하거나 필요한 동작을 누락할 위험이 있기 때문이다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/synthesize.py — 행위 항목에 주체 필드 없음(루트)
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — 주체 어휘·소관 축 선언 부재
+  - (삭제됨) docs/capability/feature-planning/cases/LTM_probe/<판본>/01_feature_plan.md
+    — MAC 축 · RRC 축(상호 모순)
+  fix_recipe: FP-FR-017
+  times_observed: 1
+  times_recurred: 1
+- id: FP-P-019
+  name: 골격에 역할 축이 없어 단말 몫과 망 내부 동작이 한 표에 섞임
+  discovered_in: fp-cycle-01 · LTM_probe (외부 리뷰 FB-07 — '명시적으로 챕터를 나누어 단말과 네트워크 동작을
+    분리해서 설명하면 효과적')
+  root_cause_category: FP-R11
+  severity: medium
+  description: 'ROOT = 산출물 골격이 생산자의 분해축(레이어) 하나로만 조직됐고 독자의 역할 축은 계약에 자리가 없었다. 축 정의에
+    그 축이 어느 역할 쪽인지 선언이 없으면 렌더러가 역할 그룹을 만들 근거도 없다. 실측 — 골격 최상위 제목은 축 요약 · 절차 순서 · 레이어
+    축 · 임팩트 정리 네 개로 역할 챕터가 없었다. 절차 표 17행의 주체 문자열은 15종으로 흩어져 있었고, 그 중 5행은 단말이 관측조차
+    하지 못하는 망 내부 단계였다. 검출 조건 — 한 시퀀스에 전 주체를 넣으면 절차가 완전해 보인다. 독자는 근거가 다 붙어 있어도 어느 행이
+    자기 일인지 문서가 말해 주지 않으면 자기 몫을 집어낼 수 없다 — 읽을 수는 있어도 쓸 수 없는 문서가 된다. FP-P-014 와 같은 루트에서
+    나오지만 결측된 축이 다르다(갈래 vs 역할).
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — 역할 챕터·축별 역할 선언 부재(루트)
+  - scripts/capability/feature-planning/plan_doc.py — 골격 제목 집합
+  - (삭제됨) docs/capability/feature-planning/cases/LTM_probe/<판본>/01_feature_plan.md
+    — 골격 전면 · 절차 표
+  fix_recipe: FP-FR-013
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-020
+  name: 원장 인용이 corpus 본문에 닿는지 아무도 되짚지 않는다
+  discovered_in: fp-cycle-01 · LTM_probe (원장 왕복을 손 검사로 돌리다 조인 인용 442건이 컬렉션을 잃어 되짚을
+    수 없는 상태였음을 실측)
+  root_cause_category: FP-R16
+  severity: critical
+  description: '산출물 원장의 세 표(chunk 인용·조인·web)가 형식은 완전한데 되짚기가 없었다. 조인 표는 chunkId 만 싣고
+    컬렉션을 잃어(후보 레코드가 컬렉션을 담지 않음) 993건 중 442건이 어느 컬렉션에서 회수됐는지 복원 불가였다 — chunkId 만으로는
+    원문 조회에 필요한 컬렉션을 특정할 수 없다. 본문 왕복 자체도 사람 손 검사로만 적혀 있어 케이스마다 다시 돈다는 보장이 없었고, 메타데이터(제목·절
+    번호)를 본문 인용인 척 올리는 갈래와 어느 chunk 에도 없는 문장을 올리는 갈래를 구분할 자동 수단이 없었다. 부수로 표 머리글·공란
+    문구를 렌더러와 검사가 각자 리터럴로 들고 있어, 한쪽만 다듬으면 다른 쪽 파싱이 조용히 0행이 됐다(0행은 위반 없음과 구분되지 않는다).
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/synthesize.py
+  - scripts/capability/feature-planning/plan_doc.py
+  - scripts/capability/feature-planning/check_feature_span_provenance.py
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml
+  fix_recipe: FP-FR-018
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-021
+  name: 추출 앵커가 식별 검사에서 면제돼 결손 축이 회수 축으로 뒤집힌다
+  discovered_in: fp-cycle-01 · LTM_probe (블라인드 재유도가 16축 중 3축을 absent 로 독립 판정 → 아티팩트의
+    recovered 근거가 범용 어휘였음을 실측)
+  root_cause_category: FP-R17
+  severity: critical
+  description: '`identity_terms()` 가 갈래별로 분기해 서술 갈래에는 표면형 기계 검사(약어 부분문자열 · 약어가 토큰
+    이니셜의 부분수열)를 걸면서 앵커 갈래는 전량 통과시켰다. 앵커는 feature 어휘와 같은 span 에서 공기했다는 이유로 추출되는데, 공기는
+    그 표면형이 feature 를 가리킨다는 뜻이 아니다. LTM_probe 실측: 식별 어휘 734종 중 앵커 719종을 검사하니 305종이
+    불합격 — `MAC CE`·`PDCP SN`·`DL BWP`·`OCTET STRING`·`HANDOVER REQUEST`·`DAPS HO`(다른
+    feature 의 이름) 가 식별 어휘 자리에 있었다. 그 어휘 하나만 든 chunk 가 used 로 승격되고 축 verdict 가 recovered
+    로 뒤집혀, 원장이 feature 를 언급조차 하지 않는 chunk 로 채워졌다. 블라인드 재유도가 3축을 absent 로 독립 판정하면서
+    드러났고, 아티팩트 쪽이 틀렸다. 검산에 회수용 확장 어휘를 그대로 쓰면 확장 어휘의 부적합성을 검출하기 어려우므로 게이트는 확장분을 뺀 Step
+    0 어휘로 대조한다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/layer_sweep.py
+  - scripts/capability/feature-planning/check_feature_span_provenance.py
+  fix_recipe: FP-FR-019
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-022
+  name: 선언되지 않은 계약 키가 질의 조건을 조용히 삭제해 축이 남의 spec 으로 회수를 세운다
+  discovered_in: fp-cycle-01 · LTM_probe (식별 어휘 오염을 고친 뒤에도 measurements 축이 회수로 남아,
+    used hit 의 spec 을 전수로 세어 보니 선언 spec 근거가 0건이었다)
+  root_cause_category: FP-R8
+  severity: critical
+  description: '`spec_condition()` 은 kind 의 `spec_field` 선언에서만 조건을 만든다. 그 키가 없으면 빈
+    리스트를 돌려주고, 빈 조건은 예외가 아니라 **필터 없음**이다. 질의는 성공하고 hit 도 나오며 다만 그 hit 이 다른 spec 의
+    것이다. 실측: `cr_chunks`·`asn1_chunks`·`capabilities` 세 kind 에 키가 없어 네 축이 어긋났다 — `measurements`(선언
+    38.215)의 used hit 은 38.213(41)·38.214(24)·38.211(3)·38.212(3) 으로 **선언 spec 근거
+    0건**, `l2_rlc_pdcp`(선언 38.322/38.323)도 0건, `multi_rat_dc`(선언 37.340)는 6건뿐이고 나머지가
+    38.331·38.306, `conformance` 는 선언 밖 네 spec 이 추가로 섞였다. 결정적 신호는 `l2_rlc_pdcp` 와
+    `multi_rat_dc` 가 서로 다른 spec 을 선언하고도 `ran2_cr_chunks` 에서 lexical 435 / semantic
+    174 로 **완전히 같은 계수**를 받은 것이다 — 같은 무조건 질의였다는 뜻이다. 계약 파일은 `tdoc_chunks` 한 자리에만 `spec_field:
+    null` 을 명시했는데, 다른 kind 에도 같은 선언이 필요한지 계약에서 명시하지 않았다. 키 부재와 명시 null 은 코드에서 같은 값으로
+    읽히지만 사람에게는 "없다"와 "안 적었다"로 갈린다 — 계약이 그 둘을 구분하지 못하면 누락된 선언을 발견하기 어렵다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml
+  - scripts/capability/feature-planning/planning_common.py
+  - scripts/capability/feature-planning/layer_sweep.py
+  - scripts/capability/feature-planning/check_feature_layer_coverage.py
+  fix_recipe: FP-FR-020
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-023
+  name: 게이트가 지침과 다른 모집단으로 대조해, 결손 판정을 이웃 어휘로 뒤집는다
+  discovered_in: fp-cycle-01 · LTM_probe (식별 어휘·spec 조건을 고쳐 세 축이 처음으로 absent 가 되자,
+    그 축들을 게이트가 FAIL 로 잡았다)
+  root_cause_category: FP-R17
+  severity: high
+  description: '스윕의 결손 판정은 **식별 어휘** census 가 전량 matched=0 일 때 선다(이웃 어휘는 축 귀속의 근거가
+    아니라는 doctrine 의 귀결이다). 그런데 게이트 `axis.evidence_form` 은 census 행을 갈래 구분 없이 읽어 "absent
+    인데 matched>0" 으로 FAIL 을 냈다. 실측: `core_network` 는 matched>0 인 census 143행이 전부 이웃
+    어휘였고(`handover` 185/1647 · `mobility` 48/1647 …) 식별 어휘 행은 0건이었다. `idle_mobility`
+    25행, `measurements` 29행도 같다. 게이트가 옳았다면 산출물은 `handover` 가 세어졌다는 이유로 LTM 이 그 축에
+    있다고 말해야 했다 — 즉 이 게이트는 자기가 지키려던 false-join 금지를 **거꾸로 강제**하고 있었다. 회전 내내 잠복했던 이유는
+    이 조건이 absent 축에서만 발생하는데 그 전까지 absent 축이 0건이었기 때문이다. 부류로 보면 "판정하는 쪽과 되짚는 쪽이 서로
+    다른 모집단을 본다"이고, FP-P-022 와 같은 형태다 — 거기서는 spec 이, 여기서는 어휘 갈래가 어긋났다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/check_feature_layer_coverage.py
+  fix_recipe: FP-FR-020
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-024
+  name: 부재 판정을 표본 조회로 세워, corpus 에 있는 값이 '근거 못 찾음' 으로 적힌다
+  discovered_in: fp-cycle-01 · LTM_probe (제약값 되짚기를 처음 붙였을 때 조회가 스크롤 상한에서 끊겼고, 상한을
+    없애자 같은 질의가 값 범위를 반환했다)
+  root_cause_category: FP-R19
+  severity: critical
+  description: '되짚기 조회는 페이지 상한을 두고 돌았다. 상한은 읽는 부담을 줄이려는 장치지만, 이 조회의 결론은 **부재**다 —
+    "본 데까지는 없다" 와 "corpus 에 없다" 는 다른 문장이고 표면에서는 구별되지 않는다. 조회는 성공하고 결과는 비어 있으며 오류도
+    없다. 상한을 걷어낸 뒤 같은 케이스의 되짚기는 식별자 47건 전부에서 값 범위를 반환했다(`range_found` 47 · `probe_error`
+    0). 즉 상한이 있던 동안의 "없음" 은 전량이 표본의 성질이었다. 이 방향의 오류는 산출물을 더 겸손해 보이게 만들어("근거 못 찾음")
+    아무도 의심하지 않고, 구현자에게는 corpus 에 있는 값이 없는 값으로 보여 찾으러 가지 않는다. 되짚기 기록에 `scan` 필드를 두어
+    무엇을 훑었는지(표본인지 전량인지)를 산출물 밖에서도 되짚게 했다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/planning_common.py
+  - scripts/capability/feature-planning/bounds_probe.py
+  - scripts/capability/feature-planning/check_feature_span_provenance.py
+  fix_recipe: FP-FR-021
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-025
+  name: 이름과 범위 사이의 거리를 재지 않아, 이웃 선언의 범위가 그 이름의 범위로 딸려 온다
+  discovered_in: fp-cycle-01 · LTM_probe (되짚기가 물어 온 범위를 chunk 본문에서 눈으로 확인하다, 이름 다음에
+    다른 토큰이 끼어 있는 자리에서 범위가 이웃 필드의 것이었다)
+  root_cause_category: FP-R18
+  severity: critical
+  description: 'ASN.1 본문은 한 chunk 안에 선언이 줄줄이 선다. 이름을 찾은 뒤 뒤쪽에서 가장 가까운 `(a..b)` 를 집으면
+    그 범위는 다음 필드의 것일 수 있다 — 이름과 범위 사이에 무엇이 끼어도 되는지를 아무도 정하지 않았기 때문이다. 결과는 실재하는 chunk
+    의 실재하는 범위가 엉뚱한 이름에 붙는 것이라, 인용 되짚기(chunkId 실재 · verbatim 본문 일치)는 전부 통과한다. 값은 구현자가
+    코드에 그대로 옮기는 자리이므로 한 자리 어긋나면 버퍼·타이머 크기가 어긋난다. 수리는 임계값이 아니라 **선언**이다 — 이름과 범위 사이에
+    허용되는 것(`attachment_gap`)을 축 지도에 정규식으로 적고, 그 밖의 것이 끼면 짝으로 인정하지 않는다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml
+  - scripts/capability/feature-planning/bounds_probe.py
+  fix_recipe: FP-FR-022
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-026
+  name: 상수의 정의와 사용처를 구분하지 않아, 사용처의 범위가 그 상수의 정의값으로 읽힌다
+  discovered_in: fp-cycle-01 · LTM_probe (범위 끝의 상수 이름을 되물었더니 그 이름이 쓰인 자리의 범위가 정의로
+    돌아왔다)
+  root_cause_category: FP-R18
+  severity: high
+  description: '상수는 `name INTEGER ::= 8` 로 정의되고 `INTEGER (1..name)` 으로 쓰인다. 두 자리 다
+    이름과 수를 같은 줄에 갖고 있어, 형식을 가르지 않으면 사용처가 정의로 읽힌다 — 그러면 상수값을 그 상수를 사용하는 범위와 혼동한다. 같은
+    원인 부류의 사례가 하나 더 있다: 범위 끝의 상수 이름을 아무 형식에서나 찾으면 열거형·비트열에 같은 이름이 있을 때 그 정의를 잘못 선택할
+    수 있다. 수리는 형식을 선언으로 가르는 것이다 — `constant_definition_forms`(정의로 인정할 형식)와 `symbol_reference_forms`(그
+    상수를 참조로 쓸 수 있는 형식)를 축 지도에 적고, 정의값은 앞의 집합에서만, 심볼 해소는 뒤의 집합으로 한정해서 취한다. 형식별 반증도
+    픽스처에 세웠다 — 되묻는다고 선언한 형식에서는 정의값이 유입되고, 선언하지 않은 형식에서는 유입되지 않는다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml
+  - scripts/capability/feature-planning/bounds_probe.py
+  - scripts/capability/feature-planning/test_span_provenance_gate.py
+  fix_recipe: FP-FR-022
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-027
+  name: 단위를 환산해 적은 수가 그 행이 인용한 자리에는 없다
+  discovered_in: fp-cycle-01 · LTM_probe (제약 표의 수를 그 행의 근거 chunk 본문에서 되찾다, 분 단위 규정을
+    ms 로 바꿔 적은 칸이 인용지에서 나오지 않았다)
+  root_cause_category: FP-R20
+  severity: high
+  description: '표준이 분 단위로 정한 값을 표에 ms 로 적으면, 그 행이 인용한 자리에는 그 수가 존재하지 않는다. 환산 자체는 구현자에게
+    친절한 조작이지만, 근거 칸은 환산 전 문면을 가리키고 있어 **표의 수와 인용지의 수가 갈라진다.** 되짚기가 없으면 이 상태는 표면에 남지
+    않는다 — 인용은 실재하고 chunk 도 진짜이며 수만 다르다. 수리는 환산을 금지하는 것이 아니라 행을 가르는 것이다: 원 단위 행(표준
+    문면 그대로)과 환산 행을 따로 세우고, 환산 행의 근거 칸은 환산의 근거를 가리킨다.
+
+    '
+  affected_components:
+  - (삭제됨) docs/capability/feature-planning/cases/LTM_probe/<판본>/synthesis.json
+  - scripts/capability/feature-planning/check_feature_span_provenance.py
+  fix_recipe: FP-FR-023
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-028
+  name: 표기를 corpus 에 되묻지 않아 지어낸 필드 이름·잘못 읽은 수량·다른 release 의 동명 필드가 표에 실린다
+  discovered_in: fp-cycle-01 · LTM_probe (제약 표 항목 칸의 표기를 전량 corpus 에 되물어 hit 0건인 표기와,
+    이름이 세는 대상이 표의 서술과 다른 표기를 셌다)
+  root_cause_category: FP-R20
+  severity: critical
+  description: '항목 칸의 표기는 사람이 읽는 라벨이 아니라 **되물을 수 있는 키**여야 한다. 되묻지 않는 동안 세 유형의 오류가
+    생겼다. ① 지어낸 표기 — corpus 에 없는 필드 이름이 항목 칸에 실리고 값은 이웃에서 온다(`supportedMaxSSB-PerFreqLayer(s)WithoutGaps-r18`)
+    ② 수량 오프레이밍 — 이름이 세는 대상을 잘못 읽어 표의 서술이 다른 수량을 가리킨다(`SK-CounterConfigLTM-r19`) ③
+    동명 필드 혼동 — release 접사가 없는 범용 필드와 이 feature 전용 필드가 이름이 같아, 범용 필드의 범위가 전용 필드의 제약으로
+    적힌다(`reportAmount`·`reportInterval` ↔ `-r19` 필드). 셋 다 표만 보면 정상이고 인용도 실재하며, 당시
+    게이트는 원문 재대조 없이 이 오류를 검출하지 못했다. 수리는 표기 자체를 조회 키로 쓰는 것이다 — 항목 칸의 표기로 corpus 를 다시
+    물어 그 이름이 실재하는지, 물어 온 범위가 표의 수와 같은지를 대조한다. 실재하지 않는 표기는 그 자리에서 막힌다.
+
+    '
+  affected_components:
+  - (삭제됨) docs/capability/feature-planning/cases/LTM_probe/<판본>/synthesis.json
+  - scripts/capability/feature-planning/bounds_probe.py
+  - scripts/capability/feature-planning/check_feature_span_provenance.py
+  - scripts/capability/feature-planning/synthesize.py
+  fix_recipe: FP-FR-023
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-029
+  name: 축 판정 하나가 선언 spec 전부를 대표해, 근거 0건인 spec 이 회수된 것처럼 읽힌다
+  discovered_in: fp-cycle-01 · LTM_probe (축이 선언한 spec 별로 회수 hit 을 세어 보니 `l2_rlc_pdcp`
+    가 선언한 38.322/38.323 중 38.323 의 근거가 0건이었다 — 축 판정은 recovered 였다)
+  root_cause_category: FP-R21
+  severity: high
+  description: '판정 단위는 축이고 선언 단위는 spec 이다. 소절 머리는 대상 spec 을 나열하고 판정 줄은 "표준 근거 있음"
+    하나만 세우므로, 나열된 spec 중 근거가 0건인 것이 있어도 표면에 남지 않는다. 독자는 나열된 spec 전부에 근거가 섰다고 읽고 그
+    spec 을 찾아 읽으러 간다. 실측은 축 1건·spec 1건(`l2_rlc_pdcp` 의 38.323)이며, 수가 작다는 것이 이 결함의
+    성질이다 — 큰 결손은 축 판정이 absent 로 뒤집혀 드러나고, 한 spec 만 비면 축 판정 뒤에 그대로 숨는다. 이 방향은 회수 실적을
+    부풀린다. 그리고 근거 0건인 spec 이야말로 다음 회전에서 채워야 할 자리인데, 누락을 밝히지 않으면 후속 회수 대상으로 확인하기 어렵다.
+    수리는 밝힘이다 — 근거를 대지 않은 대상 spec 을 소절 안에 문구로 적고, 그 문구를 렌더러와 게이트가 같은 선언(`census.zero_recovery_spec`)에서
+    읽는다. out_of_corpus 로 이미 공시된 spec 은 대상에서 뺀다(그 자리는 다른 표기가 이미 맡는다).
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml
+  - scripts/capability/feature-planning/planning_common.py
+  - scripts/capability/feature-planning/synthesize.py
+  - scripts/capability/feature-planning/check_feature_layer_coverage.py
+  fix_recipe: FP-FR-024
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-030
+  name: 선언에 없는 기계 enum 이 독자 표에 그대로 나가고, 검사는 선언만 보므로 PASS 였다
+  discovered_in: fp-cycle-01 · LTM_probe (독자 어휘 훑기를 게이트보다 넓은 범위(부분문자열)로 돌리자 본문 표 세
+    곳에서 기계 enum 328칸이 잡혔다 — 같은 순간 독자 계약 게이트는 exit 0 이었다)
+  root_cause_category: FP-R10
+  severity: high
+  description: '독자 어휘 검사는 어휘를 코드가 아니라 선언에서 걷는다 — 그래야 다음 feature 의 어휘가 들어와도 검사가 저절로
+    따라온다. 그 구조의 대가가 이 결함이다: 선언되지 않은 어휘는 검사의 대상 집합에 아예 없으므로, 본문에 그대로 나가도 게이트는 위반 0건으로
+    PASS 를 낸다. 실측은 세 갈래였다 — 연결 지점 종류(`asn1_ie`·`mac_ce`·`clause_citation`·`inter_node_message`)
+    164칸, 검색 방식 (`semantic`·`lexical`) 164칸, 절차 단계 표의 교환 수단 id(`mac_ce`·`inter_node_message`
+    등) 38칸. 전부 snake_case 기계 id 이고, 계약은 이미 "기계 정본이 쓰는 영문 토큰은 본문에 그대로 나타날 수 없다"고 적고
+    있었다. 빠진 것은 규율이 아니라 그 갈래의 표기 선언이다. 검출 경로가 이 결함의 핵심이다. 선언에서 추출한 같은 토큰만 검색하면 선언에
+    없는 토큰을 검출할 수 없다 — 선언 밖 토큰까지 검색해야 해당 누락을 확인할 수 있다. 수리는 두 방향이다: 독자에게 뜻이 있는 갈래는 표기를
+    선언하고(`anchor_kind_surface`·`probe_method_surface`· `exchange_means_surface`),
+    되짚기 포인터처럼 독자 어휘로 바꾸면 못 쓰게 되는 자리는 면제 구역으로 선언한다. 둘 다 선언에 흔적을 남기는 것이 요점이다 — 선언되지
+    않은 채 본문에 나가는 상태만 없앤다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml
+  - scripts/capability/feature-planning/synthesize.py
+  fix_recipe: FP-FR-025
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-031
+  name: 검사가 선 뒤에도 '그 검사는 없다'는 진술이 저장소 세 자리에 그대로 남았다
+  discovered_in: fp-cycle-01 · 저장소 정합 재대조 (rule_registry 의 FP-R9 unmapped · fix_recipes
+    FP-FR-010 의 enforcement 칸 · taxonomy FP-R9 의 enforcement 짝 줄 셋이 모두 '본문 인용 ⊆ 원장
+    검사가 없다'고 적고 있었고, 같은 순간 check_feature_span_provenance 의 span.body_citations_in_ledger
+    가 blocking 으로 서서 러너에 배선돼 있었다)
+  root_cause_category: FP-R22
+  severity: high
+  description: '부재 주장은 적힌 시점에는 참이었다. 그 뒤 검사가 실제로 서면서 세 문장이 동시에 거짓이 됐는데, 거짓이 됐는지 보는
+    자리가 없었다. 저장소 게이트의 강제 대조는 `status: enforced` 인 행만 훑어 gate_path 실재와 러너 배선을 확인한다
+    — advisory 행은 훑을 것이 없다고 보므로, 검사가 생겨도 그 행은 재대조되지 않는다. 그래서 저장소 게이트 9항목 전부 PASS 인
+    상태에서 세 자리가 현재를 부정하고 있었다. 틀린 방향이 이 패턴의 성질이다. 산출물 판정에 FAIL 을 내기보다 **다음 회전의 할 일을
+    부풀린다** — 이미 선 검사가 "아직 없는 검사"로 계획에 올라오고, 강제 계수(total_gates)는 실제보다 하나 작게 보고된다. 수리는
+    세 자리를 현재로 맞추고(FP-R9 를 enforced 로, 판정 행 이름을 적고, unmapped 에서 빼고), 부재 주장의 재대조 자리를
+    열거해 unmapped 에 남기는 것이다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/flywheel/lessons/rule_registry.yaml
+  - docs/capability/feature-planning/flywheel/lessons/taxonomy.yaml
+  - docs/capability/feature-planning/flywheel/lessons/fix_recipes.yaml
+  - docs/capability/feature-planning/flywheel/lessons/stats.yaml
+  fix_recipe: FP-FR-026
+  times_observed: 3
+  times_recurred: 0
+- id: FP-P-032
+  name: 게이트 이력이 자기가 늘린 판정 행을 적지 않아, 계수가 어디서 늘었는지 되짚을 수 없었다
+  discovered_in: fp-cycle-01 · 게이트 7종 자기기록 훑기 (check_feature_layer_coverage 의 이력이
+    axis.zero_recovery_disclosed · census.body_claim_form · axis.reason_machine_echo
+    세 행을 적지 않은 채 서 있었다 — 세 행은 코드에 먼저 있었다)
+  root_cause_category: FP-R4
+  severity: medium
+  description: '게이트의 이력은 검사 대상의 변경 사유를 남기는 서술 기록이다. blocking 행이 늘었는데 이력이 그대로면, 나중에
+    계수가 달라졌을 때 어느 변경에서 늘었는지 되짚을 경로가 없다. 계수는 소스를 훑어 다시 낼 수 있지만 **왜 늘었는지**는 소스만으로 확인하기
+    어려울 수 있다. 형제 훑기를 게이트 7종 전부에 돌려 대상이 하나뿐임을 확인했다(나머지 6종은 이력과 판정 행이 맞았다). 수리는 이력에
+    세 행의 이름과 그 행이 보는 것을 적는 것이고, 판정은 바뀌지 않는다. 같은 훑기에서 나온 두 번째 자리는 계수 메시지 쪽이라 별도 패턴으로
+    뺐다(FP-P-033).
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/check_feature_layer_coverage.py
+  fix_recipe: FP-FR-027
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-033
+  name: 계수 메시지가 두 묶음만 적어, 어느 묶음에도 안 잡힌 행이 표에서 사라졌다
+  discovered_in: fp-cycle-01 · LTM_probe (제약 표 97행에 대해 게이트가 '되짚은 55행 · 미대조 41행'만 적었다
+    — 두 수의 합이 97 이 아니고, 빠진 1행은 양끝이 모두 서술이라 되짚을 수치가 없는 행이었다)
+  root_cause_category: FP-R8
+  severity: medium
+  description: '계수 메시지는 판정의 근거를 독자에게 보이는 자리다. 묶음을 둘만 적으면 읽는 쪽은 그 둘이 전체라고 읽고, 실제로는
+    어느 묶음에도 안 잡힌 행이 조용히 빠진다. 여기서는 값 칸이 전부 서술인 행(양끝 모두 ''규정 없음'')이 되짚기 대상이 아니어서 코드가
+    건너뛰었고, 건너뛴 사실이 메시지에 없었다. 판정 자체는 옳았다 — 그 행은 되짚을 수치가 없으므로 위반이 아니다. 틀린 것은 **표 전체가
+    대조된 것처럼 읽히는 계수 표기**다. 규율: 계수 메시지는 묶음의 합이 모집단과 같아야 하고, 남는 묶음은 이름을 붙여 공시한다. 모집단(표
+    행수)도 함께 적어 독자가 합을 검산할 수 있게 한다. 수리는 공시이며 판정은 그대로다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/check_feature_span_provenance.py
+  fix_recipe: FP-FR-028
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-034
+  name: 계수 스크립트가 판정 행의 한 형태를 걷지 못해, '세 갈래 전부' 라고 적힌 계수가 두 행 적게 나왔다
+  discovered_in: fp-cycle-01 · 게이트 blocking 행 재계수 (기록은 세 갈래로 걷는다고 적었으나 스크립트는 두 번째
+    갈래를 모듈 상수로만 걷었다. 실제 판정 행의 지배적 형태인 함수 지역 `name = "..."` 배정을 못 걷어 census.body_claim_form
+    과 axis.reason_machine_echo 가 빠졌다 — 실측 72 → 74)
+  root_cause_category: FP-R9
+  severity: high
+  description: '계수 장치가 대상의 진부분집합만 입력으로 받았고, 기록은 전수라고 말했다. 같은 자리에서 같은 결함이 두 번 났다는 것이
+    이 패턴의 값이다 — 앞 회전의 67 은 두 번째 갈래를 아예 걷지 않아 한 행을 빠뜨렸고, 이번의 72 는 그 갈래를 걷되 모듈 상수 형태만
+    걷어 두 행을 빠뜨렸다. 계수법을 고친 뒤에도 "형태를 전부 걷었는가"를 확인하지 않으면 다른 형태를 놓칠 수 있다. 수리는 계수 스크립트가
+    **해소하지 못한 배정을 잔여로 함께 출력**하게 하는 것이다. 잔여 0건이 아니면 계수를 냈다고 적지 않는다 — 잔여를 내지 않는 계수는
+    자기 커버리지에 대해 아무 말도 하지 않으므로, 부분 계수와 전수 계수가 표면에서 구분되지 않는다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/flywheel/lessons/rule_registry.yaml
+  - docs/capability/feature-planning/flywheel/lessons/stats.yaml
+  - (삭제됨) docs/capability/feature-planning/flywheel/cycles/fp-cycle-01/defect-fix-log.md
+  fix_recipe: FP-FR-029
+  times_observed: 2
+  times_recurred: 2
+- id: FP-P-035
+  name: 결정표가 게이트보다 덜 말해, 로그만 받은 blind 재유도가 세 축을 다른 verdict 로 도출했다
+  discovered_in: fp-cycle-01 · 7단계 blind 재유도 (step_1 결정표는 absent 조건을 '전수 census matched
+    0' 이라고만 적었고, 게이트 axis.evidence_form 은 '식별 어휘(identity:true) 행의 matched 0' 로 한정해
+    세고 있었다. 문면대로 도출한 별도 에이전트가 core_network·idle_mobility·measurements 를 inconclusive
+    로 냈다 — 이웃 어휘 matched 합 9,244·469·428)
+  root_cause_category: FP-R23
+  severity: high
+  description: '게이트가 결함을 만나 술어를 좁혔고(이웃 어휘 census 로 부재를 뒤집던 오판 → identity 한정, 게이트 이력
+    1.2.0), 그 좁힘이 절차 문서로 돌아오지 않았다. 문서는 틀린 말을 하지 않고 **덜 말했다**. 산출물은 게이트를 통과하고 문서는 자체
+    모순이 없으니 어느 대조에도 걸리지 않았고, 어긋남은 **문서만 보고 같은 입력을 재유도할 때** 비로소 드러났다. 이 패턴의 값은 그 재유도가
+    이 루프의 최종 검증이라는 데 있다 — 결함이 검증을 통과시키는 것이 아니라 **검증을 오탐으로 만든다**. 재유도 결과를 그대로 믿고 산출물을
+    고쳤다면 게이트가 옳다고 판정한 세 축의 verdict 를 틀린 쪽으로 뒤집었을 것이다. 수리는 산출물이 아니라 문면이다. 좁혀진 술어를 결정표에
+    그대로 적고, 표의 각 행에 **그 행을 강제하는 게이트 판정 행 이름**을 나란히 달아 다음 독자가 어느 소스와 대조해야 하는지를 문서 안에서
+    알 수 있게 했다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/step_1_layer_sweep.md
+  - scripts/capability/feature-planning/check_feature_layer_coverage.py
+  fix_recipe: FP-FR-030
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-036
+  name: CR 청크 한 건이 TS 본문 결손을 덮어, 규범 근거가 없는 spec 이 '표준 근거 있음' 으로 섰다
+  discovered_in: 'fp-cycle-01 · 7단계 blind 재유도 (로그만 받은 별도 에이전트가 l2_rlc_pdcp 의 verdict
+    를 성립시키는 hit 이 1건이고 그 1건이 ran2_cr_chunks 소속임을 짚었다. 실측 확인: recovered 16축 중 축 컬렉션
+    근거 0건 · 범-축 근거만 있는 spec 이 2건 — l2_rlc_pdcp/38.322(축 컬렉션 used 0 · CR 6) · conformance/38.508-1(축
+    컬렉션 used 0 · CR 68). 두 spec 모두 적재돼 있다(ran2_ts_sections 131 · ran5_ts_sections
+    1047) — 미적재가 아니라 회수 결손이다)'
+  root_cause_category: FP-R21
+  severity: high
+  description: 'FP-R21 의 두 번째 발현이다. 첫 발현(근거 0건)을 막는 `axis.zero_recovery_disclosed`
+    는 적재 spec 이 hit 을 하나라도 가지면 통과시키는데, 그 하나가 CR 청크여도 통과한다. 그래서 소절은 "표준 근거 있음" 으로 서고
+    독자는 규범 본문이 그렇게 적혀 있다고 읽지만, 실제로 확인된 것은 해당 CR 청크의 내용이다. 문서 종류와 인용 내용을 함께 해석해야 하며,
+    대상 TS 규범 본문을 직접 확인한 것과 구분한다. 스윕 문서가 §실패·경계 조건에서 금지한 "범-축 결과의 축 혼입" 이 정확히 이 모양인데,
+    그 금지에는 강제 짝이 없었다. 비대칭이 이 결함을 오래 숨겼다 — 같은 성질의 세 번째 spec(multi_rat_dc/37.340)은 **미적재**라
+    경계 표기(`TS 절 미적재 · cr_chunks 에서만 확인`)가 이미 붙어 있었다. 그 표기의 판별자가 "코퍼스 등재 여부" 였기 때문에,
+    등재됐는데 축 회수만 0건인 두 spec 은 판별자를 그대로 빠져나갔다. 한 자리가 공시돼 있으면 형제도 공시돼 있다고 읽히는 것이 이 부류의
+    은폐 경로다. 판정은 뒤집지 않았다. 회수는 실제로 됐고 verdict 를 inconclusive 로 내리면 근거가 있는 서술이 "미확인"
+    으로 잘못 내려간다. 스윕 문서의 처방도 verdict 가 아니라 "분리해 기록한다" 이다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/planning_common.py
+  - scripts/capability/feature-planning/synthesize.py
+  - scripts/capability/feature-planning/check_feature_layer_coverage.py
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml
+  - docs/capability/feature-planning/steps/step_1_layer_sweep.md
+  fix_recipe: FP-FR-031
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-037
+  name: 표준 표기를 한국어로 옮겨 독자가 원 개념을 못 찾는다 — 금지 목록 방식이라 목록 밖 표기는 검사 대상이 아니었다
+  discovered_in: 'fp-cycle-02 · LTM_probe (외부 리뷰 FB-08. 지적된 17개 표기 중 `audience_vocabulary.coined_terms`(14개)
+    에 오른 것은 0건. `갈래`(lane 의 조어)는 glossary §8 에서 [SPECTRA-coined] 표시 없이 정의돼 등재되지 않았고
+    본문에 84회 실렸다. 선언 자신도 번역한다 — `exchange_means_surface.random_access: "임의접속 절차"`)'
+  root_cause_category: FP-R10
+  severity: high
+  description: 'ROOT = 어휘 계약이 **금지 목록**이고 목록은 사람이 채운다. 목록에 오른 표기는 막히고 목록 밖은 그냥 통과하므로,
+    검사가 통과했다는 사실이 "이 문서의 표기가 독자의 말이다" 를 뜻하지 않는다. 번역은 한 곳에서 일어나지 않는다 — 렌더러가 옮기고(`갈래`),
+    선언이 옮기고(`임의접속 절차`), 용어집이 옮긴 것을 조어로 표시하지 않아 등재 경로마저 끊긴다. 셋 다 있는데 셋이 만나지 않았다. 독자에게
+    이 결함은 "틀린 문장"이 아니라 **찾을 수 없는 문장**으로 나타난다. 3GPP 표기를 아는 독자가 자기 아는 이름으로 문서를 검색하지
+    못하고, 규격 문면과 대조할 수도 없다. 수리 방향은 금지 목록을 늘리는 것이 아니라 **보호 목록**으로 뒤집는 것이다 — 표준 표기를 선언에
+    열거하고, 그 표기를 옮긴 자리를 본문에서 찾는다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — audience_vocabulary.protected_terms
+  - scripts/capability/feature-planning/check_feature_reader_contract.py — vocab.protected_*
+    4행 · vocab.match_rule_declared
+  - scripts/capability/feature-planning/synthesize.py — 렌더 표기 생성
+  - docs/capability/feature-planning/steps/glossary.md — [SPECTRA-coined] 표시
+  fix_recipe: FP-FR-032
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-038
+  name: 주체 태그가 근거 본문의 규범 주어가 아니라 인용 chunkId 의 spec 번호에서 나왔다
+  discovered_in: fp-cycle-02 · LTM_probe (외부 리뷰 FB-09·FB-13. `mac` 축 2.7 · `rrm` 축
+    2.11 에서 지적. 검사 `actor.axis_correspondence` 는 `aid` 와 `surface` 를 같은 행에서 읽고 주체의
+    `axes` 는 축→spec 지도의 역함수라, spec 번호로 주체를 고른 산출물이 반드시 통과한다)
+  root_cause_category: FP-R25
+  severity: critical
+  description: '주체(누가 하는가)를 근거 chunk 의 spec 번호로 정하면 "38.321 에서 인용했으니 MAC 이 한다" 가 된다.
+    그런데 3GPP 의 spec 소유권과 protocol stack 의 역할은 같지 않다 — 38.321 본문에도 RRC 가 설정하는 파라미터와
+    상위 계층에 알리는 동작이 들어 있고, 38.133 은 요구사항을 적을 뿐 그 요구를 만족시키는 주체가 RRM 이라는 뜻이 아니다. 지적자의
+    표현이 정확하다: **logical layer ownership 과 protocol stack layer 역할을 구분해야 한다.** 당시 검사는
+    주체의 선언상 소관을 확인했지만 근거 본문의 주체를 확인하지 않았다. `actor.axis_correspondence` 는 주체가 그 축의
+    소관인지 보는데, 판정의 두 항이 모두 축 지도에서 나온다 — 따라서 **그 대조만으로는 본문과 다른 주체 배정을 확인하기 어렵다.** 선언은
+    `subject_from_body_not_source` 를 옳게 적어 두었으나 그 문자열의 코드 참조는 0건이었다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/check_feature_decidability.py — actor.cue_in_evidence_body
+  - scripts/capability/feature-planning/synthesize.py — 주체 배정 · step1_bodies.json
+    수명
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — actor_tags[].cues
+    · subject_from_body_not_source
+  fix_recipe: FP-FR-033
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-039
+  name: release 귀속을 묶음 단위로만 세어, 묶음 안 한 행이 다른 release 것이어도 통과한다
+  discovered_in: fp-cycle-02 · LTM_probe (외부 리뷰 FB-10. `LTM-NZP-CSI-RS-ResourceSet-r19`
+    설명이 `Rel-18 기본` 소절 아래 있었다. 형제 chunk `38.331-asn1-LTM-NZP-CSI-RS-ResourceSet-r19-001`
+    은 회수돼 `disposition=used` 였고 승격 경로가 없어 버려졌다 — release 가 없어서 틀린 것이 아니다)
+  root_cause_category: FP-R12
+  severity: high
+  description: 'release 검사가 `h["body"]`(소절 묶음 전체)를 한 문자열로 이어 인용 태그를 셌다. 묶음 어딘가에 `-Rel-18-`
+    태그가 한 건만 있으면 묶음 안 모든 행이 통과한다. 행 단위 귀속은 아무도 보지 않았다. 귀속의 근거는 인용 태그 하나가 아니다. 이름 자체가
+    release 를 싣는다 — corpus 가 그 IE 를 `-r19` 접미사로 알고 있으면 그 이름을 말하는 행은 Rel-19 묶음에 선다.
+    그리고 손으로 적은 `(R18)` 라벨도 같은 주장을 하므로 같은 대조를 받아야 한다. 🔴 여기서 한 번 잘못 든 길을 기록한다 — ASN.1
+    chunkId 의 이름 접미사를 release 접사로 읽으려 했다가 실측으로 되돌렸다. `38.331-asn1-LTM-CSI-ReportConfig-r18-001`
+    본문 안에 `eventLTM4-r19` · `ltm4-Threshold-r19` 가 확장 자리로 들어 있다. 접미사는 **IE 가 처음 선
+    release** 이지 그 chunk 안 모든 필드의 release 가 아니다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/check_feature_reader_contract.py — release.row_own_evidence
+    · release.row_identifier_release · release.inline_label_identifier
+  - scripts/capability/feature-planning/release_registry.py — corpus 이름의 release 접미사
+    등록부
+  - scripts/capability/feature-planning/synthesize.py — _assert_row_release
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — release_attribution.chunk_infix
+    · inline_release_label
+  fix_recipe: FP-FR-034
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-040
+  name: 완료 판정 56행이 서로 다른 문장인데 형식이 같아, 어느 단계의 완료인지 독자가 집어낼 수 없다
+  discovered_in: 'fp-cycle-02 · LTM_probe (외부 리뷰 FB-11. 실측: `observation` 56건 전부 서로
+    다른 문자열이고 3-gram Jaccard 0.5 초과 쌍 0건 — 문장 복제는 아니다. 같은 것은 형식이다: 14축 전부가 (절차/성공,
+    절차/실패, 구현/성공, 구현/실패) 동일 4행 튜플, 예외 0건. `구현/성공` 14건 중 13건이 같은 종결어. lane id·step
+    번호를 참조하는 행 0건)'
+  root_cause_category: FP-R14
+  severity: high
+  description: '지적자의 "어떤 단계에서의 절차인지 명시적으로 알 수 없다" 를 측정으로 옮기면 **판정이 단계가 아니라 축에만 연결돼
+    있다** 가 된다. 축은 spec 파티션이고 단계는 절차의 자리다. 축에만 연결된 판정은 "이 레이어가 제 몫을 했는가" 는 말할 수 있어도
+    "지금 준비 단계인가 실행 단계인가 복구 단계인가" 는 말하지 않는다. 검증 담당이 case 를 짤 때 필요한 것은 뒤쪽이다. "대부분 동일"
+    이라는 인상은 문장의 유사도가 아니라 **템플릿의 반복**에서 온다. 그래서 문자열 중복 검사로는 잡히지 않고, 형식의 변별력을 재야 잡힌다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/check_feature_decidability.py — completion.anchored_to_lane_step
+    · completion.rows_distinguishable
+  - scripts/capability/feature-planning/synthesize.py — 완료 판정 행 생성(분기·단계 연결)
+  fix_recipe: FP-FR-035
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-041
+  name: 절 제목이 내건 spec 을 그 절이 한 번도 인용하지 않는다 — 렌더러가 근거 spec 을 보지 않고 축 지도의 제목을 붙였다
+  discovered_in: fp-cycle-02 · LTM_probe (외부 리뷰 FB-12. 2.13 `idle_mobility (38.304)`
+    절의 인용은 38.331 이 19건 · 38.304 는 0건. 형제 훑기 결과 인용 806건 중 축 밖 167건(20.7%) 이고 같은 형태가
+    최소 3축 더 있다 — `measurements` 34/34(100%) · `l2_rlc_pdcp` 25/31(80.6%) · `multi_rat_dc`
+    28/73(38.4%))
+  root_cause_category: FP-R25
+  severity: high
+  description: '회수 오염이 아니다. `idle_mobility` 축의 프로브 27건은 전부 `spec=38.304` 필터로 돌았고 유지된
+    hit 은 0건이며 판정은 `absent` 였다. 그 절에 실린 38.331 근거는 `rrc` 축이 회수한 것이고 원장은 그 행에 `회수 축
+    rrc` 를 그대로 적고 있다. 곧 **합성 단계가 다른 축의 근거로 이 축의 블록을 채웠고, 렌더러는 근거 spec 을 보지 않은 채 축
+    지도의 제목(38.304)을 붙였다.** 지적자는 한 축을 짚었지만 형태는 최소 4축이다. 제목과 내용의 어긋남이 가장 크게 드러난 자리가
+    지목됐을 뿐이므로, 그 축만 고치면 형제가 그대로 남는다. 이 회전의 산출물은 이 결함에 **문서 구성 변경으로** 대응했다 — 2장·3장이
+    절차(갈래) 절을 먼저 세우고 레이어 절을 그 뒤에 두어, 복구 절차가 `idle_mobility` 제목 아래에서만 읽히지 않게 했다. 레이어
+    절의 공시 문구(FP-FR-031)는 남지만, 공시만으로는 제목의 대상 spec 과 인용 내용의 차이를 해소하지 못한다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/synthesize.py — 축 절 제목 · 갈래 절 렌더
+  - scripts/capability/feature-planning/check_feature_layer_coverage.py — axis.cross_axis_only_disclosed(공시까지만)
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — axes[].specs
+  fix_recipe: FP-FR-036
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-042
+  name: 요구된 계층 매핑을 파이프라인이 이미 계산해 두고 렌더하지 않았다 — 2장이 레이어 나열로만 섰다
+  discovered_in: fp-cycle-02 · LTM_probe (외부 리뷰 FB-14, 이 회전의 초점. `step2_cross_layer_join.json`
+    이 앵커 700종을 갖고 있었다 — asn1_ie 515 · inter_node_message 147 · clause_citation 24
+    · mac_ce 8 · dci_field 6. 짝 chunk 분포에 `ran2_ts_capabilities` 151건. 이름에 LTM 이 든
+    앵커만 116종. `procedure_lanes[].steps[]` 는 이미 단계별 {text, actor, peer, means, evidence}
+    를 갖고 있었다)
+  root_cause_category: FP-R11
+  severity: high
+  description: '독자가 요구한 축(절차 × 제어 산물)은 **회수돼 있었고 조직에 쓰이지 않았다.** 산출물은 축(레이어) 하나로만 갈렸고,
+    단계별로 어떤 RRC IE·MAC CE·UE capability 가 걸리는지는 독자가 14개 절을 가로질러 손으로 맞춰야 했다. 자료 부족이
+    아니라 렌더 조직의 문제다. 이 패턴의 진단 신호는 "지적된 것이 이미 계산돼 있는가" 를 먼저 묻는 것이다. 있으면 회수를 더 돌릴 일이
+    아니라 조직을 바꿀 일이고, 없으면 그때 회수를 본다. 이 회전에서는 앞이었다. 수리는 갈래 절 안에 **단계 × 제어 아티팩트** 표를 세우고,
+    조인이 없는 칸은 지어내지 않고 선언된 표기(`근거 미확보`)로 비우며, 절 끝에 대응 확보 건수를 적는 것이다 — 빈 칸이 몇 개인지 독자가
+    세게 두면 표가 자기 커버리지를 스스로 말한다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/synthesize.py — 갈래 절 · 단계별 제어 아티팩트 표
+  - scripts/capability/feature-planning/check_feature_reader_contract.py — lane.step_means_declared
+    · parts.*
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — control_artifact_map
+    · exchange_means_surface
+  fix_recipe: FP-FR-037
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-043
+  name: 부재 주장의 분모를 축 지도 선언으로 세어, '전수 census' 가 사람이 손으로 잇는 목록의 전수였다
+  discovered_in: fp-cycle-02 · 6단계 회귀 확인 (LTM_probe_v3 재생성 중 드러났다. `check_feature_corpus_boundary.py`
+    의 census 분모가 `layer_axis_map.yaml` 의 `axis.collection_kinds` 선언을 읽고 있었다. 분모를 corpus
+    실측(`common.spec_partitions` — 라이브 컬렉션 중 그 spec 의 청크를 실제로 들고 있는 것)으로 바꾸자 census
+    가 훑는 본문이 1,408건에서 6,816건(39,128,848자, 4.8배)으로 늘었고, 16축 판정은 전부 같았다)
+  root_cause_category: FP-R26
+  severity: high
+  description: '검사는 "축에 해당하는 파티션을 전수로 훑고도 근거가 없었다"를 부재 주장의 조건으로 걸었다. 그런데 ''전수'' 의
+    분모가 corpus 가 아니라 축 지도의 `collection_kinds` 선언이었다. 선언은 사람이 손으로 이어 온 목록이고, 새로 적재된
+    컬렉션이 목록에 바로 반영되지는 않는다 — 그래서 검사가 실제로 물은 것은 "corpus 를 다 봤는가" 가 아니라 "선언에 적힌 것을 다
+    봤는가" 였다. 이 결함의 진단 신호는 판정이 바뀌지 않는다는 데 있다. 분모를 4.8배로 넓혀도 16축 판정이 하나도 바뀌지 않았고, 그
+    사실이 오히려 이 부류의 모양이다 — **앞 판본의 부재 주장은 같은 결론이었으나 corpus 전수 대조로 뒷받침되지는 않았다.** 옳음과
+    근거 있음이 갈리는 자리이므로, 판정 변화 없음을 수리 불요의 근거로 쓰면 안 된다. 수리는 분모를 corpus 실측으로도 확인하는 것이다.
+    조회 대상은 선언 목록과 corpus 실측 목록의 합집합으로 정하며, corpus 조회가 실패하면 통과가 아니라 ''분모 판정 불가(무검증)''
+    로 SKIP 한다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/check_feature_corpus_boundary.py — census.partitions_exhausted
+  - scripts/capability/feature-planning/planning_common.py — spec_partitions()
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — axis[].collection_kinds
+  fix_recipe: FP-FR-038
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-044
+  name: 주체×축 허용 집합이 선언 하나뿐이라, 게이트가 규칙이 금지한 행위를 통과 조건으로 요구했다
+  discovered_in: fp-cycle-02 · 6단계 회귀 확인 (`check_feature_decidability.py` 의 actor.axis_correspondence
+    가 `normative_actors[].axes` 선언만 허용 집합으로 삼았다. corpus 로 실측하니 유한 축을 가진 주체 10 중 5가
+    선언 밖 축에서 규범 주어로 서 있었다 — UE-RRC→mac 2 · UE-MAC→conformance 49 · UE-PHY→rrm 8 ·
+    UE-PDCP→conformance 14 · 시험 시스템→ue_capability 3)
+  root_cause_category: FP-R26
+  severity: critical
+  description: '앞 패턴과 같은 원인 부류인데 방향이 반대다. 선언이 corpus 보다 좁으면 근거 본문이 실제로 그 주체를 규범 주어로
+    세운 행이 blocking FAIL 로 떨어진다. 그러면 산출물을 만드는 쪽이 통과를 얻는 유일한 길은 근거 본문이 말하는 주체를 버리고 **축
+    이름을 그대로 주체 태그로 옮기는 것** — 바로 같은 게이트의 다른 행(actor.cue_in_evidence_body)이 금지한 행위다.
+    게이트가 자기 규칙 위반을 강제하는 자리가 되므로 severity 를 critical 로 둔다. 거짓 FAIL 은 올바른 산출물을 규칙 위반
+    방향으로 수정하게 할 위험이 있다. 거짓 PASS 와 구분해 검사 조건 자체를 대조해야 한다. 수리는 허용 집합을 선언 ∪ corpus 실측으로
+    넓히는 것이다. 선언은 최소 보장으로 남고, 근거 본문이 실제로 그 주체를 세운 축은 대조 없이 배척하지 않는다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/check_feature_decidability.py — actor.axis_correspondence
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — normative_actors[].axes
+  fix_recipe: FP-FR-039
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-045
+  name: 본문에 없는 제약을 산문에 넣고, 그 제약을 성공·실패를 가르는 판정 행으로 승격시켰다
+  discovered_in: fp-cycle-03 · 외부 지적 FB-17 (`38.321-Rel-18-5.18.35-001` 본문에 대상 선택·전환
+    결정의 귀속을 부정하는 문장이 없는데 산출물은 '전환 대상을 고르는 것도, 전환 여부를 정하는 것도 MAC 의 몫이 아니다' 를 적고 같은
+    명제로 완료 판정 성공·실패 두 행을 세웠다)
+  root_cause_category: FP-R27
+  severity: critical
+  description: '한 행 안에서 근거 있는 절과 지어낸 절이 접속사로 묶였다. 행 단위로는 chunkId 가 붙어 있으므로 당시 되짚기
+    검사와 근거 발췌 검사도 모두 통과했다. 원장이 증거하는 것이 그 조항의 **서술 서두**뿐이라 뒤의 세부 조건을 확인하는 근거는 포함하지
+    않았기 때문이다. 더 나쁜 것은 지어낸 명제가 산문에서 멈추지 않았다는 점이다. 완료 판정 표의 성공·실패 기준이 그 명제 위에 서면, 구현자는
+    본문에 없는 조건으로 자기 구현을 판정하게 된다. 근거 없는 문장이 판정 기준에 포함되면 실제 구현의 완료 판정에도 영향을 준다.
+
+    '
+  affected_components:
+  - (삭제됨) docs/capability/feature-planning/cases/LTM_probe/01_feature_plan.md — mac.actions
+    · mac.completion
+  - scripts/capability/feature-planning/synthesize.py — _span (조건 트리 밖 서두를 근거로 발췌한다)
+  fix_recipe: FP-FR-043
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-046
+  name: release 갈림점을 본문이 말하지 않은 부정으로 세우고, 그 자리를 이을 근거는 회수해 두고도 인용하지 않았다
+  discovered_in: 'fp-cycle-03 · 외부 지적 FB-18 (`38.300-Rel-19-9.2.3.7.1-001` 은 ''CLTM
+    은 MAC CE 수신이 없으므로 실행의 일부로 MAC reset 한다'' 만 말하는데 산출물은 ''MAC CE 를 받는 Rel-18 LTM
+    과 갈리는 지점'' 을 덧붙였다. 같은 케이스가 `38.331-Rel-18-5.3.5.1-001`(LTM 셀 전환용 reconfiguration
+    with sync 구성에 MAC reset 이 열거된다)을 `disposition: used` 로 채택해 두고 산출물 어디에도 인용 0건이었다)'
+  root_cause_category: FP-R27
+  severity: high
+  description: '본문이 A 를 말했는데 산출물이 ¬A′ 를 적었다. 조건 트리를 산문으로 누르면 "이 조건 아래" 가 사라지므로, 조건절
+    하나가 무조건 서술로 읽히고 그 무조건 서술의 부정이 다른 release 로 귀속된다. 실제로 `38.321-Rel-18-5.18.35-001`
+    은 Rel-18 경로에도 MAC reset 조건절을 두므로 갈리는 것은 reset 의 유무가 아니라 **누가 요청하는가** 였다. 회수됐으나
+    쓰이지 않은 근거가 같은 자리에 있었다는 점이 이 패턴의 두 번째 특징이다. 근거가 없어서 틀린 것이 아니라, 발췌문이 조건 트리를 포함하지
+    않아 해당 조건의 근거를 추가로 인용할 필요가 산출물에서 드러나지 않았다.
+
+    '
+  affected_components:
+  - (삭제됨) docs/capability/feature-planning/cases/LTM_probe/01_feature_plan.md — procedure_lanes[2].steps[8]
+    · [3].steps[8]
+  - scripts/capability/feature-planning/synthesize.py — _span
+  fix_recipe: FP-FR-043
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-047
+  name: 수신 조건 `1>` 이 사라지면서 조건부 의무가 무조건 능력으로 바뀌고, 그 동작에 완료 판정 행이 한 건도 생기지 않았다
+  discovered_in: fp-cycle-03 · 외부 지적 FB-19 (`38.321-5.18.36-001` · `38.321-5.18.38-001`
+    의 규범 형식은 둘 다 `1>if the MAC entity receives … MAC CE:` / `2>indicate to lower layers
+    …` 인데 산출물은 수신 조건 없이 '…를 MAC CE 로 활성·비활성한다' 로 적어 활성화 주체를 단말로 옮겼다. MAC 축 완료 판정 6행
+    중 이 두 MAC CE 에 대한 행은 0건)
+  root_cause_category: FP-R27
+  severity: high
+  description: '트리거가 빠지면 문장의 종류가 바뀐다 — "받으면 알린다" 는 조건부 의무인데 "활성·비활성한다" 는 무조건 능력이고,
+    행위 주체까지 망에서 단말로 옮겨 간다. 주체 검사(actor 계열)는 태그와 축의 대응만 보므로 이 주체 변경을 검출하지 못했다. 완료 판정
+    행이 0건이라는 것이 같은 결함의 뒷면이다. 조건이 보이지 않으면 "무엇이 서면 이 동작이 끝난 것인가" 를 적을 자리도 서지 않는다 — 이
+    사례에서 판정 행 누락의 원인은 근거 발췌문이 해당 조건을 포함하지 않은 데 있었다.
+
+    '
+  affected_components:
+  - (삭제됨) docs/capability/feature-planning/cases/LTM_probe/01_feature_plan.md — mac.actions
+    · mac.completion
+  - scripts/capability/feature-planning/synthesize.py — _span
+  fix_recipe: FP-FR-043
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-048
+  name: 형제 분기가 산문으로 접히면서 두 분기 아래 한 벌씩 있던 하위 조건이 한쪽에만 남았다
+  discovered_in: 'fp-cycle-03 · 외부 지적 FB-20 (`38.321-Rel-18-5.18.35-001` 은 `4>if the
+    MAC entity is associated with the SCG: 5>indicate to upper layers to skip the
+    Random Access procedure…` 를 `3>` 두 분기 각각 아래 한 벌씩 두는데 산출물은 두 번째 분기 행에만 붙였다. 같은
+    행에서 트리 전체를 지배하는 `1>` 수신 조건도 빠졌다)'
+  root_cause_category: FP-R27
+  severity: high
+  description: '트리의 형제 대칭은 들여쓰기로만 표현된다. 산문 목록은 순서만 있고 깊이가 없으므로, 두 분기 아래 같은 하위 조건이
+    반복되는 구조를 옮길 자리가 없다. 옮기는 사람은 중복으로 보고 한 번만 적는다 — 그러면 나머지 분기에서는 그 하위 동작이 없는 것이 된다.
+    같은 행에서 조상 조건 `1>` 도 함께 빠졌다는 점이 상위 조건을 근거 발췌문에 함께 싣는 이유다. 발췌한 줄이 깊이 2 이상인데 조상을
+    떼면 "언제 그 동작을 하는가" 가 통째로 사라진다.
+
+    '
+  affected_components:
+  - (삭제됨) docs/capability/feature-planning/cases/LTM_probe/01_feature_plan.md — mac.actions
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — evidence_ledger.normative_tree(조상
+    사슬 조항)
+  fix_recipe: FP-FR-043
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-049
+  name: '`else if` 를 ''없더라도'' 로 옮겨 앞 분기의 부정 관계를 지우고 세 조건을 하나로 뭉갰다'
+  discovered_in: fp-cycle-03 · 외부 지적 FB-21 (`3>else if the UE is configured with UE-based
+    Timing Advance measurement … and the UE has successfully measured the Timing Advance
+    for the SpCell of the indicated LTM target configuration:` 를 산출물은 'TA Command
+    가 없더라도 단말 기반 TA 측정이 성립해 있으면' 으로 적었다. 이 분기가 서는 조건은 TA Command 의 부재가 아니라 앞 분기 조건의
+    부정 — TA Command 가 FFF 로 설정된 것 — 이고, 그 위에 설정 조건과 측정 성공 조건이 함께 걸린다)
+  root_cause_category: FP-R27
+  severity: critical
+  description: '`else if` 는 앞 분기가 성립하지 않았다는 조건을 포함하는데, 산문에는 그 부정을 담을 자리가 없으므로 옮기는
+    사람이 자기 말로 바꾼다. "없더라도" 는 부정 관계를 지우면서 동시에 세 조건(앞 분기의 부정 · 단말 기반 TA 측정 설정 · 대상 SpCell
+    에 대한 측정 성공)을 하나로 뭉갰다. 구현자에게 이 문장은 반대 동작을 지시한다 — 산출물대로면 TA Command 가 실려 온 경우에도
+    이 분기를 실행할 수 있다. 다른 갈래(트리거 소실 · 형제 소실)는 조건을 **덜** 적지만 이 갈래는 조건을 **틀리게** 적으므로 severity
+    를 critical 로 둔다.
+
+    '
+  affected_components:
+  - (삭제됨) docs/capability/feature-planning/cases/LTM_probe/01_feature_plan.md — mac.actions
+  - scripts/capability/feature-planning/synthesize.py — _span
+  fix_recipe: FP-FR-043
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-050
+  name: 케이스를 경로 규약으로 짚어, 판본을 폴더로 묶는 순간 여섯 자리의 짝이 예외 없이 0건으로 끊겼다
+  discovered_in: fp-cycle-03 · 5·6단계 자체 관측 (판본 셋을 `cases/LTM_probe/v1·v2·v3/` 로 묶은
+    직후. 반증 하네스가 7행 만에 '상수 None' 으로 조기 종료했고, bounds_probe.bounds_rows() 는 판본 전부에서 0행을
+    냈으며(수리 후 같은 입력 97행), 게이트 보고 7종이 케이스 이름 자리에 `v3` 를 적었다. 끊긴 자리 여섯 중 예외를 던진 것은 0건)
+  root_cause_category: FP-R28
+  severity: critical
+  description: '케이스를 `cases/<case_id>/` 라는 배치 규약으로 짚는 코드는 그 배치가 바뀌는 순간 짝을 잃는데, 그 실패가
+    예외가 아니라 **빈 결과**로 나온다. 그래서 하네스는 "변이가 먹지 않았다", 측정은 "그런 행이 없다", 보고는 "케이스 이름이 v3"
+    라는 서로 다른 결과를 내면서도 당시 검사는 모두 PASS 로 끝났다. severity 를 critical 로 두는 이유는 결함이 산출물이
+    아니라 **검증 경로**에 있었기 때문이다 — 이 상태에서 PASS 결과만으로 해당 경로의 정상 동작을 확인할 수 없다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/test_span_provenance_gate.py — 케이스 조인
+  - scripts/capability/feature-planning/bounds_probe.py · definition_sites.py · run_case.py
+    · synthesize.py — 기본 케이스 경로
+  - scripts/capability/feature-planning/check_feature_*.py · audit_feature_plan.py
+    — 보고의 케이스 이름
+  fix_recipe: FP-FR-044
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-051
+  name: 본문 캐시가 chunkId 한 짝으로 키를 잡아, 같은 id 를 가진 다른 컬렉션의 본문이 앞의 것을 덮고 원장이 자기가 이름한 자리와
+    다른 글을 읽었다
+  discovered_in: fp-cycle-03 · 6단계 자체 관측 (LTM_probe_v4 의 원장 조건 트리 판정이 FAIL 이어 원인을
+    되짚다가 드러났다. 어긋난 chunkId 49종 — 47종은 두 본문이 바이트 동일이라 무증상 · 2종은 8000자에서 잘린 파티션 본문 ·
+    그중 인용된 하나가 판정을 뒤집었다)
+  root_cause_category: FP-R29
+  severity: high
+  description: '원장 근거 기록은 (컬렉션, chunkId) 복합키로 원문을 식별하는데, 회수가 본문을 담는 사전은 chunkId 한
+    짝으로 키를 잡았다. 컬렉션을 돌며 채우므로 같은 chunkId 가 두 컬렉션에 존재하면 나중에 조회한 본문이 앞의 것을 덮는다. 덮인 뒤에도
+    키는 있고 본문도 있어 "본문에 있는가" 를 묻는 검사는 모두 통과했고, 오직 본문 **안의 자리**를 보는 판정(ledger.condition_in_tree)만
+    FAIL 이었다. 그 FAIL 의 사유는 "그 자리에 조건 트리가 없다" 였는데 근거 기록이 가리킨 컬렉션에는 있었다 — 38.523-1-7.1.1.3.28-001
+    의 본문은 ran5_ts_sections 에 29064자로 있고, 케이스가 들고 있던 것은 파티션 컬렉션의 8000자 잘린 앞부분이었다. 즉
+    FAIL 행의 사유는 조건 트리 부재였지만 실제 원인은 잘못 선택한 캐시 본문이었다. 본문이 동일한 47종은 바이트 차이가 없어 충돌 건수만으로
+    영향 범위를 알기 어려웠다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/layer_sweep.py — 본문 캐시 쓰기
+  - scripts/capability/feature-planning/synthesize.py — 원장 span · 인용 본문 읽기
+  - scripts/capability/feature-planning/cross_layer_join.py · check_feature_decidability.py
+    — 같은 캐시의 다른 소비자
+  - scripts/capability/feature-planning/check_feature_span_provenance.py — 대조 판정 부재
+  fix_recipe: FP-FR-045
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-052
+  name: 목록 헬퍼가 화면용으로 자른 텍스트를 본문 자리에 실어, 자리의 본문 5,290자 중 앞 3,000자만 든 채 뒷부분에 서 있는 근거가
+    부재로 읽혔다
+  discovered_in: fp-cycle-03 · 6단계 자체 관측 (LTM_probe_v5 에서 본문 출처 대조가 FAIL 이어 되짚다가 드러났다.
+    `38.331-asn1-LTM-CandidateReportConfig-desc-001` — 자리의 본문 5,290자 / 케이스가 든 글 3,000자
+    · `live.startswith(held)` 참. 그 컬렉션 727점 중 본문 길이 3,000자인 점 0건이라 자른 주체가 적재가 아니라
+    회수 경로임이 갈렸다)
+  root_cause_category: FP-R30
+  severity: high
+  description: '구조적 lexical 프로브가 IE 목록 헬퍼를 불러 회수하고, 그 헬퍼가 돌려준 행의 텍스트를 본문 사전에 그대로 실었다.
+    헬퍼는 목록 화면에 쓰라고 앞부분만 잘라 주며 자기 docstring 도 그 값을 preview 라 부른다 — 결함은 헬퍼가 아니라 그 값을
+    본문이라 이름한 소비자 쪽에 있다. 잘린 글은 문법적으로 성해서 아무 검사도 붙지 않는다: 인용은 실재하는 chunkId 를 대고, 되짚기는
+    든 글 안에서 span 을 찾으므로 통과하며, 길이 말고는 표시가 남지 않는다. 그동안 뒷부분에 서 있는 규범 조건은 "그 절에는 없다" 로
+    읽힌다 — 빠뜨린 조건도 구현에 필요한 동작을 누락하게 할 수 있다. 같은 부류로 형제를 쓸어 자리 하나를 더 찾았다: 크로스레이어 조인의
+    본문 재회수가 다른 트랙의 회수 헬퍼를 거쳐 필드를 골라, 무엇이 본문인가를 정하는 권위가 컬렉션 계약 밖에 하나 더 서 있었다. 이쪽은 아직
+    발현하지 않았다 — 계약이 있는 컬렉션 38종에서 두 규칙이 갈린 자리 0건. 오늘 같은 값을 낸다는 것이 앞으로도 같다는 뜻이 아니므로 권위를
+    계약 한 자리로 모았고, 실측 0건이라는 사실을 함께 적는다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/layer_sweep.py — `_probe_lexical` 의 본문 적재
+  - scripts/capability/feature-planning/cross_layer_join.py — `_fetch_body` 의 필드 권위(잠복)
+  - scripts/capability/answer/answer_pipeline/catalog_helpers.py — 잘라 주는 쪽(자기 용도로는
+    옳다)
+  fix_recipe: FP-FR-046
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-053
+  name: 축 로그의 used hit dedup 키가 프로브 종류 한 짝이라, 같은 id 를 실은 두 컬렉션 중 나중 것의 근거 기록이 '중복'
+    으로 지워지고 케이스는 댈 수 없는 자리의 본문을 들었다
+  discovered_in: fp-cycle-03 · 6단계 자체 관측 (같은 회전에서 FP-P-051 을 고친 뒤에도 본문 출처 대조가 계속 FAIL
+    이어 되짚다가 드러났다. 38.523 두 인용이 `ran5_ts_sections_p12` 의 8,000자 본문을 들고 있는데 근거 기록은 `ran5_ts_sections`
+    하나뿐이었다 — 파티션 컬렉션의 본문이 정확히 8,000자에서 잘려 있는 것은 적재 쪽 성질이라 케이스 결함이 아니다)
+  root_cause_category: FP-R29
+  severity: high
+  description: '본문 사전의 키를 (chunkId, 컬렉션) 두 짝으로 고친 뒤에도 어긋남이 남았다. 이번에 성긴 것은 담는 자리가 아니라
+    **근거 기록을 적는 자리**였다 — 축 로그가 used hit 을 프로브 종류 한 짝으로 dedup 해서, 같은 chunkId 를 실은 두
+    컬렉션 중 나중 것이 "중복" 으로 지워졌다. 그 결과 케이스는 파티션 컬렉션의 본문을 들고 있으면서 그 자리를 이름하는 근거 기록은 갖지
+    못했고, 검사가 그 본문을 **다른 자리**(근거 기록이 이름한 원본 컬렉션)의 본문과 대조해 FAIL 했다. 두 자리의 본문이 다른 것은
+    적재의 성질이지 케이스의 결함이 아니다. 결함은 케이스가 읽은 자리로 되짚어 갈 길이 끊긴 것이다. 그래서 이 발현은 "잘못된 글을 읽었다"
+    가 아니라 "옳게 읽은 자리를 댈 수 없다" 이며, 수리는 본문을 바꾸는 것이 아니라 근거 기록의 복합키를 본문 조회 키와 일치시키는 것이다.
+    근거 기록 · 본문 · 로그 dedup 세 곳 모두 같은 복합키로 원문을 식별해야 한다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/synthesize.py — `_axis_log` 의 used hit dedup
+    키
+  - scripts/capability/feature-planning/check_feature_span_provenance.py — 어긋남 사유를
+    두 모양으로 가르는 자리
+  fix_recipe: FP-FR-045
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-054
+  name: 트랙 문서 트리의 루트에 관장 문서 말고도 문서가 하나씩 쌓여, 무엇이 정본이고 무엇이 한 번 쓰고 만 메모인지 이름만으로는 갈리지
+    않게 됐다
+  discovered_in: fp-cycle-03 · 외부 지적 (트리를 읽은 사용자가 '왜 자꾸 밖에다가 만드는지 모르겠다' 로 지적했다. 실측
+    — 루트에 케이스·교훈·스텝 어디에도 속하지 않은 항목이 여럿 서 있었고, 스텝 문서가 여는 축 지도조차 루트에 있어 코드 상수와 문서 링크가
+    같은 자리를 서로 다르게 가리켰다)
+  root_cause_category: FP-R31
+  severity: medium
+  description: '회전마다 새 문서가 생기는데 그것을 어디에 둘지 정한 자리가 없었다. 만들 당시에는 늘 "지금 쓰는 것" 이라 루트가
+    편했고, 한 번에 하나씩 늘었으므로 어느 시점에도 예외로만 보였다. 쌓인 뒤에 드러난 것은 파일 수가 아니라 정본성이다 — 관장 문서와 한
+    번 쓰고 만 메모가 같은 층에 서면 새로 읽는 사람이 무엇을 믿어야 하는지 이름만으로 가릴 수 없다. 옮기는 것만으로는 닫히지 않는다는 것이
+    이 발현의 교훈이다. 자리를 옮기자 코드 상수 (`common.AXIS_MAP_PATH`)와 문서·산출물이 적어 둔 경로가 갈렸고, 스텝 문서
+    사이의 상대 링크가 끊겼다. 즉 배치는 파일의 성질이 아니라 그 자리를 가리키는 모든 자리의 성질이며, 파일을 옮긴 뒤에는 참조를 갱신하고
+    이후 파일의 배치 기준도 명시해야 한다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/ — 루트에 선언 없이 서 있던 문서들(스텝 문서 · 용어집 · 축 지도)
+  - docs/capability/feature-planning/README.md — 관장 문서가 없어 자리를 정하는 선언 자체가 부재
+  - scripts/capability/feature-planning/planning_common.py — 축 지도 경로 상수(옮긴 뒤 문서 표기와
+    갈림)
+  - scripts/capability/feature-planning/synthesize.py — 산출물에 축 지도 경로를 문자열로 박던 두 자리
+  fix_recipe: FP-FR-047
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-055
+  name: 근거 기록 대조 게이트가 corpus 회수 예외를 빈 결과로 삼켜, 회수 실패한 인용이 판정 분모에서 빠진 채 '인용 전부 통과' 가
+    섰다
+  discovered_in: fp-cycle-03 · 자체 관측 (같은 산출물 v5 에 같은 게이트를 아홉 번 돌렸는데 한 번만 blocking
+    FAIL 이 떴다. 실측 — FAIL 사유가 산출물의 성질로 설명되지 않았고, 합성 corpus 로 재현하니 인용 2건 중 1건이 회수에 실패한
+    상태에서 판정 문장이 '인용 1건 전부' 로 섰다)
+  root_cause_category: FP-R32
+  severity: high
+  description: '`Corpus.points()` 가 `common.qscroll` 의 예외를 잡아 빈 목록으로 되돌리고 그 값을 캐시에
+    넣었다. 그 아래의 모든 판정 함수는 "그 자리에 점이 없다" 와 "그 자리를 물어보지 못했다" 를 같은 값으로 받는다. 근거 기록 대조 행(`span.body_cache_receipted`)은
+    회수된 인용만 훑는 모양이었으므로 실패한 인용은 판정 대상에서 조용히 빠지고, 남은 것만으로 PASS 사유가 "인용 N건 전부" 라고 섰다.
+    줄어든 분모를 말하는 자리는 어디에도 없었다. 반대 방향으로도 기울었다. 같은 chunkId 가 두 컬렉션에 있어야 하는 대조에서는 한쪽 회수만
+    실패해도 "한쪽에만 있다" 로 읽혀 멀쩡한 산출물에 FAIL 판정이 섰다 — 아홉 번 중 한 번의 FAIL 이 이것이었다. 같은 예외 처리
+    오류가 실행 중 회수 성공 여부에 따라 거짓 PASS 또는 거짓 FAIL 을 만들었다. 간헐적으로 발생해 원인을 확인하기 어려웠다. 다시 돌리면
+    사라지므로 "환경 issue" 로 치우기 쉬운데, 사라지는 것은 증상이고 결함은 다음 실행에서 거짓 PASS 를 낼 수 있다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/check_feature_span_provenance.py — `Corpus.points()`(예외를
+    빈 목록으로 캐시) 및 그 값을 쓰는 모든 판정 함수
+  - 판정 행 span.body_cache_receipted · span.chunk_id_resolves · span.body_cache_mismatch_shape
+    — 회수된 것만 훑어 분모가 실행마다 달라졌다
+  - 형제 게이트 훑기 결과 — check_feature_corpus_boundary.py · check_feature_flywheel_store.py
+    는 이미 회수 실패를 blocking SKIP(무검증, 통과 아님)으로 세우고 있었다. 9종 중 이 한 자리만 규약을 어겼다
+  fix_recipe: FP-FR-048
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-056
+  name: 보호 표기 목록이 사람이 짚어 준 항목으로만 자라, 지적받지 않은 같은 부류의 과번역 아홉 종이 전달본에 그대로 남았다
+  discovered_in: fp-cycle-04 · 사용자 지적 (리뷰어가 건넨 17행짜리 표를 목록으로 삼아 그 17종만 수정했다. 지적을 받은
+    뒤 산출물과 인용 원문을 기계로 대조하니 표에 없던 아홉 종이 나왔다)
+  root_cause_category: FP-R33
+  severity: high
+  description: '`layer_axis_map.yaml` 에 `coinage_admitted_by_diff_not_memory` 가 이미
+    선언되어 있었다 — "이 목록과 coined_terms 는 기억이 아니라 대조로 채운다 … 사람이 지적해 준 항목만 담아 두면 지적받지 않은
+    같은 부류가 계속 통과한다." 그 지침을 검사하는 판정 행이 없었다. 목록은 `vocab.protected_keep_source` 등 세 행이
+    대조하는 대상이었으므로, 목록에 없는 표기는 세 행 전부가 조용히 건너뛰었다. 실측 — 전달본 v5 본문에서 표 밖의 과번역 아홉 종이 나왔다(보고
+    설정 15 · 보안 키 10 · 측정 설정 8 · 매핑 목록 8 · 프리앰블 7 · 반영구 7 · 자원 설정 6 · 초기화 설정 4 · 설정
+    갱신 1). 전부 병기 없이 한국어로만 적혀 있어 본문만 읽어서는 후보로도 서지 않았고, 인용한 원문과 대조해야만 드러났다. `보고 설정`
+    은 읽기 어려움을 넘는 자리다 — 한국어 한 표기가 원문의 두 IE(`Reporting Setting` · `Report Configuration`)를
+    덮고 있었다. 옮겨 적는 과정에서 구분이 사라졌다. 행동 배정에도 같은 원인 부류가 있었다. `terms_provenance` 는 리뷰어가
+    붙인 상·중·하를 "싣지 않는다" 고 적어 두고서, 실제 배정은 그 심각도를 그대로 따라 상(上)만 `keep_source` 로, 나머지를
+    `pair_first_mention` 으로 갈랐다. 적어 놓은 것과 한 것이 달랐고, 그래서 선언이 배정을 표상하지 못했다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — audience_vocabulary.protected_terms
+    (목록 · terms_provenance)
+  - scripts/capability/feature-planning/check_feature_reader_contract.py — 목록을 대조
+    대상으로만 쓰던 세 행(protected_keep_source · protected_unify · protected_pair_first_mention)
+  - (삭제됨) docs/capability/feature-planning/cases/LTM_probe — 전달본 본문(아홉 종 · 발생 66건)
+  fix_recipe: FP-FR-049
+  times_observed: 1
+  times_recurred: 1
+  recurrence_note: '재발 1회로 센다. fp-cycle-02 에서 FB-08 로 같은 축의 지적을 이미 받았고(표기를 과하게 옮겨
+    적어 읽기 어렵다), 그때의 수리가 지적된 17종만 수정했기 때문에 같은 축의 지적이 fp-cycle-04 에서 다시 왔다. 두 번째 지적은
+    산출물이 아니라 수리 방식을 겨눴다.
+
+    '
+- id: FP-P-057
+  name: 검출기에 준 면제가 검출기 자신의 전제와 겹쳐, 겨냥한 전형적 자리 하나가 후보로 서지도 못했다
+  discovered_in: fp-cycle-04 · 자체 관측 (FP-P-056 을 수리하며 세운 검출기를 스스로 감사하다 발견. 본문에서 `성공
+    보고(SHR)` 를 눈으로 찾았는데 검출기 출력에 없었다)
+  root_cause_category: FP-R33
+  severity: medium
+  description: '`paired_in_body` 갈래의 전제는 "본문이 한국어 뒤에 라틴 표기를 병기했다면, 표준 표기를 알면서 한국어로
+    적기로 한 것" 이다. 여기에 `acronym`(약어를 통째로 면제) 규칙을 주었다. 그런데 한국어 뒤에 병기되는 라틴 표기의 상당수가 약어다
+    — 면제가 전제와 겹쳐 갈래를 거의 통째로 껐다. 그 아래에서 `성공 보고(SHR)` 는 후보로 한 번도 서지 못했다. 면제를 준 이유는 후보
+    수를 줄이려던 것이었는데, 걷어내고 세어 보니 20종이었다. 전부 판정할 수 있는 양이었다 — 줄일 필요가 없었던 것을 줄이려다 겨냥을 잃었다.
+    일반 형태 = **면제 규칙이 검출 규칙의 전제와 같은 표면을 겨냥하면 후보가 면제로 제외돼 해당 결함을 검출하지 못한다.** 면제가 넓을수록
+    출력이 깨끗해 보이므로 이 방향의 실수는 자기 강화된다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — candidate_detection.exempt_parentheticals
+    (`acronym` 규칙, 제거함)
+  fix_recipe: FP-FR-049
+  times_observed: 1
+  times_recurred: 0
+- id: FP-P-058
+  name: 회수 기록이 이름한 컬렉션이라도 본문이 그 chunk 를 인용하지 않으면 한 번도 물어보지 않아, 실재하지 않는 자리를 이름한 기록이
+    통과했다
+  discovered_in: fp-cycle-04 · 반증 하네스 (FP-P-055 수리 뒤 붙인 변이 `m_dead_receipt` 가 뒤집히지
+    않았다 — 하네스 요약이 미확인 1건으로 남겼다)
+  root_cause_category: FP-R32
+  severity: high
+  description: 'FP-P-055 의 수리는 회수 **실패**를 기록하게 했다. 그러나 실패조차 뜨지 않는 자리가 남아 있었다 — `Corpus.points()`
+    는 되짚을 인용이 가리킨 자리만 묻고, `_receipts()` 는 본문이 인용한 곳에서만 들춰 보는 대조표다. 그래서 회수 기록이 이름한
+    컬렉션이라도 그 chunk 를 본문이 인용하지 않으면 **한 번도 물어보지 않는다**. 실재하지 않는 컬렉션을 이름한 근거 기록이 그대로 통과했다.
+    FP-P-055 가 "물어보지 못한 자리" 였다면 이것은 "물어보지 않은 자리" 다. 앞엣것은 예외가 발생해 기록될 기회라도 있었고, 뒤엣것은
+    예외조차 나지 않으므로 더 조용하다. 이 발현은 사람의 통독으로 나오지 않았다 — 반증 하네스가 자기 변이 하나를 잡지 못했다고 스스로 보고해서
+    나왔다. 하네스가 "몇 건 확인" 이 아니라 "몇 건 미확인" 을 함께 내지 않았다면 이 자리는 드러나지 않았다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/check_feature_span_provenance.py — `Corpus.points()`
+    호출 조건(인용된 자리에 한정) 및 `check_case()` 의 판정 전 훑기 부재
+  - 판정 행 corpus.retrieval_complete — 기록이 이름했으나 인용되지 않은 컬렉션이 판정 밖이었다
+  fix_recipe: FP-FR-050
+  times_observed: 1
+  times_recurred: 1
+  recurrence_note: '재발 1회로 센다. 같은 원인 부류(FP-R32)의 수리를 한 회전 앞에서 이미 했고, 그 수리가 회수 경로 하나만
+    덮어 형제 경로를 남겼다. CLAUDE.md §0.0 의 "개별 수정을 끝냈으면 결함의 클래스를 명명하고 형제 항목 전부에 같은 검사를 돌린다"
+    를 앞 회전이 회수 **실패** 경로 에만 적용하고 회수 **여부** 경로에 적용하지 않은 것이다.
+
+    '
+- id: FP-P-059
+  name: 보호 표기 앞에 다른 말이 붙어 한 어절이 되면 옮겨 적기 검사가 그 자리를 지나가, 사람이 짚어 준 표본 밖의 같은 과번역이 여섯
+    판본을 그대로 통과했다
+  discovered_in: fp-cycle-04 · 자체 관측 (FP-P-056 수리로 세운 보호 목록이 v6 에서 전부 PASS 인데도, 목록에
+    오른 한국어 표기 28종을 본문에 직접 훑어 보니 `비서빙 셀` 한 자리가 남아 있었다. 그 자리는 v1 부터 여섯 판본에 같은 문장으로 실려
+    있었다)
+  root_cause_category: FP-R33
+  severity: high
+  description: '옮겨 적기를 잡는 행(`vocab.protected_keep_source`)은 보호 표기를 **어절 앞머리**에서만 찾는다.
+    앞 글자가 글자·숫자면 그 자리는 다른 낱말의 일부로 보고 건너뛰는데, 한국어 음절은 전부 그 조건에 걸리므로 앞말이 붙는 순간 그 표기는
+    검사 밖으로 나간다. 경계 규칙은 조사· 어미가 붙은 꼴을 잡으려고 뒤쪽만 넓힌 것이었고 앞쪽은 좁은 채였다. 후보를 세우던 두 갈래도 이
+    자리를 잡지 못한다. ① 갈래는 본문이 스스로 병기해 준 라틴 표기에서 출발하는데 이 자리에는 병기가 없고, ② 갈래는 인용 원문 칸에 서면서
+    본문에는 한 번도 나타나지 않는 표기를 찾는데 원문 표기(`Serving Cell`)는 본문 다른 자리에 이미 서 있다. 그래서 세 검사 전부가
+    PASS 인 채로 과번역 한 자리가 남았다. 발현의 성질이 FP-R33 그대로다 — 리뷰어가 짚어 준 17행을 목록으로 삼아 그 표면만 덮었고,
+    같은 부류의 나머지(앞말이 붙어 한 어절이 된 꼴)는 짚이지 않았으므로 계속 통과했다. 드러난 경로도 검사가 아니라 사람의 훑기였다 — 보호
+    목록의 한국어 표기를 경계 조건 없이 본문에 그대로 찾아본 것이 유일한 검출 수단이었다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/check_feature_reader_contract.py — `_ko_spans()`
+    의 앞 경계(`not text[i-1].isalnum()`)가 앞말 융합을 배제, 후보 갈래에 그 자리를 보는 갈래 부재
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — `candidate_detection.sources`
+    가 두 갈래만 선언
+  - (삭제됨) docs/capability/feature-planning/cases/LTM_probe — `비서빙 셀 관심 표시` 한 문장(01_feature_plan
+    검증 절)
+  fix_recipe: FP-FR-051
+  times_observed: 1
+  times_recurred: 1
+  recurrence_note: '재발 1회로 센다. 같은 원인 부류(FP-R33)의 앞선 발현(FP-P-057)은 면제가 넓어 검출 전제가 무력화된
+    자리였고, 이번은 검출 **표면**이 좁아 같은 부류가 밖에 남은 자리다. 두 번 다 "검사가 있다" 는 사실이 부류의 나머지를 가렸다. 앞
+    회전의 수리가 갈래를 둘 세우면서 그 둘이 보는 표면 밖을 rule_registry 에 한계로 적어 두었는데, 적어 둔 한계를 형제 항목까지
+    훑는 일로 잇지 않은 것이 이번 발현의 직접 원인이다 — 공시는 검사가 아니다.
+
+    '
+- id: FP-P-060
+  name: '도구가 선언한 버전과 그 도구가 적어 둔 이력이 대조되지 않아, 네 모듈이 자기가 몇 판인지 서로 다르게 말하는 채로 회전 넷을 지나갔다
+
+    '
+  discovered_in: 'fp-cycle-04 · 자체 관측 (핸드오프에 적을 게이트 버전을 실측하려고 22개 모듈의 `__version__`
+    과 docstring `## Changelog` 최신 항목을 나란히 뽑다가 넷이 어긋난 것을 봤다)
+
+    '
+  root_cause_category: FP-R22
+  severity: medium
+  description: '게이트와 도구는 변경 버전을 두 곳에 적는다 — 선언(`__version__`)과 이력 (docstring `## Changelog`).
+    같은 사건을 두 자리에 적으므로 한쪽만 손대면 조용히 갈리고, 불일치를 검출하는 검사가 없었다. 실측에서 두 방향이 모두 나왔다. **이력이
+    앞선 꼴** (`check_feature_layer_coverage` 1.6.0/선언 1.5.0 · `check_feature_span_provenance`
+    1.12.0/선언 1.11.0)은 도구를 실제보다 낡아 보이게 하고, **선언이 앞선 꼴** (`check_feature_flywheel_store`
+    선언 1.3.0/이력 1.2.0 · `test_span_provenance_gate` 선언 1.6.0/이력 1.5.0)은 그 판에서 무엇이
+    늘었는지 되짚을 길을 지운다. 뒤의 꼴은 판정 행 계수가 어디서 늘었는지 묻는 훑기를 곧바로 막는다. 부류는 FP-R22 그대로다 — 저장소가
+    아니라 **도구**가 자기에 대해 적는 말이고, 두 기록의 일치 여부를 자동으로 검사하지 않았다. 실제로 이 결손은 두 모듈의 이력에 이미
+    한 번씩 적혀 있었고 (`check_feature_reader_contract` 1.3.0 · `check_feature_layer_coverage`
+    1.4.0 이 각각 "게이트가 자기가 자란 자리를 적지 않으면 계수가 어디서 늘었는지 되짚을 수 없다" 고 적었다) 그때 강제 짝을 세우지
+    않아 같은 자리가 두 번 더 생겼다. 공시는 검사가 아니다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/check_feature_layer_coverage.py — 이력 1.6.0,
+    선언 1.5.0
+  - scripts/capability/feature-planning/check_feature_span_provenance.py — 이력 1.12.0,
+    선언 1.11.0
+  - scripts/capability/feature-planning/check_feature_flywheel_store.py — 선언 1.3.0,
+    이력 1.2.0 까지
+  - scripts/capability/feature-planning/test_span_provenance_gate.py — 선언 1.6.0, 이력
+    1.5.0 까지
+  - scripts/capability/feature-planning/check_feature_reader_contract.py — fp-cycle-04
+    가 세운 `vocab.protected_candidates_adjudicated` 가 이력에 오르지 않음
+  fix_recipe: FP-FR-052
+  times_observed: 1
+  times_recurred: 2
+  recurrence_note: '같은 결손을 두 모듈이 자기 이력에 적어 두고도(reader_contract 1.3.0 · layer_coverage
+    1.4.0) 강제 짝 없이 넘겼고, 그 뒤 네 자리가 더 생겼다. 재발 수는 그 두 번을 센다.
+
+    '
+- id: FP-P-061
+  name: '조어를 잡는 행의 경계가 어절 앞머리만 보아, 생산자 접두사 하나가 붙은 자리에서 금지된 조어가 60회 실린 채 여섯 판본을 통과했다
+
+    '
+  discovered_in: 'fp-cycle-04 · 사용자 지적 ("Path 미결박 이 무슨 뜻이야")
+
+    '
+  root_cause_category: FP-R33
+  severity: high
+  description: '옮겨 적기를 잡는 행은 표기가 **어절의 앞머리에 설 때만** 대조했다. 뒤쪽(조사·어미)은 이미 한 번 넓혀 두었으므로
+    `결박은`·`결박이` 는 걸렸지만, 앞에 한 글자가 붙은 `미결박` 은 어절이 `미` 로 시작하므로 대조 자체가 일어나지 않았다. 한국어의
+    부정·반복 접두사(미·비·무·불·재)는 생산적이라 아무 어간 앞에 붙는데, 그 접두사가 붙으면 해당 단어가 검출되지 않았다. 규모가 이 부류의
+    성질을 보여 준다 — 한 자리가 아니라 **60회**, 그리고 v2 부터 여섯 판본 연속이다. 검사는 그동안 PASS 였고, 사람이 산출물을
+    읽고 "이게 무슨 뜻이냐" 고 묻고서야 드러났다. 앞선 FP-P-059·FP-FR-051 은 보호 표기 앞에 말이 붙은 자리를 **후보로 수집**하는
+    수리였다. 이번에는 조어 어간을 본문에서 **직접 대조**하는 검사에 같은 앞 경계 누수가 남아 있었다. 후보 수집을 고친 것이 다른 검사의
+    어간 대조까지 고쳤다는 뜻은 아니었다. 수리는 경계를 `eojeol_affix` 로 바꾸고, 허용 접두사를 선언에 적고(코드에 적으면 FP-R14),
+    너무 짧은 어간이 우연히 걸리는 것을 막는 최소 길이도 선언에 둔다(`비축`·`압축` 처럼 접두사 모양이 어간의 일부인 낱말이 실재한다).
+
+    '
+  affected_components:
+  - (삭제됨) docs/capability/feature-planning/cases/LTM_probe/01_feature_plan.md — `미결박`
+    60회
+  - scripts/capability/feature-planning/plan_doc.py — 경계 술어(`eojeol_prefix` → `eojeol_affix`)
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — `match_rule.allowed_prefixes`
+    · `prefix_min_term_length`
+  fix_recipe: FP-FR-053
+  times_observed: 1
+  times_recurred: 1
+  recurrence_note: '같은 부류(경계가 한쪽만 본다)를 앞선 FP-P-059 에서 보호 표기의 앞말 후보 수집으로 다뤘다. 그때 형제
+    검사인 조어 어간 직접 대조까지 함께 훑지 않아 이 자리가 남았다. 재발 수는 그 한 번을 센다.
+
+    '
+- id: FP-P-062
+  name: '렌더러가 독자에게 그대로 찍는 선언 값이 검사 대상 밖이라, 본문에서 검출돼야 할 조어가 정본 선언에는 검사 없이 남았다
+
+    '
+  discovered_in: 'fp-cycle-04 · 자체 관측 (FP-P-061 의 출처를 역추적하다가, 그 표기가 본문 작성이 아니라 `layer_axis_map.yaml`
+    의 `anchor_absent_surface` 선언 값이라는 것을 봤다)
+
+    '
+  root_cause_category: FP-R34
+  severity: high
+  description: '옮겨 적기 판정은 산출물 본문(`01_feature_plan.md`)만 훑었다. 그런데 본문에 실린 그 표기는 사람이
+    문장으로 쓴 것이 아니라 렌더러가 선언에서 읽어 찍은 값이었다 — `anchor_absent_surface: "Path 미결박"`. 선언 파일은
+    검사의 **입력**(무엇이 금지인지를 쥔 자리)으로만 열렸고 판정 **대상**으로는 한 번도 열리지 않았다. 그래서 규칙을 정의한 파일 자체는
+    그 규칙의 검사 대상에서 제외됐고, 금지 표기도 선언에 있으면 검출되지 않았다. 이 자리는 FP-P-061 과 겹쳐 있었지만 원인이 다르다.
+    경계를 고치면 본문에 찍힌 60회는 잡히지만, **선언에 기록된 원본**은 여전히 대상 밖이라 다음 판본에서 다른 표기로 같은 일이 생길 수
+    있다. 독자는 내부 이름과 본문 문장을 구별하지 못하므로, 독자 표면으로 나가는 값은 출처가 어디든 같은 규율을 받아야 한다. 수리는 판정
+    대상을 "독자 표면으로 렌더링되는 선언 필드" 까지 넓히는 것이다. 필드를 이름 규약(`*_surface`)으로 골라 내부 식별자와 가르고,
+    그 값에 본문과 같은 조어 판정을 돌린다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — `anchor_absent_surface`
+    등 독자 표면 선언 값
+  - scripts/capability/feature-planning/check_feature_translation_lexicon.py — `lexicon.declared_surface_clean`
+  fix_recipe: FP-FR-053
+  times_observed: 1
+  times_recurred: 0
+  recurrence_note: '첫 관측이다. 다만 이 부류는 앞 회전들이 세운 모든 산출물 검사에 잠재해 있다 — 대상이 파일 이름으로 잡혀
+    있는 검사는 전부 같은 경계를 갖는다.
+
+    '
+- id: FP-P-063
+  name: '파이프라인이 자기를 설명하는 말 — 내부 상태 이름 · 계측 절차 · 자료구조 — 이 독자 지면에 산문으로 서 있었다. 참인 문장이었고,
+    그래서 여섯 판본 동안 검사에서 검출되지 않았다
+
+    '
+  discovered_in: 'fp-cycle-05 · 사용자 지적 FB-23·FB-24·FB-25 ("우리들의 하네스를 그대로 적어놓는데 그럴
+    이유가 있을까" · "번역이 아닙니다. 우리 파이프라인 내부 상태 이름을 그대로 찍은 것입니다")
+
+    '
+  root_cause_category: FP-R10
+  severity: high
+  description: '전달본 `cases/LTM_probe/v6` 본문 세 문서에서 생산자 어휘 **18종 504회**를 셌다. 최다는 `표면형`
+    340회(`02_evidence_ledger.md`)와 `미결박` 60회(`01_feature_plan.md`)이고, `미결박` 은 `v2`
+    부터 다섯 판본 연속으로 실려 있었다. 앞 회전들이 잡은 **과번역**(FP-R33·FP-P-05x 계열)과 원인이 다르다. 과번역은 원문
+    용어를 한국어로 옮기다 알아보기 어려워진 것이고, 여기는 **애초에 원문에 없던 말** — 우리 계측 장치의 상태·절차 이름 — 이 산문에
+    섞여 나간 것이다. 지적이 이 구분을 한 문장으로 적었다: "번역이 아닙니다." 당시 검사는 문장의 정확성을 확인했지만 독자에게 맞는 용어인지
+    확인하지 않았다. `Path 미결박` 은 실제로 그 항목이 특정 Path·단계와 연결되지 않았다는 뜻이고, 빈칸과 구분하려던 판단도 옳았다.
+    정확성을 묻는 판정으로는 이 부류가 걸리지 않는다. 걸리게 하려면 물음을 바꿔야 한다 — "이 표기가 없으면 구현하는 사람이 무엇을 못 하게
+    되는가?" 답이 "아무것도" 이면 결함이다. 수리는 문장을 다듬는 것이 아니라 그 문장을 만들어 내는 모듈에서 말을 바꾸는 것이다. 산출물
+    본문을 손보면 다음 실행이 옛 문장을 다시 낸다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/synthesize.py — 머리말·표 머리·절 제목
+  - scripts/capability/feature-planning/layer_sweep.py — hit 처분 사유 문장
+  - scripts/capability/feature-planning/study_web.py — 드롭 사유 문장
+  - scripts/capability/feature-planning/wi_activity.py — 절 연결 주석
+  - scripts/capability/feature-planning/feature_resolve.py — 제목 일치 규칙 문장
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — `anchor_absent_surface`
+    · `catalog_seed` 사유
+  fix_recipe: FP-FR-056
+  times_observed: 1
+  times_recurred: 0
+  recurrence_note: '부류로는 첫 관측이나, 개별 표기로는 앞 회전에서 두 번 스쳤다 — FP-P-061 은 `미결박` 을 본문에서
+    보고 경계를 고쳤고 FP-P-062 는 그 표기의 출처가 선언임을 짚었다. 둘 다 **그 한 표기**를 수정했고 부류를 세지 않았다. 이번에
+    세니 같은 부류가 17종 더 있었다.
+
+    '
+- id: FP-P-064
+  name: '어휘 계약의 적용 범위가 선언에는 산문으로, 검사에는 파일 이름 리터럴로 — 두 자리에 갈려 적혀 있었다. 계약이 덮는다고 적힌 산출물
+    셋 중 둘이 판정 밖이었고 게이트는 모두 PASS 였다
+
+    '
+  discovered_in: 'fp-cycle-05 · 자체 관측 (FP-P-063 의 504회를 자리별로 세다가, 그중 439회가 어휘 판정 행이
+    쳐다보지도 않는 두 산출물에서 나왔다는 것을 봤다)
+
+    '
+  root_cause_category: FP-R35
+  severity: critical
+  description: '`audience_vocabulary.applies_to` 는 계약이 걸리는 산출물을 **산문으로** 적고 있었고, 검사
+    코드는 그 산문을 읽을 수 없으므로 `01_feature_plan.md` 한 이름을 리터럴로 들고 있었다. 선언은 셋을 덮었고 판정은 하나만
+    돌았다. 실측이 이 갈림의 크기를 그대로 보여 준다. 생산자 어휘 504회 중 **439회(87%)** 가 `00_feature_scope.md`(9회)
+    와 `02_evidence_ledger.md`(430회) 에 있었다 — 검사가 보지 않던 지면이다. 범위를 선언대로 넓히자 종전 통과본에서
+    미판정 어간이 `00` 38종 · `02` 57종, 합 95종 드러났다. 이 부류가 위험한 것은 **검사 범위 누락이 있어도 게이트가 PASS
+    를 낸다**는 점이다. 검사는 자기가 아는 범위 안에서 성실히 판정하고 통과를 낸다. 어긋남은 선언과 코드를 나란히 놓아야만 보이는데 그 대조를
+    하는 판정 행이 없었다. 산출물을 하나 더하는 변경에서 검사 코드가 함께 바뀌지 않으므로, **새 산출물이 검사 대상에 포함되지 않을 수 있다.**
+    FP-P-062(FP-R34) 와 형제다. 저쪽은 선언 파일 자신이 대상 밖인 것이고 여기는 대상 목록이 두 자리에 갈린 것이다. 저쪽 수리를
+    해도 이 자리는 남는다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — `audience_vocabulary.applies_to`
+  - scripts/capability/feature-planning/plan_doc.py — `audience_body_files()` (신설
+    접근자)
+  - scripts/capability/feature-planning/check_feature_translation_lexicon.py
+  - scripts/capability/feature-planning/check_feature_reader_contract.py
+  fix_recipe: FP-FR-054
+  times_observed: 1
+  times_recurred: 0
+  recurrence_note: '첫 관측이다. 다만 이 부류는 대상 목록을 코드에 든 모든 검사에 잠재해 있다 — 어휘 계약 밖의 다른 계약들이
+    같은 모양인지는 이 회전에서 세지 않았다.
+
+    '
+- id: FP-P-065
+  name: '판정 표의 항목 헤딩을 렌더러도 검사도 각자 리터럴로 지어, 둘이 어긋난 순간 판정 네 행의 대상이 0 행이 됐다 — 당시 대상 0
+    행도 PASS 였다
+
+    '
+  discovered_in: 'fp-cycle-05 · 자체 관측 (FP-P-064 를 수정하려 선언 접근자를 세우면서, 같은 모양의 리터럴이 항목
+    헤딩에도 있다는 것을 보고 대상 건수를 셌다)
+
+    '
+  root_cause_category: FP-R9
+  severity: high
+  description: '완료 판정·규정 값·해야 하는 동작 표의 항목 헤딩 표기를 `synthesize.py` 가 자기 리터럴로 찍고, `check_feature_decidability.py`
+    가 자기 리터럴로 찾고 있었다. 두 리터럴이 어긋나면 검사는 항목을 한 건도 추출하지 못하고, **대상 0 건은 위반 0 건과 같은 모양으로
+    통과한다.** 이것은 FP-R9 의 전형이다 — 검증 장치가 검증 대상의 진부분집합(여기서는 공집합)만 입력으로 받아 부분 통과가 전수 통과로
+    읽힌다. 헤딩 표기는 산문이라 언제든 다듬어지고, 다듬는 사람은 그것이 검사의 조인 키라는 것을 모른다. 그래서 이 부류는 **문장을 개선하는
+    행위 자체가** 검사를 끄는 구조다. 수리는 표기를 선언 한 자리에 두고 양쪽이 그것을 읽게 하는 것이다. 선언이 없으면 렌더러가 멈춘다 —
+    헤딩을 코드가 짓지 않게 하는 것이 요점이므로, 없을 때 기본값으로 넘어가면 같은 결함이 다른 모양으로 돌아온다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — `item_label` (`:895`
+    · `:1294` · `:1399`)
+  - scripts/capability/feature-planning/plan_doc.py — `item_label(block_key)`
+  - scripts/capability/feature-planning/synthesize.py — `_axis_item_labels()`
+  - scripts/capability/feature-planning/check_feature_decidability.py — `:133` · `:469`
+    · `:644` · `:707`
+  - scripts/capability/feature-planning/check_feature_reader_contract.py — `:952`
+    · `:980`
+  fix_recipe: FP-FR-057
+  times_observed: 1
+  times_recurred: 0
+  recurrence_note: '첫 관측이다. 같은 모양(렌더러와 검사가 같은 표기를 각자 리터럴로 드는 자리)이 표 머리 이름에도 있었으나 그쪽은
+    `column_roles_rule` 로 이미 선언에 올라 있었다 — 헤딩만 남아 있던 것이다.
+
+    '
+- id: FP-P-066
+  name: '독자 지면의 문장이 렌더러가 아니라 측정 시점에 만들어져 단계 로그에 저장돼 있었다 — 모듈을 고치고 다시 렌더링해도 옛 문장이 그대로
+    나왔다
+
+    '
+  discovered_in: 'fp-cycle-05 · 자체 관측 (FP-P-063 을 수정하고 `synthesize.py` 를 다시 돌렸는데 `02_evidence_ledger.md`
+    의 `표면형` 340회가 한 건도 줄지 않았다)
+
+    '
+  root_cause_category: FP-R6
+  severity: high
+  description: '원장 지면의 사유 문장은 렌더러가 짓지 않는다. `layer_sweep.py._disposition()` 과 `study_web.py`
+    가 **측정하는 그 시점에** 문장을 만들어 단계 로그(`step1_layer_sweep.json` · `step4_study_web.json`)에
+    적어 넣고, 렌더러는 적혀 있는 값을 그대로 인쇄한다. 그러므로 렌더러를 아무리 고쳐도 이미 로그에 저장된 문장은 바뀌지 않는다. 수리자에게
+    이 자리가 위험한 것은 **고쳤다는 확신이 남기 때문**이다. 모듈 디프는 옳고 게이트는 돌고 산출물은 다시 생성됐는데 문장만 그대로다. 로그를
+    손으로 고치는 우회로가 눈앞에 있고, 그 길로 가면 산출물의 라벨이 더 이상 생성 방법을 표상하지 않는다. 이 사례에서는 **파이프라인 전량
+    재실행**으로 갱신했다. 일반적으로는 문장을 생성하는 단계와 그 결과를 사용하는 후속 단계를 재실행해 산출물에 반영한다. 일반 교훈은 이렇다
+    — 지면에 서는 문장이 어느 단계에서 만들어지는지 모르면, 수리가 닿았는지 여부를 산출물로만 확인할 수 없다. 수리 전에 문장의 생산 단계를
+    먼저 짚는다. FP-R6 의 다른 발현들과 갈리는 지점은 병합이 아니라 **지속**이다. 저쪽은 소스가 옳은데 렌더가 뭉개는 것이고, 여기는
+    소스가 옳은데 렌더 입력이 옛 값을 들고 있는 것이다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/layer_sweep.py — `_disposition()`
+  - scripts/capability/feature-planning/study_web.py — 드롭 사유 생성
+  - logs/capability/feature-planning/<case>/step1_layer_sweep.json · step4_study_web.json
+  - scripts/capability/feature-planning/run_case.py — 전량 재실행 경로
+  fix_recipe: FP-FR-056
+  times_observed: 1
+  times_recurred: 0
+  recurrence_note: '첫 관측이다. 같은 구조(문장이 측정 시점에 로그로 지속된다)는 이 파이프라인의 여섯 단계 전부에 있으므로, 지면
+    문장을 고치는 다음 수리도 같은 확인을 먼저 해야 한다.
+
+    '
+- id: FP-P-067
+  name: '한눈에 보기 표의 숫자 칸이 열 이름이 약속한 양이 아니라 원장에 실은 상한을 세고 있었고, 그 수를 회수 기록과 맞대는 판정이 어디에도
+    없었다
+
+    '
+  discovered_in: 'fp-cycle-06 · 외부 검토 (열한 레이어의 `근거 건수` 가 나란히 `16` 이었다 — 실제 회수는 2 부터
+    756 까지)
+
+    '
+  root_cause_category: FP-R36
+  severity: high
+  description: '표의 열 이름은 "그 레이어에서 회수된 근거의 수" 를 약속하는데 채워진 값은 원장에 실을 때 건 상한(레이어당 상위
+    16건)이었다. 같은 수가 열 자리 넘게 반복되는 것 자체가 tell 인데 당시 게이트가 검출하지 못했다 — 표기 어휘를 어긴 것도 아니고
+    없는 근거를 댄 것도 아니기 때문이다. 숫자 칸은 **어느 선언도 어기지 않으면서** 옆자리(회수 기록)와 어긋났다. 독자에게 이 칸이 위험한
+    이유는 값이 틀렸다는 것이 아니라 **분포가 지워진다**는 것이다. 2건으로 선 레이어와 756건으로 선 레이어가 같은 `16` 으로 보이면,
+    독자는 어느 레이어를 먼저 열어야 할지 정할 근거를 잃는다. 상한이 적힌 표는 표가 아니라 상한의 되풀이다. 수리는 개별 숫자 교정보다 **두
+    수량을 별도 열로 구분하는 것** 이다 — 실제 회수와 본문 게재 수는 서로 다른 양이므로 한 칸에 접히면 안 된다. 그리고 각 칸이 어느
+    기록에서 오는지를 선언 한 자리에 적어, 판정이 본문 칸을 그 기록과 맞대게 한다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — `overview_table`
+  - scripts/capability/feature-planning/plan_doc.py — `overview_table()`
+  - scripts/capability/feature-planning/synthesize.py — 한눈에 보기 표 렌더
+  - scripts/capability/feature-planning/check_feature_layer_coverage.py — `overview.count_column_matches_log`
+  fix_recipe: FP-FR-058
+  times_observed: 1
+  times_recurred: 0
+  recurrence_note: '첫 관측이다. 같은 구조(요약 표의 숫자 칸이 상세 기록과 별도로 만들어진다)는 이 산출물의 다른 요약 표에도
+    있으므로, 새 요약 칸을 세울 때마다 "이 수는 어느 기록에서 오는가" 를 선언에 먼저 적는다.
+
+    '
+- id: FP-P-068
+  name: '절 머리의 근거 상태 표기가 회수 판정을 그대로 옮겨 적어, 규범 본문 밖 근거만 든 절이 `표준 근거 있음` 으로 서고 같은 절
+    본문이 "인용한 항목이 한 건도 없다" 고 적었다
+
+    '
+  discovered_in: 'fp-cycle-06 · 외부 검토 (표기와 같은 절의 본문이 정면으로 반대였다)
+
+    '
+  root_cause_category: FP-R36
+  severity: critical
+  description: '회수기는 "이 레이어에 대해 무언가 회수됐다" 만 판정한다. 그 무언가가 대상 spec 의 규범 본문인지 변경요청 문서인지는
+    가리지 않는다. 상태 표기를 짓는 자리가 그 판정을 그대로 옮겨 적으면, 규범 본문을 한 줄도 대지 못한 절이 `표준 근거 있음` 으로 선다.
+    이 어긋남은 산출물 안에서 **정면으로 관측 가능** 했다 — 표기와 본문이 같은 절에 있고 서로 반대다. 그런데도 통과한 것은 표기가 선언된
+    어휘 안에 있었고 본문 문장도 제 근거를 갖고 있었기 때문이다. 두 자리가 각각 옳고 맞대는 자리가 없었다. 독자 손실은 표기가 곧 신뢰도이기
+    때문이다. `표준 근거 있음` 을 본 독자는 그 절을 표준으로 읽고 설계 결정을 얹는다. 표기가 강한 쪽으로 틀리면 그 손실은 독자에게 간다.
+    수리는 표기를 짓는 자리가 회수 판정이 아니라 **그 절이 실제로 댄 근거** 를 보게 하고, 판정 행이 표기가 서는 자리 전부(절 머리 ·
+    요약 표 칸)를 함께 보게 하는 것이다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/synthesize.py — `_axis_state`
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — `axis_title_correspondence.no_own_body_state`
+  - scripts/capability/feature-planning/check_feature_layer_coverage.py — `axis.state_matches_evidence`
+  fix_recipe: FP-FR-059
+  times_observed: 1
+  times_recurred: 0
+  recurrence_note: '첫 관측이다. 회수 판정을 그대로 표기로 옮기는 자리는 이 파이프라인에 더 있을 수 있으므로, 새 표기를 지을
+    때마다 "이 표기가 약속하는 것과 이 판정이 아는 것이 같은가" 를 먼저 묻는다.
+
+    '
+- id: FP-P-069
+  name: '"없다" 를 적는 표기를 짓는 자리가 열 군데였고 각자 제 말로 적어, 독자가 표준이 안 정한 것과 우리가 못 찾은 것과 해당하지
+    않는 것을 가릴 수 없었다
+
+    '
+  discovered_in: 'fp-cycle-06 · 외부 검토 (일곱 표기 실측 — `표준에 해당 규정 없음` · `SPECTRA 수집 범위
+    밖` · `근거 없음` · `레이어 본문 근거 없음` · `본문 근거 없음 — 인용 불가` · `규범 조건 트리 없음` · `미확정 — 추가
+    확인 필요`)
+
+    '
+  root_cause_category: FP-R10
+  severity: high
+  description: '빈 자리를 적는 말은 일곱 갈래로 보였지만 실제로 갈리는 뜻은 셋뿐이다 — 표준이 정하지 않았다 · 우리가 찾지 못했다
+    · 이 자리에 해당하지 않는다. 그리고 셋 중 무엇이냐에 따라 **독자가 다음에 할 일이 갈린다**: 구현이 정하고 결정을 남긴다 / 표준
+    원문을 직접 연다 / 아무것도 안 한다. 표기가 축을 가리지 못하면 그 자리는 독자에게 아무 지시도 주지 못한다. 부재 표기는 어휘 통일의
+    다른 사례들보다 손실이 크다. 있는 것을 부르는 말이 갈리면 독자가 맥락으로 잇지만, 없는 것을 부르는 말이 갈리면 **무엇이 없는지 자체가
+    달라진다.** 수리는 표기를 줄이는 것이 아니라 **세 범주로 구분하는 것** 이다. 세 범주에 표기를 하나씩 대응시키고, 조립 규칙(`{축
+    표기} — {대상}`)으로 대상을 붙이고, 이전 표기를 선언에 목록으로 남긴다. 산출물의 표기만 바꾸고 선언을 유지하면 다음 재생성에서 이전
+    표기가 다시 출력되므로, 판정은 산출물과 **그 표기를 아직 쓰라고 적어 둔 선언 자리** 를 함께 본다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — `absence_vocabulary`
+  - scripts/capability/feature-planning/synthesize.py · layer_sweep.py · study_web.py
+    — 부재 표기 생성 자리
+  - scripts/capability/feature-planning/check_feature_absence_vocabulary.py — 실측 7행
+  - scripts/common/data-integrity/run_all_integrity_checks.py — `feature_absence_vocabulary`
+    배선
+  fix_recipe: FP-FR-060
+  times_observed: 1
+  times_recurred: 0
+  recurrence_note: 'FP-R10 의 네 번째 발현이다. 앞 셋은 **있는 것** 을 부르는 말이 갈린 것이었고 이번은 **없는 것**
+    을 부르는 말이 갈린 것이다. 앞 수리들의 보호 목록 방식이 이 자리를 막지 못한 것은, 보호 목록이 열거한 말에 대해서만 말하고 부재 표기는
+    목록에 없었기 때문이다.
+
+    '
+- id: FP-P-070
+  name: '범위 표가 상태 칸과 이유 칸을 나란히 두는데, 기본값이 아닌 상태로 선 행의 이유 칸이 비어도 아무 판정이 없었다
+
+    '
+  discovered_in: fp-cycle-06 · 형제 훑기 (FP-R36 부류를 이름한 뒤 같은 모양의 표 전부에 돌림)
+  root_cause_category: FP-R36
+  severity: medium
+  description: '상태 칸과 이유 칸은 한 사실의 두 자리다 — 상태는 판정이고 이유는 그 판정의 근거다. 기본값이 아닌 상태로 선 행은
+    독자에게 "여기는 다르다" 를 말하는 자리이므로 왜 다른지가 함께 서야 한다. 그런데 이유 칸이 비어도 표는 형식상 온전하고, 어느 판정도
+    두 칸을 함께 보지 않았다. 당시 기록은 이 검사가 **대상 0건일 때 FAIL** 이어야 한다고 요구했다(현행 분기는 머리말 참조). 기본값
+    아닌 행이 하나도 없는 표는 이 검사가 볼 것이 없다는 뜻이고, 대상 부재에 PASS 를 내면 해당 상태가 실제로 검증된 것으로 읽힐 수 있다고
+    보았다. 짝을 요구하는 검사는 짝이 설 자리가 사라지면 조용히 무해해진다.
+
+    '
+  affected_components:
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — `scope_table`
+  - scripts/capability/feature-planning/plan_doc.py — `scope_table()`
+  - scripts/capability/feature-planning/check_feature_layer_coverage.py — `scope.state_reason_paired`
+  fix_recipe: FP-FR-061
+  times_observed: 1
+  times_recurred: 0
+  recurrence_note: '첫 관측이다. 같은 모양(판정 칸 옆에 근거 칸)은 이 산출물의 다른 표에도 있으므로, 짝을 두는 표를 새로 세울
+    때마다 필수 이유가 누락된 행을 FAIL 로 판정하는 검사를 함께 세운다.
+
+    '
+- id: FP-P-071
+  name: '반증 하네스가 선언의 문자열을 베껴 두어, 선언이 고쳐지는 순간 픽스처가 겨냥 밖으로 나갔다
+
+    '
+  discovered_in: fp-cycle-06 · 형제 훑기 (FP-R36 부류를 검증 장치 자신에게 돌림)
+  root_cause_category: FP-R36
+  severity: high
+  description: '반증 하네스는 선언대로 지은 산출물을 흉내 낸 픽스처를 만들고, 그 픽스처를 한 곳씩 깨뜨려 해당 판정 행이 FAIL
+    하는지 본다. 그 픽스처가 챕터 제목·항목 헤딩 같은 선언된 표기를 **문자열로 베껴** 두면, 표기는 선언과 하네스 두 자리에 적히는데 두
+    자리를 맞대는 판정이 없다. 이번 회전의 과잉번역 수리가 선언 쪽 제목 하나를 고치자 이 간극이 실제로 벌어졌다. 벌어지는 모양이 둘이고,
+    위험한 쪽은 두 번째다. ① 시끄러운 쪽 — 베낀 표기가 선언에 있어야 할 자리(챕터 목록)를 채우면, 어긋난 순간 베이스라인이 FAIL 한다.
+    하네스가 멈추므로 사람이 본다. ② 조용한 쪽 — 베낀 표기가 블록을 **찾는** 문자열(항목 헤딩)이면, 어긋난 순간 그 블록을 보는 검사들이
+    통째로 "대조 대상 없음(SKIP)" 으로 내려앉는다. 베이스라인은 PASS 이고, 그 블록을 겨냥한 변이들은 깨뜨릴 것이 없어 조용히 통과한다.
+    실측으로 제약값 검사 넷이 이 모양으로 겨냥 밖에 나가 있었고, 요약은 "변이 82건 중 확인 78건" 이라 적었다 — 즉 하네스가 자기가
+    갖지 않은 커버리지를 보고했다. 이 부류가 무거운 이유는 자리다. 반증 하네스는 대상 판정 행이 변이를 검출하는지 확인하는 검사다. 하네스가
+    대상 블록을 찾지 못하면, 잘못된 것은 한 행이 아니라 "우리 행들은 반증됐다" 는 진술 전체다.
+
+    '
+  affected_components:
+  - scripts/capability/feature-planning/test_reader_contract_gates.py — 픽스처 본문·변이
+    리터럴
+  - docs/capability/feature-planning/steps/layer_axis_map.yaml — `document_skeleton.chapters`
+    · 항목 `item_label`
+  - scripts/capability/feature-planning/plan_doc.py — `document_skeleton()` · `item_label()`
+  fix_recipe: FP-FR-062
+  times_observed: 2
+  times_recurred: 0
+  recurrence_note: '한 회전에서 두 자리(챕터 제목 · 항목 헤딩)가 같은 모양으로 잡혔다. 하네스는 선언을 읽는 코드가 아니라 선언을
+    흉내 내는 코드라 이 베끼기가 자연스럽게 생긴다 — 픽스처를 새로 지을 때마다 다시 볼 자리다.
+
+    '
+compounding_metrics:
+  total_patterns: 71
+  patterns_by_severity:
+    critical: 18
+    high: 44
+    medium: 9
+    low: 0
+  patterns_by_cycle:
+    fp-cycle-00: 12
+    fp-cycle-01: 24
+    fp-cycle-02: 8
+    fp-cycle-03: 11
+    fp-cycle-04: 7
+    fp-cycle-05: 4
+    fp-cycle-06: 5
+  reuse_ratio: 재사용 비율은 별도로 산출하지 않았습니다. 아래 recurrence_observed 는 재발 관측 기록이며 비율이 아닙니다.
+  recurrence_observed:
+  - pattern: FP-P-034
+    what: '게이트 blocking 행 계수가 같은 원인 부류로 세 번 적게 나왔다. 첫 번째는 행 이름을 변수에 담아 내보내는 갈래를 아예
+      걷지 않아 한 행이 빠졌고(67), 두 번째는 그 갈래를 걷되 모듈 상수 형태만 걷어 함수 지역 배정 두 행이 빠졌다(72). 세 번째는
+      행 이름을 공용 술어에 매개변수로 넘기는 갈래가 없어 공시 행 두 종이 빠졌다(74 → 실측 75). 계수법을 두 번 고친 것이 그 계수법이
+      대상 형태를 전부 걷는다는 뜻은 아니었다 — 잔여를 함께 내지 않는 계수는 자기 커버리지에 대해 아무 말도 하지 않는다. 세 번 다 낮은
+      쪽으로 틀렸다: 걷지 못한 형태는 없는 것으로 세어지므로 이 부류의 오차는 방향이 한쪽이다. 네 번째는 형태가 아니라 **자리**였다.
+      잔여·미포착을 함께 내도록 고친 뒤에도 계수기가 읽는 파일 집합이 `check_feature_*.py` 로 못 박혀 있어, 공용 모듈이
+      만들고 게이트가 케이스 행 묶음에 끼워 넣는 행이 통째로 보이지 않았다(`artifact.name_resolves` — 실측 103 →
+      104). 이때 계수기는 여전히 잔여 0건 · 미포착 0건 을 보고했다. 즉 자기 커버리지 보고는 **자기가 읽기로 한 파일 안에서만**
+      참이었고, 그 경계 자체는 아무도 검사하지 않았다. 수리는 읽는 집합에 행을 내보내는 공용 모듈을 더하고, 계수 갈래에 ''공용 모듈이
+      만들어 게이트가 끼워 넣는 행'' 을 다섯 번째로 적는 것이다.
+
+      '
+  - pattern: FP-P-013
+    what: '어휘 계약이 두 회전 연속 같은 자리에서 뚫렸다. 첫 회전은 조어가 대응어 없이 실린 것이었고 (금지 목록에 오른 말), 이번
+      회전은 **목록 밖** 표기가 한국어로 옮겨진 것이다(FP-P-037). 목록 방식이 바뀌지 않았기 때문에 첫 수리가 두 번째를 막지 못했다
+      — 금지 목록은 자기가 열거하지 않은 것에 대해 아무 말도 하지 않는다. 방향을 보호 목록으로 뒤집는 것이 이번 회전의 수리다.
+
+      '
+  - pattern: FP-P-015
+    what: 'release 귀속이 두 회전 연속 뚫렸다. 첫 회전은 한 절이 두 release 근거를 구분 없이 인용한 것이었고, 수리는 묶음
+      분리였다. 이번 회전은 **묶음 안 한 행**이 다른 release 것이었다 (FP-P-039). 판정 단위가 묶음에 머물러 있어 그 안쪽이
+      보이지 않았다.
+
+      '
+  - pattern: FP-P-017
+    what: '완료 판정이 두 회전 연속 지적됐다. 첫 회전은 자리가 없었고(0건), 수리로 자리가 생겼다. 이번 회전은 자리가 다 찼는데 **행끼리
+      구별되지 않는다**(FP-P-040). 존재를 요구하는 검사는 채워진 뒤부터 아무 말도 하지 않는다 — 존재 다음의 계약이 없었다.
+
+      '
+  - pattern: FP-P-018
+    what: '주체 배정이 두 회전 연속, **같은 예시(MAC)로** 지적됐다. 첫 회전 수리는 주체 태그와 축의 대응을 보는 검사였는데 그
+      판정의 두 항이 모두 축 지도에서 나와, spec 번호로 주체를 고른 산출물의 주체가 본문과 일치하는지 그 검사만으로 확인하지 못했다(FP-P-038).
+      검사가 있었다는 사실이 이 재발을 숨겼다.
+
+      '

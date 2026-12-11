@@ -1,0 +1,636 @@
+{
+  "metadata": {
+    "version": "1.0.0",
+    "created": "2026-04-08",
+    "wg": "RAN1",
+    "description": "RAN1 도메인 키워드 (01~03 스크립트용). 기존 하드코딩 값 외부화."
+  },
+  "section_domain_keywords": {
+    "PDSCH": [
+      "PDSCH",
+      "Physical downlink shared channel",
+      "downlink shared",
+      "DL-SCH",
+      "data channel downlink"
+    ],
+    "PUSCH": [
+      "PUSCH",
+      "Physical uplink shared channel",
+      "uplink shared",
+      "UL-SCH",
+      "data channel uplink",
+      "transform precoding"
+    ],
+    "PDCCH": [
+      "PDCCH",
+      "Physical downlink control channel",
+      "downlink control",
+      "DCI",
+      "search space",
+      "CORESET",
+      "control resource"
+    ],
+    "PUCCH": [
+      "PUCCH",
+      "Physical uplink control channel",
+      "uplink control",
+      "UCI",
+      "HARQ-ACK",
+      "SR",
+      "scheduling request"
+    ],
+    "beam": [
+      "beam",
+      "TCI",
+      "QCL",
+      "quasi co-location",
+      "spatial relation",
+      "beam management",
+      "beam indication",
+      "beam reporting"
+    ],
+    "CSI": [
+      "CSI",
+      "channel state",
+      "CQI",
+      "PMI",
+      "RI",
+      "LI",
+      "CSI-RS",
+      "CSI-IM",
+      "channel measurement"
+    ],
+    "MIMO": [
+      "MIMO",
+      "codebook",
+      "precoding",
+      "rank",
+      "antenna port",
+      "spatial multiplexing",
+      "multi-antenna",
+      "spatial layer",
+      "layer mapping",
+      "transmission layer"
+    ],
+    "DMRS": [
+      "DMRS",
+      "demodulation reference signal",
+      "DM-RS"
+    ],
+    "timing": [
+      "timing",
+      "frame structure",
+      "symbol",
+      "subcarrier spacing",
+      "timing advance",
+      "TA",
+      "SFTD",
+      "frame timing difference",
+      "timing drift",
+      "slot format",
+      "synchronization procedures",
+      "cell search",
+      "GNSS timing",
+      "DL timing",
+      "UL timing",
+      "timing acquisition signal",
+      "timing acquisition",
+      "SRS-TDCT",
+      "time domain channel timing",
+      "UE Rx-Tx time difference",
+      "timing for secondary cell"
+    ],
+    "HARQ": [
+      "HARQ",
+      "HARQ-ACK",
+      "retransmission",
+      "ACK/NACK",
+      "NDI",
+      "HARQ feedback",
+      "HARQ process"
+    ],
+    "power_control": [
+      "power control",
+      "TPC",
+      "power headroom",
+      "PHR",
+      "transmit power",
+      "power adjustment"
+    ],
+    "sidelink": [
+      "sidelink",
+      "V2X",
+      "PC5",
+      "PSCCH",
+      "PSSCH",
+      "PSFCH",
+      "ProSe",
+      "D2D"
+    ],
+    "positioning": [
+      "positioning",
+      "PRS",
+      "location",
+      "RTT",
+      "AoA",
+      "ToA",
+      "TDOA",
+      "positioning reference",
+      "Rx-Tx time difference",
+      "RSTD",
+      "SRS-TDCT"
+    ],
+    "NTN": [
+      "NTN",
+      "satellite",
+      "non-terrestrial",
+      "HAPS",
+      "propagation delay",
+      "Doppler"
+    ],
+    "NR-U": [
+      "NR-U",
+      "unlicensed",
+      "LAA",
+      "LBT",
+      "listen before talk",
+      "spectrum sharing"
+    ],
+    "random_access": [
+      "random access",
+      "RACH",
+      "PRACH",
+      "preamble",
+      "RA"
+    ],
+    "SSB": [
+      "SSB",
+      "SS/PBCH",
+      "synchronization signal",
+      "sync block",
+      "PBCH",
+      "SIB1",
+      "physical broadcast channel"
+    ],
+    "BWP": [
+      "BWP",
+      "bandwidth part",
+      "active BWP"
+    ],
+    "mobility": [
+      "LTM",
+      "L1/L2-triggered mobility",
+      "DAPS",
+      "handover",
+      "cell switch",
+      "RACH-less",
+      "source cell",
+      "target cell",
+      "conditional handover"
+    ],
+    "multi_TRP": [
+      "multi-TRP",
+      "mTRP",
+      "MTRP",
+      "NCJT",
+      "CJT",
+      "single-DCI",
+      "multi-DCI",
+      "multi-panel",
+      "TCI state pair",
+      "coherent joint transmission",
+      "joint transmission"
+    ],
+    "MBS": [
+      "MBS",
+      "MBSFN",
+      "multicast",
+      "PMCH",
+      "G-RNTI",
+      "MCCH",
+      "MTCH",
+      "multicast broadcast",
+      "multicast/broadcast",
+      "broadcast services"
+    ],
+    "SDT": [
+      "SDT",
+      "CG-SDT",
+      "RA-SDT",
+      "small data transmission",
+      "inactive state transmission"
+    ],
+    "channel_coding": [
+      "LDPC",
+      "polar code",
+      "BPSK",
+      "QPSK",
+      "π/2-BPSK",
+      "16QAM",
+      "64QAM",
+      "256QAM",
+      "rate matching",
+      "channel coding",
+      "CRC calculation",
+      "modulation mapping"
+    ],
+    "IAB": [
+      "IAB",
+      "IAB-MT",
+      "IAB-DU",
+      "backhaul",
+      "parent node",
+      "child node",
+      "BAP"
+    ],
+    "NOMA": [
+      "NOMA",
+      "non-orthogonal",
+      "multi-user",
+      "SIC",
+      "grant-free NOMA"
+    ],
+    "NCR": [
+      "NCR",
+      "network-controlled repeater",
+      "network controlled repeater",
+      "side control information",
+      "NCR-MT",
+      "NCR-Fwd"
+    ],
+    "Ambient_IoT": [
+      "ambient IoT",
+      "A-IoT",
+      "D2R",
+      "R2D",
+      "PRDCH",
+      "PDRCH",
+      "backscatter",
+      "D2R-amble",
+      "R2D-amble"
+    ],
+    "Reduced_Capability": [
+      "RedCap",
+      "reduced capabilit",
+      "NR-Light"
+    ],
+    "duplex": [
+      "half-duplex",
+      "Half-Duplex",
+      "full-duplex",
+      "paired spectrum",
+      "SUL",
+      "supplementary uplink",
+      "TDD",
+      "FDD",
+      "cross-link interference"
+    ],
+    "wake_up": [
+      "wake-up signal",
+      "WUS",
+      "LP-WUS",
+      "low-power wake"
+    ],
+    "waveform": [
+      "OFDM",
+      "baseband signal",
+      "subcarrier spacing",
+      "numerology",
+      "CP-OFDM",
+      "DFT-s-OFDM",
+      "resource grid"
+    ]
+  },
+  "section_number_patterns": {
+    "38.211-4": "timing",
+    "38.211-5.1": "channel_coding",
+    "38.211-5.4": "channel_coding",
+    "38.211-6.3.1": "PUSCH",
+    "38.211-6.3.2": "PUCCH",
+    "38.211-6.3.3": "random_access",
+    "38.211-6.4.1.1": "PUSCH",
+    "38.211-6.4.1.2": "PUSCH",
+    "38.211-6.4.1.3": "PUCCH",
+    "38.211-6.4.1.4": "PUSCH",
+    "38.211-7.3.1": "PDSCH",
+    "38.211-7.3.2": "PDCCH",
+    "38.211-7.4.1.1": "PDSCH",
+    "38.211-7.4.1.2": "PDSCH",
+    "38.211-7.4.1.3": "PDCCH",
+    "38.211-7.4.1.4": "SSB",
+    "38.211-7.4.1.5": "CSI",
+    "38.211-7.4.1.7": "positioning",
+    "38.211-7.4.2": "SSB",
+    "38.211-7.4.3": "SSB",
+    "38.211-7.4.4": "wake_up",
+    "38.211-7.4.5": "SSB",
+    "38.211-8": "sidelink",
+    "38.211-16": "NR-U",
+    "38.212-5": "channel_coding",
+    "38.212-6": "channel_coding",
+    "38.212-7": "channel_coding",
+    "38.212-8": "sidelink",
+    "38.212-16": "NR-U",
+    "38.213-4": "timing",
+    "38.213-7": "power_control",
+    "38.213-8": "random_access",
+    "38.213-9": "PUCCH",
+    "38.213-10": "PDCCH",
+    "38.213-11.1": "timing",
+    "38.213-16": "sidelink",
+    "38.214-5": "PDSCH",
+    "38.214-5.1": "PDSCH",
+    "38.214-5.1.5": "beam",
+    "38.214-5.2": "CSI",
+    "38.214-6": "PUSCH",
+    "38.214-6.1": "PUSCH",
+    "38.214-8": "sidelink",
+    "38.214-16": "NR-U",
+    "38.291-4": "Ambient_IoT",
+    "38.291-5": "Ambient_IoT",
+    "38.291-6": "Ambient_IoT",
+    "38.291-7": "Ambient_IoT",
+    "38.291-8": "Ambient_IoT",
+    "38.291-9": "Ambient_IoT",
+    "38.201-4.1.1A": "Ambient_IoT",
+    "38.213-17": "Reduced_Capability",
+    "38.213-20": "NCR"
+  },
+  "text_domain_keywords": {
+    "beam": [
+      "beam",
+      "TCI",
+      "QCL",
+      "spatial"
+    ],
+    "CSI": [
+      "CSI",
+      "CQI",
+      "PMI",
+      "RI",
+      "channel state"
+    ],
+    "MIMO": [
+      "MIMO",
+      "codebook",
+      "precoding",
+      "layer",
+      "rank"
+    ],
+    "PUSCH": [
+      "PUSCH",
+      "uplink shared",
+      "transform precoding"
+    ],
+    "PDSCH": [
+      "PDSCH",
+      "downlink shared"
+    ],
+    "PDCCH": [
+      "PDCCH",
+      "DCI",
+      "search space",
+      "CORESET"
+    ],
+    "PUCCH": [
+      "PUCCH",
+      "UCI",
+      "HARQ-ACK"
+    ],
+    "HARQ": [
+      "HARQ",
+      "retransmission",
+      "ACK/NACK"
+    ],
+    "timing": [
+      "timing",
+      "slot",
+      "symbol",
+      "frame"
+    ],
+    "power_control": [
+      "power",
+      "TPC",
+      "Tx switching"
+    ],
+    "sidelink": [
+      "sidelink",
+      "V2X",
+      "PC5"
+    ],
+    "positioning": [
+      "positioning",
+      "PRS",
+      "location"
+    ],
+    "NTN": [
+      "NTN",
+      "satellite",
+      "Doppler"
+    ],
+    "NR-U": [
+      "NR-U",
+      "unlicensed",
+      "LBT"
+    ]
+  },
+  "new_domain_keywords": {
+    "NR-U": {
+      "keywords": [
+        "NR-U",
+        "unlicensed",
+        "LAA",
+        "LBT",
+        "listen before talk",
+        "spectrum sharing",
+        "coexistence"
+      ],
+      "description": "NR operation in unlicensed spectrum",
+      "related_trs": [
+        "38.889"
+      ]
+    },
+    "ISAC": {
+      "keywords": [
+        "ISAC",
+        "sensing",
+        "integrated sensing",
+        "monostatic",
+        "radar",
+        "target detection",
+        "imaging"
+      ],
+      "description": "Integrated Sensing and Communication",
+      "related_trs": [
+        "38.765"
+      ]
+    },
+    "Ambient_IoT": {
+      "keywords": [
+        "ambient IoT",
+        "backscatter",
+        "ultra-low power",
+        "µW",
+        "passive",
+        "energy harvesting",
+        "RFID"
+      ],
+      "description": "Ambient IoT for ultra-low power devices",
+      "related_trs": [
+        "38.769",
+        "38.291"
+      ]
+    },
+    "Reduced_Capability": {
+      "keywords": [
+        "RedCap",
+        "reduced capability",
+        "NR-Light",
+        "wearable",
+        "industrial sensor"
+      ],
+      "description": "Reduced capability NR devices",
+      "related_trs": [
+        "38.875"
+      ]
+    },
+    "XR": {
+      "keywords": [
+        "XR",
+        "extended reality",
+        "VR",
+        "AR",
+        "MR",
+        "immersive",
+        "metaverse"
+      ],
+      "description": "Extended Reality services",
+      "related_trs": [
+        "38.838"
+      ]
+    },
+    "UAV": {
+      "keywords": [
+        "UAV",
+        "drone",
+        "unmanned aerial",
+        "aerial",
+        "flying UE"
+      ],
+      "description": "UAV/Drone communications",
+      "related_trs": [
+        "38.854"
+      ]
+    },
+    "URLLC": {
+      "keywords": [
+        "URLLC",
+        "ultra-reliable",
+        "low latency",
+        "IIOT",
+        "industrial IoT",
+        "TSC",
+        "time sensitive"
+      ],
+      "description": "Ultra-Reliable Low-Latency Communication",
+      "related_trs": [
+        "38.824",
+        "38.825"
+      ]
+    },
+    "DSS": {
+      "keywords": [
+        "DSS",
+        "dynamic spectrum sharing",
+        "LTE coexistence",
+        "spectrum coexistence"
+      ],
+      "description": "Dynamic Spectrum Sharing with LTE",
+      "related_trs": []
+    },
+    "FR2": {
+      "keywords": [
+        "FR2",
+        "mmWave",
+        "millimeter wave",
+        "high frequency",
+        "52.6 GHz",
+        "71 GHz"
+      ],
+      "description": "Frequency Range 2 (mmWave) operations",
+      "related_trs": [
+        "38.807",
+        "38.808"
+      ]
+    },
+    "RIS": {
+      "keywords": [
+        "RIS",
+        "reconfigurable intelligent surface",
+        "IRS",
+        "smart surface",
+        "passive relay"
+      ],
+      "description": "Reconfigurable Intelligent Surfaces",
+      "related_trs": []
+    }
+  },
+  "existing_domains": [
+    "beam",
+    "MIMO",
+    "CSI",
+    "PDCCH",
+    "PDSCH",
+    "PUSCH",
+    "PUCCH",
+    "power_control",
+    "timing",
+    "HARQ",
+    "sidelink",
+    "positioning",
+    "NTN",
+    "duplex",
+    "AI_ML",
+    "wake_up",
+    "coverage",
+    "cross_spec",
+    "mobility",
+    "multi_TRP",
+    "MBS",
+    "SDT",
+    "channel_coding",
+    "IAB",
+    "NOMA",
+    "NCR"
+  ],
+  "section_id_overrides": {
+    "_comment": "Cross-validation patches (logs/tsg/RAN/domain-vocab/cross_validation/patches_RAN1.json, 2026-04-25). 가장 긴 prefix 매칭 우선. 값이 '__NONE__' 이면 의도적 unmapped (35-domain 적합 없음).",
+    "38.211-7.4.3.2": "SSB",
+    "38.213-4.4": "SSB",
+    "38.211-4.4.4.3": "__NONE__",
+    "38.213-12": "__NONE__",
+    "38.211-6.4.1.1.3": "MIMO",
+    "38.214-5.2.1.5.1": "CSI",
+    "38.211-6.3.2.6.4": "PUCCH",
+    "38.212-6.3.2.4.1.5": "PUSCH",
+    "38.211-5.3.1": "waveform",
+    "38.212-6.3.2.4.1.4": "PUSCH",
+    "38.211-7.4.5.1": "wake_up",
+    "38.211-7.4.5.1.2": "wake_up",
+    "38.211-5.4": "waveform",
+    "38.213-11.3": "power_control",
+    "38.211-8.2.5": "sidelink",
+    "38.212-7.3.1.4": "sidelink",
+    "38.214-6.1.2.1a": "duplex",
+    "38.214-6.2.1.5": "duplex",
+    "38.212-7.3.1.0.1": "sidelink",
+    "38.212-6.3.1.3.2": "channel_coding",
+    "38.212-6.3.2.4.1": "channel_coding",
+    "38.214-8.5.2.3": "sidelink",
+    "38.212-6.3.2.2.2": "channel_coding",
+    "38.212-6.3.1.3": "channel_coding",
+    "38.211-8.4.1.4": "sidelink",
+    "38.212-6.3.1.4.2": "channel_coding",
+    "38.214-6.2": "CSI"
+  }
+}

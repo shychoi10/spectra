@@ -1,0 +1,71 @@
+{
+  "metadata": {
+    "version": "1.0",
+    "created": "2026-04-14",
+    "description": "Phase-9 CQ — RAN4 TR Section 시맨틱 검색 검증 (Neo4j 기반 독립 설계)"
+  },
+  "questions": [
+    {
+      "id": "RAN4-TR-CQ-001",
+      "category": "기술키워드검색",
+      "question": "NR RF co-existence study for new radio access technology",
+      "search_query": "NR RF coexistence new radio access technology sub-6GHz above-6GHz bands",
+      "expected_sections": [
+        "38.803"
+      ],
+      "selection_method": "Neo4j: MATCH (tr:TechnicalReport {trNumber:'38.803'}) — NR RF study TR",
+      "match_mode": "prefix",
+      "recall_at": 10
+    },
+    {
+      "id": "RAN4-TR-CQ-002",
+      "category": "기술키워드검색",
+      "question": "OTA testing methodology for NR UE",
+      "search_query": "OTA over-the-air testing methodology NR UE RF RRM demodulation",
+      "expected_sections": [
+        "38.810",
+        "38.827"
+      ],
+      "selection_method": "Neo4j: MATCH (tr:TechnicalReport) WHERE tr.trTitle CONTAINS 'OTA'",
+      "match_mode": "prefix",
+      "recall_at": 10
+    },
+    {
+      "id": "RAN4-TR-CQ-003",
+      "category": "기술키워드검색",
+      "question": "IAB integrated access backhaul RF requirements study",
+      "search_query": "IAB integrated access backhaul RF requirements NR node",
+      "expected_sections": [
+        "38.809"
+      ],
+      "selection_method": "Neo4j: MATCH (tr:TechnicalReport {trNumber:'38.809'}) — IAB RF study",
+      "match_mode": "prefix",
+      "recall_at": 10
+    },
+    {
+      "id": "RAN4-TR-CQ-004",
+      "category": "기술키워드검색",
+      "question": "NR sidelink V2X RF requirements",
+      "search_query": "NR sidelink V2X vehicle radio requirements PC5 frequency band",
+      "expected_sections": [
+        "38.886",
+        "38.785"
+      ],
+      "selection_method": "Neo4j: MATCH (tr:TechnicalReport) WHERE tr.trTitle CONTAINS 'sidelink' OR tr.trTitle CONTAINS 'V2X'",
+      "match_mode": "prefix",
+      "recall_at": 10
+    },
+    {
+      "id": "RAN4-TR-CQ-005",
+      "category": "기술키워드검색",
+      "question": "NTN non-terrestrial network RF aspects satellite",
+      "search_query": "NTN non-terrestrial network RF coexistence satellite NR solutions",
+      "expected_sections": [
+        "38.863"
+      ],
+      "selection_method": "Neo4j: MATCH (tr:TechnicalReport {trNumber:'38.863'}) — NTN RF study",
+      "match_mode": "prefix",
+      "recall_at": 10
+    }
+  ]
+}

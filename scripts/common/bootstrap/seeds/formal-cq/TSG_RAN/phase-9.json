@@ -1,0 +1,589 @@
+{
+  "metadata": {
+    "version": "1.0",
+    "created": "2026-06-13",
+    "description": "Phase-9 TSG_RAN TR Section 시맨틱 검색 CQ — expected_sections는 절 TITLE(구조적 독립 신호)에서 도출, 검색이 그 절 본문을 연결하는지 검증(§0.5 순환논증 회피).",
+    "spec": "docs/tsg/RAN/formal/TSG_RAN/phase-9/README.md (검색 검증 절차)",
+    "ground_truth_source": "vectordb/parsed/tr/TSG_RAN/{trNumber}/chunks.json 절 제목 인벤토리",
+    "categories": {
+      "scenario_1": "기술 키워드로 TR 본문 검색 (Vector 단독)",
+      "scenario_2": "TR 번호 + 키워드 조합 (Vector + 메타 필터)",
+      "scenario_3": "Release/Status + 키워드 조합",
+      "scenario_4": "TR→TS 영향 [DEFER: TRImpact 는 Phase-5 가 Neo4j 에 적재·검증, 이 검증기는 Qdrant 검색 전용]",
+      "scenario_5": "TR 간 참조 [DEFER: 참조 KG 부재]",
+      "scenario_6": "Cross-DB [DEFER: TSG_RAN은 TR 단일 코퍼스]",
+      "scenario_7": "cross-lingual(한국어) 시맨틱",
+      "filter": "메타데이터 필터링",
+      "edge": "엣지 케이스",
+      "kg_link": "KG↔VDB 무결성 [별도 02_kg_vdb_crosscheck.py]",
+      "llm": "LLM 답변 [DEFER: 합성=Claude 직접]"
+    },
+    "success_criteria": {
+      "recall_threshold": ">=0.5 (prefix)",
+      "filter_accuracy": "100%"
+    },
+    "active_count": 29,
+    "defer_count": 7
+  },
+  "questions": [
+    {
+      "id": "TSGTR-CQ-1-1",
+      "category": "scenario_1",
+      "scenario": "시나리오 1: 기술 키워드로 TR 본문 검색",
+      "question": "위성 비지상 네트워크 아키텍처 옵션",
+      "search_query": "satellite non-terrestrial network architecture options",
+      "filters": {},
+      "expected_sections": [
+        "38.811-4.7",
+        "38.811-4.3"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10",
+      "description": "§4.7 NTN architecture options / §4.3 satellite·aerial access network principles"
+    },
+    {
+      "id": "TSGTR-CQ-1-2",
+      "category": "scenario_1",
+      "scenario": "시나리오 1: 기술 키워드로 TR 본문 검색",
+      "question": "Ambient IoT 단말 전력 소비",
+      "search_query": "ambient IoT device power consumption energy harvesting",
+      "filters": {},
+      "expected_sections": [
+        "38.848-5.1"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10",
+      "description": "§5.1 Device power consumption"
+    },
+    {
+      "id": "TSGTR-CQ-1-3",
+      "category": "scenario_1",
+      "scenario": "시나리오 1: 기술 키워드로 TR 본문 검색",
+      "question": "52.6 GHz 초과 대역 스펙트럼 가용성",
+      "search_query": "NR operation beyond 52.6 GHz global spectrum availability use cases",
+      "filters": {},
+      "expected_sections": [
+        "38.807-4.1",
+        "38.807-5.1"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10",
+      "description": "§4.1 Overview of Global Spectrum Availability / §5.1 Use Cases"
+    },
+    {
+      "id": "TSGTR-CQ-1-4",
+      "category": "scenario_1",
+      "scenario": "시나리오 1: 기술 키워드로 TR 본문 검색",
+      "question": "Carrier Aggregation 및 Dual Connectivity",
+      "search_query": "carrier aggregation and dual connectivity in NR",
+      "filters": {},
+      "expected_sections": [
+        "38.912-8.6"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10",
+      "description": "§8.6 Carrier Aggregation / Dual Connectivity"
+    },
+    {
+      "id": "TSGTR-CQ-1-5",
+      "category": "scenario_1",
+      "scenario": "시나리오 1: 기술 키워드로 TR 본문 검색",
+      "question": "Peak data rate 핵심 성능 지표",
+      "search_query": "peak data rate key performance indicator requirement",
+      "filters": {},
+      "expected_sections": [
+        "38.913-7.1"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10",
+      "description": "§7.1 Peak data rate"
+    },
+    {
+      "id": "TSGTR-CQ-1-6",
+      "category": "scenario_1",
+      "scenario": "시나리오 1: 기술 키워드로 TR 본문 검색",
+      "question": "대규모 연결 밀도 요구사항",
+      "search_query": "connection density requirement for massive connectivity",
+      "filters": {},
+      "expected_sections": [
+        "38.913-7.17"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10",
+      "description": "§7.17 Connection density"
+    },
+    {
+      "id": "TSGTR-CQ-1-7",
+      "category": "scenario_1",
+      "scenario": "시나리오 1: 기술 키워드로 TR 본문 검색",
+      "question": "V2X 및 공공안전 측위 요구사항",
+      "search_query": "positioning requirements for V2X and public safety",
+      "filters": {},
+      "expected_sections": [
+        "38.845"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10",
+      "description": "38.845 전체가 V2X·public safety 측위 요구 TR (§4.2 V2X / §4.3 Public safety / §5.x)"
+    },
+    {
+      "id": "TSGTR-CQ-1-8",
+      "category": "scenario_1",
+      "scenario": "시나리오 1: 기술 키워드로 TR 본문 검색",
+      "question": "Layer 2 PDCP 부계층 기능",
+      "search_query": "PDCP sublayer layer 2 functions overview",
+      "filters": {},
+      "expected_sections": [
+        "38.912-9.4",
+        "38.912-9.1"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10",
+      "description": "§9.4 PDCP Sublayer / §9.1 Overview of Layer 2 functions"
+    },
+    {
+      "id": "TSGTR-CQ-2-1",
+      "category": "scenario_2",
+      "scenario": "시나리오 2: TR 번호 + 기술 키워드 조합 검색",
+      "question": "NTN 배치를 위한 NR 변경사항",
+      "search_query": "NR modifications to support non-terrestrial network deployment",
+      "filters": {
+        "trNumber": "38.811"
+      },
+      "expected_sections": [
+        "38.811-7.3",
+        "38.811-7.1"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 5,
+      "success_criteria": "Recall@5",
+      "description": "§7.3 NR modifications / §7.1 Specific constraints associated to NTN"
+    },
+    {
+      "id": "TSGTR-CQ-2-2",
+      "category": "scenario_2",
+      "scenario": "시나리오 2: TR 번호 + 기술 키워드 조합 검색",
+      "question": "제어 평면 및 사용자 평면 지연",
+      "search_query": "control plane and user plane latency",
+      "filters": {
+        "trNumber": "38.913"
+      },
+      "expected_sections": [
+        "38.913-7.4",
+        "38.913-7.5"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 5,
+      "success_criteria": "Recall@5",
+      "description": "§7.4 Control plane latency / §7.5 User plane latency"
+    },
+    {
+      "id": "TSGTR-CQ-2-3",
+      "category": "scenario_2",
+      "scenario": "시나리오 2: TR 번호 + 기술 키워드 조합 검색",
+      "question": "Ambient IoT 커버리지와 지연",
+      "search_query": "coverage and latency for ambient IoT",
+      "filters": {
+        "trNumber": "38.848"
+      },
+      "expected_sections": [
+        "38.848-5.3",
+        "38.848-5.6"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 5,
+      "success_criteria": "Recall@5",
+      "description": "§5.3 Coverage / §5.6 Latency"
+    },
+    {
+      "id": "TSGTR-CQ-2-4",
+      "category": "scenario_2",
+      "scenario": "시나리오 2: TR 번호 + 기술 키워드 조합 검색",
+      "question": "네트워크 슬라이싱 지원",
+      "search_query": "network slicing support",
+      "filters": {
+        "trNumber": "38.912"
+      },
+      "expected_sections": [
+        "38.912-12"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 5,
+      "success_criteria": "Recall@5",
+      "description": "§12 Support for Network Slicing"
+    },
+    {
+      "id": "TSGTR-CQ-3-1",
+      "category": "scenario_3",
+      "scenario": "시나리오 3: Status/Release + 키워드 조합 검색",
+      "question": "Rel-18 Ambient IoT",
+      "search_query": "ambient IoT",
+      "filters": {
+        "release": "Rel-18"
+      },
+      "expected_sections": [
+        "38.848"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10",
+      "description": "Rel-18 TR 중 ambient IoT = 38.848 (그 외 38.882/38.893)"
+    },
+    {
+      "id": "TSGTR-CQ-3-2",
+      "category": "scenario_3",
+      "scenario": "시나리오 3: Status/Release + 키워드 조합 검색",
+      "question": "Rel-19 차세대 무선접속 KPI",
+      "search_query": "key performance indicators for next generation radio access",
+      "filters": {
+        "release": "Rel-19"
+      },
+      "expected_sections": [
+        "38.913",
+        "38.912"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10",
+      "description": "Rel-19 TR = 38.912/38.913"
+    },
+    {
+      "id": "TSGTR-CQ-3-3",
+      "category": "scenario_3",
+      "scenario": "시나리오 3: Status/Release + 키워드 조합 검색",
+      "question": "Rel-20 6G 시나리오·요구사항",
+      "search_query": "6G scenarios and requirements next generation",
+      "filters": {
+        "release": "Rel-20"
+      },
+      "expected_sections": [
+        "38.914"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10",
+      "description": "Rel-20 유일 TR = 38.914. 입력 TR 10종이 모두 Completed 라 status=Draft 필터는 TR 을 하나도 고르지 못하므로, 같은 TR 을 고르는 release 필터로 바꿨다(기대 TR 은 그대로)"
+    },
+    {
+      "id": "TSGTR-CQ-7-1",
+      "category": "scenario_7",
+      "scenario": "시나리오 7: 시맨틱 검색 (한국어)",
+      "question": "비지상 네트워크 위성 통신",
+      "search_query": "비지상 네트워크 위성 통신",
+      "filters": {},
+      "expected_sections": [
+        "38.811"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10",
+      "description": "cross-lingual NTN satellite → 38.811"
+    },
+    {
+      "id": "TSGTR-CQ-7-2",
+      "category": "scenario_7",
+      "scenario": "시나리오 7: 시맨틱 검색 (한국어)",
+      "question": "앰비언트 IoT 단말 전력",
+      "search_query": "앰비언트 IoT 단말 전력 소비",
+      "filters": {},
+      "expected_sections": [
+        "38.848"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10",
+      "description": "cross-lingual ambient IoT power → 38.848"
+    },
+    {
+      "id": "TSGTR-CQ-7-3",
+      "category": "scenario_7",
+      "scenario": "시나리오 7: 시맨틱 검색 (한국어)",
+      "question": "차세대 무선접속 핵심 성능 지표",
+      "search_query": "차세대 무선접속 핵심 성능 지표",
+      "filters": {},
+      "expected_sections": [
+        "38.913"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10",
+      "description": "cross-lingual next-gen KPI → 38.913"
+    },
+    {
+      "id": "TSGTR-CQ-7-4",
+      "category": "scenario_7",
+      "scenario": "시나리오 7: 시맨틱 검색 (한국어)",
+      "question": "네트워크 슬라이싱 지원",
+      "search_query": "네트워크 슬라이싱 지원",
+      "filters": {},
+      "expected_sections": [
+        "38.912"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "Recall@10",
+      "description": "cross-lingual network slicing → 38.912"
+    },
+    {
+      "id": "TSGTR-CQ-F-1",
+      "category": "filter",
+      "scenario": "메타데이터 필터링 테스트",
+      "question": "채널 모델 (38.811 한정)",
+      "search_query": "channel model link level simulation",
+      "filters": {
+        "trNumber": "38.811"
+      },
+      "expected_sections": [],
+      "match_mode": "filter_check",
+      "recall_at": 10,
+      "success_criteria": "모든 결과 trNumber=38.811",
+      "description": "trNumber 필터 → 38.811 섹션만"
+    },
+    {
+      "id": "TSGTR-CQ-F-2",
+      "category": "filter",
+      "scenario": "메타데이터 필터링 테스트",
+      "question": "규제 서비스 (Annex 한정)",
+      "search_query": "regulatory services emergency calls lawful intercept",
+      "filters": {
+        "isAnnex": true
+      },
+      "expected_sections": [],
+      "match_mode": "filter_check",
+      "recall_at": 10,
+      "success_criteria": "모든 결과 isAnnex=true",
+      "description": "isAnnex 필터 → Annex 섹션만 (38.882 A.x 등)"
+    },
+    {
+      "id": "TSGTR-CQ-F-3",
+      "category": "filter",
+      "scenario": "메타데이터 필터링 테스트",
+      "question": "Scope·Conclusion (level=1 한정)",
+      "search_query": "scope and conclusions of the study",
+      "filters": {
+        "level": 1
+      },
+      "expected_sections": [],
+      "match_mode": "filter_check",
+      "recall_at": 10,
+      "success_criteria": "모든 결과 level=1",
+      "description": "level=1 필터 → H1 섹션만"
+    },
+    {
+      "id": "TSGTR-CQ-F-4",
+      "category": "filter",
+      "scenario": "메타데이터 필터링 테스트",
+      "question": "Rel-20 한정",
+      "search_query": "6G scenarios requirements",
+      "filters": {
+        "release": "Rel-20"
+      },
+      "expected_sections": [],
+      "match_mode": "filter_check",
+      "recall_at": 10,
+      "success_criteria": "모든 결과 release=Rel-20",
+      "description": "release=Rel-20 필터 → 38.914 섹션만 (유일 Rel-20)"
+    },
+    {
+      "id": "TSGTR-CQ-E-1",
+      "category": "edge",
+      "scenario": "엣지 케이스 테스트",
+      "question": "",
+      "search_query": "",
+      "filters": {},
+      "expected_sections": [],
+      "match_mode": "noise_check",
+      "recall_at": 5,
+      "success_criteria": "빈 결과/에러",
+      "description": "빈 쿼리 → 임베딩 생략, 빈 결과",
+      "max_score": 0.0
+    },
+    {
+      "id": "TSGTR-CQ-E-2",
+      "category": "edge",
+      "scenario": "엣지 케이스 테스트",
+      "question": "존재하지 않는 TR",
+      "search_query": "test query non-existent report",
+      "filters": {
+        "trNumber": "99.999"
+      },
+      "expected_sections": [],
+      "match_mode": "noise_check",
+      "recall_at": 5,
+      "success_criteria": "빈 결과(0건)",
+      "description": "존재하지 않는 trNumber → 빈 결과",
+      "max_score": 0.0
+    },
+    {
+      "id": "TSGTR-CQ-E-3",
+      "category": "edge",
+      "scenario": "엣지 케이스 테스트",
+      "question": "매우 긴 쿼리 (NTN 중심)",
+      "search_query": "This is an intentionally long query to test handling of long inputs. It discusses non-terrestrial networks including satellite and HAPS access, propagation delay and Doppler shift, coverage patterns, NTN architecture options, and the NR modifications needed to support non-terrestrial network deployment scenarios in 5G systems as studied by 3GPP in its technical reports.",
+      "filters": {},
+      "expected_sections": [
+        "38.811"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "정상 결과 반환",
+      "description": "긴 쿼리(NTN) → 38.811 정상 반환"
+    },
+    {
+      "id": "TSGTR-CQ-E-4",
+      "category": "edge",
+      "scenario": "엣지 케이스 테스트",
+      "question": "특수문자",
+      "search_query": "!@#$%^&*()",
+      "filters": {},
+      "expected_sections": [],
+      "match_mode": "noise_check",
+      "recall_at": 5,
+      "success_criteria": "낮은 유사도 (의미매칭 floor 미만)",
+      "description": "특수문자 → 정상 처리·낮은 score (max_score 0.4 = probe 의미매칭 floor 0.61~0.76 미만 근거)",
+      "max_score": 0.4
+    },
+    {
+      "id": "TSGTR-CQ-E-5",
+      "category": "edge",
+      "scenario": "엣지 케이스 테스트",
+      "question": "Introduction·Scope (38.848)",
+      "search_query": "introduction and scope of this technical report study",
+      "filters": {
+        "trNumber": "38.848"
+      },
+      "expected_sections": [
+        "38.848-Introduction",
+        "38.848-1"
+      ],
+      "match_mode": "exact_any",
+      "recall_at": 10,
+      "success_criteria": "Introduction 또는 Scope(1) 포함",
+      "description": "38.848 도입부 검색 (exact_any)"
+    },
+    {
+      "id": "TSGTR-CQ-E-6",
+      "category": "edge",
+      "scenario": "엣지 케이스 테스트",
+      "question": "소형 TR 본문 확인 (38.882)",
+      "search_query": "lawful intercept and emergency calls regulatory aspects in non-terrestrial networks",
+      "filters": {
+        "trNumber": "38.882"
+      },
+      "expected_sections": [
+        "38.882-A.2",
+        "38.882-4.4"
+      ],
+      "match_mode": "prefix",
+      "recall_at": 10,
+      "success_criteria": "38.882 본문 정상 반환",
+      "description": "§A.2 Lawful intercept / §4.4 LCS and NTN — 소형 TR retrievable 확인"
+    },
+    {
+      "id": "TSGTR-CQ-4-1",
+      "category": "scenario_4",
+      "scenario": "시나리오 4: TR→TS 영향",
+      "question": "TR이 영향을 미치는 TS 섹션",
+      "search_query": "TR impact on TS",
+      "filters": {},
+      "expected_sections": [],
+      "match_mode": "none",
+      "recall_at": 10,
+      "defer": true,
+      "defer_reason": "TRImpact 는 Phase-5 가 Neo4j 7692 에 적재하고 적재기 verify 로 검사한다. 이 검증기는 Qdrant 검색만 본다",
+      "description": "N/A: TR→TS 영향은 KG 질의 대상이라 의미검색 검증 범위 밖"
+    },
+    {
+      "id": "TSGTR-CQ-4-2",
+      "category": "scenario_4",
+      "scenario": "시나리오 4: TR→TS 영향",
+      "question": "NTN 연구가 반영된 TS",
+      "search_query": "NTN study reflected in TS",
+      "filters": {},
+      "expected_sections": [],
+      "match_mode": "none",
+      "recall_at": 10,
+      "defer": true,
+      "defer_reason": "TRImpact 는 Phase-5 가 Neo4j 7692 에 적재하고 적재기 verify 로 검사한다. 이 검증기는 Qdrant 검색만 본다",
+      "description": "N/A: TR→TS 영향은 KG 질의 대상이라 의미검색 검증 범위 밖"
+    },
+    {
+      "id": "TSGTR-CQ-5-1",
+      "category": "scenario_5",
+      "scenario": "시나리오 5: TR 간 참조",
+      "question": "NTN 관련 TR 공통 주제 (38.811/38.882/38.893)",
+      "search_query": "NTN common topic across TRs",
+      "filters": {},
+      "expected_sections": [],
+      "match_mode": "none",
+      "recall_at": 10,
+      "defer": true,
+      "defer_reason": "TR 간 명시적 참조 KG 부재",
+      "description": "N/A: 주제적 연관은 의미검색으로 가능하나 명시 참조 엣지 없음"
+    },
+    {
+      "id": "TSGTR-CQ-6-1",
+      "category": "scenario_6",
+      "scenario": "시나리오 6: Cross-DB",
+      "question": "TDoc/TS/CR ↔ TR 교차 검색",
+      "search_query": "cross corpus TDoc TS CR to TR",
+      "filters": {},
+      "expected_sections": [],
+      "match_mode": "none",
+      "recall_at": 10,
+      "defer": true,
+      "defer_reason": "TSG_RAN은 TDoc/TS/CR 코퍼스 부재(study TR만)",
+      "description": "N/A: TSG_RAN 타깃은 TR 단일 코퍼스"
+    },
+    {
+      "id": "TSGTR-CQ-6-2",
+      "category": "scenario_6",
+      "scenario": "시나리오 6: Cross-DB",
+      "question": "타 WG 코퍼스와 교차",
+      "search_query": "cross WG corpus to TSG_RAN TR",
+      "filters": {},
+      "expected_sections": [],
+      "match_mode": "none",
+      "recall_at": 10,
+      "defer": true,
+      "defer_reason": "WG 간 cross-DB는 별도 cross-WG retrieval 설계",
+      "description": "N/A: cross-WG는 docs/capability/answer/standards/cross_wg_retrieval.md 경로"
+    },
+    {
+      "id": "TSGTR-CQ-K-1",
+      "category": "kg_link",
+      "scenario": "KG 연결 무결성",
+      "question": "Qdrant trNumber 집합 == Neo4j TechnicalReport 집합 (10)",
+      "search_query": "",
+      "filters": {},
+      "expected_sections": [],
+      "match_mode": "none",
+      "recall_at": 10,
+      "defer": true,
+      "defer_reason": "별도 스크립트 02_kg_vdb_crosscheck.py로 실행(양 DB live)",
+      "description": "실행 가능: KG↔VDB 교차검증은 02_kg_vdb_crosscheck.py 참조"
+    },
+    {
+      "id": "TSGTR-CQ-LLM-1",
+      "category": "llm",
+      "scenario": "LLM 답변",
+      "question": "TR 주제 자연어 요약",
+      "search_query": "summarize TR topic",
+      "filters": {},
+      "expected_sections": [],
+      "match_mode": "none",
+      "recall_at": 10,
+      "defer": true,
+      "defer_reason": "답변 합성=Claude 직접(§1.2), 본 검증기는 retrieval 전용",
+      "description": "N/A: LLM 합성은 검색 검증 범위 밖"
+    }
+  ]
+}

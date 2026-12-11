@@ -1,0 +1,41 @@
+# Qdrant 벡터 저장소 — 이 저장소에서 유일한 인스턴스.
+#
+# 이 파일을 추가하기 전에는 Qdrant를 `docker run`으로 수동 실행하여,
+# 마운트 설정이 git이 아닌 Docker 데몬에만 기록되어 있었다. 저장소를 복제한
+# 환경에서 인스턴스를 구성할 선언이 없었고, `check_compose_bind_paths.py`도
+# 마운트 규칙 위반을 검사할 수 없었다. Neo4j 인스턴스 6개에 적용한 규약
+# (엔진 저장소 = named volume · 프로젝트 데이터 = 읽기전용 상대경로 bind) 을
+# Qdrant 에도 그대로 적용한다.
+#
+# Spec: CLAUDE.md §1.2 (볼륨은 영구경로) · §5.6 (상대경로 원칙)
+name: qdrant
+
+services:
+  # 단일 인스턴스가 WG별 TDoc·메일·CR·TR·TS·Resolution 컬렉션을 처리한다.
+  # WG마다 구분되는 Neo4j와 달리 여러 파티션에서 사용하므로,
+  # 서비스 설정을 WG phase가 아닌 저장소 공통 경로(`scripts/common/`)에 둔다.
+  qdrant:
+    # 태그를 고정한다. `latest`를 사용하면 저장소를 복제한 환경에서 같은 저장 형식에
+    # 다른 엔진 버전이 연결될 수 있으며, 엔진이 저장 형식을 업그레이드하면 되돌릴 수 없다.
+    image: qdrant/qdrant:v1.16.3@sha256:0425e3e03e7fd9b3dc95c4214546afe19de2eb2e28ca621441a56663ac6e1f46
+    container_name: qdrant
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6333:6333"   # REST
+      - "127.0.0.1:6334:6334"   # gRPC
+    volumes:
+      # 엔진 저장소는 named volume이다. 저장소 내부 경로를 bind하면 ① 엔진 데이터가 작업
+      # 트리에 저장되고 ② 마운트 원본 경로가 없을 때 Docker가 오류 대신 root
+      # 소유의 빈 디렉터리를 생성한다. 이 경우 실패 대신 "컬렉션 0개"라는
+      # 정상 응답이 반환된다.
+      - qdrant-data:/qdrant/storage
+    healthcheck:
+      # 이미지에 curl과 wget이 없다. bash의 /dev/tcp로 REST 포트의 TCP 연결만 확인한다.
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  qdrant-data:

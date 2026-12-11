@@ -1,0 +1,814 @@
+{
+  "metadata": {
+    "version": "1.3.0",
+    "created": "2026-02-05",
+    "updated": "2026-10-30",
+    "description": "3GPP RAN1 도메인 용어 매핑 시스템 - 사용자 질문 용어와 TS 실제 용어 간 매핑",
+    "usage": "CQ 설계 시 쿼리 확장, RAG 검색어 확장, 0건 결과 시 대안 제안",
+    "enhancement_log": [
+      {
+        "version": "1.1.0",
+        "date": "2026-05-15",
+        "what": "F-2.0 sprint — Q1-Q4 critical feature alias 11 group 추가. spec body 용어 ↔ 38.306 capability item naming alias 매핑 (R1 root cause L4 layer fix). codebook_typeII / codebook_typeI / tci_state / tci_unified / tci_pdcch_candidate / control_resource_set / bfd_bfr / bfd_bfr_scell / bfd_bfr_multi_set / ltm / ltm_nrdc."
+      },
+      {
+        "version": "1.2.0",
+        "date": "2026-06-13",
+        "what": "Cross-lingual query bridging — grounded 표준 한국어 korean 표면형 13 group 추가. retrieve.expand_query_with_synonyms/identify_activated_groups 의 query-side activator(ts_terms+korean)로 순한국어 쿼리가 영문 ts_terms 확장을 트리거. capability-alias 11 group은 표준 한국어 표면형 부재로 미적용."
+      },
+      {
+        "version": "1.3.0",
+        "date": "2026-10-30",
+        "what": "Source-grounded LTM candidate-cell TCI vs PDCCH distinction; explicit unified TCI capabilities; PDCCH source sections. Original values preserved in feature_synonym_preimage.json."
+      }
+    ]
+  },
+  "synonyms": {
+    "beam": {
+      "description": "빔 관련 기술 용어",
+      "ts_terms": [
+        "TCI",
+        "QCL",
+        "spatial relation",
+        "CSI-RS",
+        "SSB",
+        "reference signal"
+      ],
+      "korean": [
+        "빔"
+      ],
+      "related_sections": [
+        "38.214-5.1.5",
+        "38.213-7",
+        "38.211-7.4.1"
+      ],
+      "context": "beam management, beam indication, beam reporting"
+    },
+    "MIMO": {
+      "description": "다중 안테나 기술 용어",
+      "ts_terms": [
+        "codebook",
+        "precoding",
+        "layer",
+        "rank",
+        "antenna port",
+        "SRS",
+        "DMRS"
+      ],
+      "korean": [
+        "다중 안테나",
+        "코드북",
+        "프리코딩"
+      ],
+      "related_sections": [
+        "38.214-5.2",
+        "38.211-6.3",
+        "38.212-7.3"
+      ],
+      "context": "MIMO transmission, spatial multiplexing, diversity"
+    },
+    "CSI": {
+      "description": "채널 상태 정보 관련 용어",
+      "ts_terms": [
+        "CSI-RS",
+        "CSI-IM",
+        "CQI",
+        "PMI",
+        "RI",
+        "LI",
+        "channel state",
+        "feedback"
+      ],
+      "korean": [
+        "채널 상태 정보"
+      ],
+      "related_sections": [
+        "38.214-5.2.2",
+        "38.211-7.4.1",
+        "38.212-6.3.1"
+      ],
+      "context": "CSI reporting, CSI measurement, CSI-RS resource"
+    },
+    "PDCCH": {
+      "description": "물리 하향링크 제어 채널 용어",
+      "ts_terms": [
+        "DCI",
+        "search space",
+        "CORESET",
+        "blind decoding",
+        "CCE",
+        "aggregation level"
+      ],
+      "related_sections": [
+        "38.213-10",
+        "38.211-7.3",
+        "38.212-7.3"
+      ],
+      "context": "PDCCH monitoring, PDCCH candidate, control resource set"
+    },
+    "PDSCH": {
+      "description": "물리 하향링크 공유 채널 용어",
+      "ts_terms": [
+        "DMRS",
+        "PTRS",
+        "TBS",
+        "MCS",
+        "resource allocation",
+        "PRB"
+      ],
+      "related_sections": [
+        "38.214-5.1",
+        "38.211-7.4",
+        "38.212-7.2"
+      ],
+      "context": "PDSCH scheduling, PDSCH reception, data transmission"
+    },
+    "PUSCH": {
+      "description": "물리 상향링크 공유 채널 용어",
+      "ts_terms": [
+        "DMRS",
+        "PTRS",
+        "transform precoding",
+        "SRS",
+        "power control"
+      ],
+      "related_sections": [
+        "38.214-6.1",
+        "38.211-6.3",
+        "38.212-6.2"
+      ],
+      "context": "PUSCH transmission, UL scheduling, grant"
+    },
+    "PUCCH": {
+      "description": "물리 상향링크 제어 채널 용어",
+      "ts_terms": [
+        "UCI",
+        "HARQ-ACK",
+        "SR",
+        "CSI",
+        "format"
+      ],
+      "related_sections": [
+        "38.213-9",
+        "38.211-6.3",
+        "38.212-6.3"
+      ],
+      "context": "PUCCH resource, UCI multiplexing"
+    },
+    "power_control": {
+      "description": "전력 제어 관련 용어",
+      "ts_terms": [
+        "TPC",
+        "P0",
+        "alpha",
+        "PUSCH power",
+        "PUCCH power",
+        "SRS power"
+      ],
+      "korean": [
+        "전력 제어",
+        "전력제어"
+      ],
+      "related_sections": [
+        "38.213-7",
+        "38.214-6.1"
+      ],
+      "context": "UL power control, power headroom"
+    },
+    "timing": {
+      "description": "타이밍 관련 용어",
+      "ts_terms": [
+        "TA",
+        "timing advance",
+        "slot",
+        "symbol",
+        "OFDM",
+        "subcarrier spacing"
+      ],
+      "korean": [
+        "타이밍",
+        "타이밍 어드밴스"
+      ],
+      "related_sections": [
+        "38.213-4",
+        "38.211-4"
+      ],
+      "context": "timing adjustment, frame structure"
+    },
+    "HARQ": {
+      "description": "HARQ 관련 용어",
+      "ts_terms": [
+        "HARQ-ACK",
+        "retransmission",
+        "NDI",
+        "RV",
+        "HARQ process",
+        "feedback"
+      ],
+      "korean": [
+        "재전송"
+      ],
+      "related_sections": [
+        "38.213-9.1",
+        "38.214-5.1"
+      ],
+      "context": "HARQ operation, ACK/NACK feedback"
+    },
+    "sidelink": {
+      "description": "사이드링크 관련 용어",
+      "ts_terms": [
+        "SL",
+        "V2X",
+        "PSCCH",
+        "PSSCH",
+        "PSFCH",
+        "PC5"
+      ],
+      "korean": [
+        "사이드링크"
+      ],
+      "related_sections": [
+        "38.214-8",
+        "38.211-8",
+        "38.213-16"
+      ],
+      "context": "sidelink communication, V2X"
+    },
+    "positioning": {
+      "description": "측위 관련 용어",
+      "ts_terms": [
+        "PRS",
+        "SRS",
+        "positioning",
+        "RTT",
+        "AoA",
+        "ToA",
+        "DL-TDOA"
+      ],
+      "korean": [
+        "측위"
+      ],
+      "related_sections": [
+        "38.214-5.1.6",
+        "38.211-7.4.1"
+      ],
+      "context": "UE positioning, location service"
+    },
+    "NTN": {
+      "description": "비지상 네트워크 관련 용어",
+      "ts_terms": [
+        "satellite",
+        "HAPS",
+        "propagation delay",
+        "Doppler",
+        "ephemeris"
+      ],
+      "korean": [
+        "비지상",
+        "비지상망",
+        "비지상 네트워크",
+        "위성"
+      ],
+      "related_sections": [
+        "38.213-4.1",
+        "38.214-5.1"
+      ],
+      "context": "NR NTN, satellite communication"
+    },
+    "duplex": {
+      "description": "듀플렉스 관련 용어",
+      "ts_terms": [
+        "SBFD",
+        "TDD",
+        "FDD",
+        "flexible slot",
+        "CLI",
+        "cross-link interference"
+      ],
+      "korean": [
+        "듀플렉스"
+      ],
+      "related_sections": [
+        "38.213-11",
+        "38.214-5.1"
+      ],
+      "context": "duplex operation, half-duplex, full-duplex"
+    },
+    "AI_ML": {
+      "description": "AI/ML 관련 용어",
+      "ts_terms": [
+        "machine learning",
+        "neural network",
+        "inference",
+        "training",
+        "model"
+      ],
+      "korean": [
+        "인공지능",
+        "기계학습"
+      ],
+      "related_sections": [],
+      "context": "AI/ML for air interface, beam prediction, CSI compression"
+    },
+    "wake_up": {
+      "description": "Wake-up 관련 용어",
+      "ts_terms": [
+        "LP-WUS",
+        "WUR",
+        "low power",
+        "paging",
+        "DRX"
+      ],
+      "korean": [
+        "저전력",
+        "절전"
+      ],
+      "related_sections": [
+        "38.213-10",
+        "38.214-5.1"
+      ],
+      "context": "low power wake-up, power saving"
+    },
+    "coverage": {
+      "description": "커버리지 관련 용어",
+      "ts_terms": [
+        "repetition",
+        "PUSCH repetition",
+        "PDSCH repetition",
+        "CE",
+        "coverage enhancement"
+      ],
+      "korean": [
+        "커버리지",
+        "커버리지 향상"
+      ],
+      "related_sections": [
+        "38.214-5.1",
+        "38.214-6.1"
+      ],
+      "context": "coverage enhancement, cell edge"
+    },
+    "cross_spec": {
+      "description": "Cross-Spec 영향 관련",
+      "ts_terms": [
+        "affected spec",
+        "companion CR",
+        "OM spec",
+        "test spec"
+      ],
+      "related_sections": [],
+      "context": "CR의 다중 Spec 영향, 연관 변경"
+    },
+    "codebook_typeII": {
+      "description": "Type-II Codebook family (Q1) — spec body ↔ 38.306 capability item naming alias",
+      "ts_terms": [
+        "eType-II",
+        "typeII-r16",
+        "paramCombination",
+        "paramCombination-r16",
+        "enhanced Type II",
+        "enhanced Type-II",
+        "etype2R1-r16",
+        "etype2R2-r16",
+        "etype2CJT-r18",
+        "fetype2-r17",
+        "fetype2CJT-r18",
+        "DopplerCSI"
+      ],
+      "capability_aliases": {
+        "eType-II": [
+          "codebookParametersAddition-r16",
+          "codebookParametersAdditionPerBC-r16"
+        ],
+        "typeII-r16": [
+          "codebookParametersAddition-r16"
+        ],
+        "paramCombination-r16": [
+          "codebookParametersAddition-r16"
+        ],
+        "etype2R1-r16": [
+          "codebookParametersAddition-r16"
+        ],
+        "etype2R2-r16": [
+          "codebookParametersAddition-r16"
+        ],
+        "etype2CJT-r18": [
+          "codebookParametersetype2CJT-r18"
+        ],
+        "etype2DopplerCSI-r18": [
+          "codebookParametersetype2DopplerCSI-r18"
+        ],
+        "fetype2-r17": [
+          "codebookParametersfetype2-r17",
+          "codebookParametersfetype2PerBC-r17"
+        ],
+        "fetype2CJT-r18": [
+          "codebookParametersfetype2CJT-r18"
+        ],
+        "fetype2DopplerCSI-r18": [
+          "codebookParametersfetype2DopplerCSI-r18"
+        ]
+      },
+      "related_ies_38_331": [
+        "CodebookConfig",
+        "CodebookConfig-r16",
+        "CodebookConfig-r17",
+        "CodebookConfig-r18",
+        "CodebookConfig-r19"
+      ],
+      "related_sections": [
+        "38.214-5.2.2.2.5",
+        "38.214-5.2.2.2.7",
+        "38.214-5.2.2.2.8",
+        "38.306-4.2.7.2",
+        "38.133-9"
+      ],
+      "related_wids": [
+        "RP-182067",
+        "RP-242394"
+      ],
+      "context": "Rel-16 Enhanced Type-II codebook (Rank 1-4). Spec body uses typeII-r16/eType-II/paramCombination. 38.306 capability uses codebookParametersAddition-r16 family."
+    },
+    "codebook_typeI": {
+      "description": "Type-I Codebook (Rel-15 base, Q1 motivation reference)",
+      "ts_terms": [
+        "typeI",
+        "Type I codebook",
+        "Type-I codebook",
+        "single-panel",
+        "multi-panel",
+        "typeI-SinglePanel",
+        "typeI-MultiPanel"
+      ],
+      "capability_aliases": {
+        "typeI": [
+          "CodebookParameters"
+        ],
+        "typeI-SinglePanel": [
+          "CodebookParameters"
+        ]
+      },
+      "related_ies_38_331": [
+        "CodebookConfig"
+      ],
+      "related_sections": [
+        "38.214-5.2.2.2.1",
+        "38.214-5.2.2.2.2"
+      ],
+      "context": "Rel-15 base Type-I codebook (low-overhead beam-aligned). Type-II family의 motivation 기준점."
+    },
+    "tci_state": {
+      "description": "TCI State Framework (Q2 — Rel-15 base)",
+      "ts_terms": [
+        "TCI",
+        "TCI state",
+        "TCI-State",
+        "tci-StatePDSCH",
+        "tci-StatesToAddModList",
+        "qcl-Type",
+        "QCL"
+      ],
+      "capability_aliases": {
+        "TCI-State": [
+          "MIMO-ParametersPerBand",
+          "additionalActiveTCI-StatePDCCH"
+        ],
+        "tci-StatePDSCH": [
+          "maxNumberConfiguredTCI-StatesPerCC",
+          "maxNumberActiveTCI-PerBWP"
+        ],
+        "maxNumberConfiguredTCI": [
+          "maxNumberConfiguredTCI-StatesPerCC"
+        ],
+        "maxNumberActiveTCI": [
+          "maxNumberActiveTCI-PerBWP"
+        ]
+      },
+      "related_ies_38_331": [
+        "TCI-State",
+        "TCI-StateId",
+        "ControlResourceSet",
+        "MIMO-ParametersPerBand"
+      ],
+      "related_sections": [
+        "38.214-5.1.5",
+        "38.331-asn1-TCI-State",
+        "38.306-4.2.7.2",
+        "38.133-8"
+      ],
+      "context": "Rel-15 base TCI framework. ENUMERATED candidates {n4,n8,n16,n32,n64,n128} for maxNumberConfiguredTCI-StatesPerCC. FR1 mandated ≥32, FR2 mandated ≥64."
+    },
+    "tci_unified": {
+      "description": "Unified TCI Framework (Q2 — Rel-17 DL/UL joint)",
+      "ts_terms": [
+        "unified TCI",
+        "tci-UL",
+        "TCI-UL-State",
+        "joint DL/UL TCI",
+        "unified joint TCI",
+        "unifiedJointTCI"
+      ],
+      "capability_aliases": {
+        "unified TCI": [
+          "unifiedJointTCI-r17",
+          "unifiedSeparateTCI-r17"
+        ],
+        "TCI-UL-State": [
+          "unifiedSeparateTCI-r17"
+        ],
+        "unifiedJointTCI": [
+          "unifiedJointTCI-r17",
+          "unifiedJointTCI-SCellBFR-r17"
+        ]
+      },
+      "related_ies_38_331": [
+        "TCI-UL-State-r17",
+        "TCI-UL-StateId-r17",
+        "MIMO-ParametersPerBand-v17b0"
+      ],
+      "related_sections": [
+        "38.214-5.1.5",
+        "38.321-5.18",
+        "38.321-6.1.3.70",
+        "38.306-4.2.7.2"
+      ],
+      "context": "Rel-17 unified DL/UL TCI. TS 38.306 defines unifiedJointTCI-r17 and unifiedSeparateTCI-r17; MIMO-ParametersPerBand-v17b0 is the ASN.1 capability carrier. The earlier maxNumberActivatedTCI-States-r16 addresses multi-DCI multi-TRP capability.",
+      "grounding_manifest": "ontology/config/feature_grounding_assertions.json"
+    },
+    "control_resource_set": {
+      "description": "ControlResourceSet IE (Q2 ❸ — PDCCH CORESET 본질, IE 자체)",
+      "ts_terms": [
+        "ControlResourceSet",
+        "CORESET",
+        "control resource set",
+        "tci-StatesPDCCH-ToAddList"
+      ],
+      "capability_aliases": {
+        "ControlResourceSet": [
+          "MIMO-ParametersPerBand",
+          "additionalActiveTCI-StatePDCCH"
+        ]
+      },
+      "related_ies_38_331": [
+        "ControlResourceSet",
+        "ControlResourceSetId",
+        "ControlResourceSetId-r16",
+        "ControlResourceSetZero"
+      ],
+      "related_sections": [
+        "38.213-10",
+        "38.213-10.1",
+        "38.213-13"
+      ],
+      "context": "PDCCH CORESET. tci-StatesPDCCH-ToAddList로 TCI state list 보유. Q2 ControlResourceSet body 인용 의무."
+    },
+    "tci_pdcch_candidate": {
+      "description": "Rel-18 Candidate Cell TCI State Activation for LTM",
+      "ts_terms": [
+        "CandidateTCI-State",
+        "CandidateTCI-UL-State",
+        "Candidate Cell TCI",
+        "LTM candidate cell"
+      ],
+      "capability_aliases": {},
+      "related_ies_38_331": [
+        "CandidateTCI-State-r18",
+        "CandidateTCI-UL-State-r18"
+      ],
+      "related_sections": [
+        "38.321-5.18.36",
+        "38.321-6.1.3.76"
+      ],
+      "context": "TS 38.321 §6.1.3.76 activates/deactivates candidate-cell DL/joint and UL TCI states for LTM. The Candidate Cell ID identifies the configured LTM candidate. §6.1.3.15 is the separate UE-specific PDCCH TCI indication CE. tci-StateSwitchInd-r18 describes high-speed-train cross-RRH PDCCH switching capability, a different feature.",
+      "grounding_manifest": "ontology/config/feature_grounding_assertions.json"
+    },
+    "bfd_bfr": {
+      "description": "BFD/BFR (Q3 — Rel-15 base)",
+      "ts_terms": [
+        "BFD",
+        "BFR",
+        "beam failure",
+        "beam failure recovery",
+        "BFI",
+        "BFI_COUNTER",
+        "beamFailureDetection",
+        "candidateBeamRS"
+      ],
+      "capability_aliases": {
+        "BFR": [
+          "spCell-BFR-CBRA-r16"
+        ],
+        "beam failure recovery": [
+          "spCell-BFR-CBRA-r16"
+        ],
+        "candidateBeamRS": [
+          "support64CandidateBeamRS-BFR-r16"
+        ],
+        "BFD-RS": [
+          "maxNumberCSI-RS-BFD",
+          "maxNumberSSB-BFD"
+        ]
+      },
+      "related_ies_38_331": [
+        "BeamFailureRecoveryConfig",
+        "RadioLinkMonitoringConfig",
+        "RadioLinkMonitoringRS",
+        "RadioLinkMonitoringRS-Id"
+      ],
+      "related_sections": [
+        "38.213-5",
+        "38.213-6",
+        "38.321-5.17",
+        "38.133-8.5.1",
+        "38.133-8.5.2",
+        "38.133-8.5.3",
+        "38.306-4.2.7.2"
+      ],
+      "context": "Rel-15 base BFD/BFR. PHY 38.213 §6 + MAC 38.321 §5.17 + RAN4 38.133 §8.5 (BFD evaluation periods, LRR timing)."
+    },
+    "bfd_bfr_scell": {
+      "description": "SCell BFR (Q3 — Rel-16)",
+      "ts_terms": [
+        "SCell BFR",
+        "candidateBeamRS-r16",
+        "SCell beam failure",
+        "PUCCH-LRR"
+      ],
+      "capability_aliases": {
+        "SCell BFR": [
+          "maxNumberSCellBFR-r16",
+          "unifiedJointTCI-SCellBFR-r17"
+        ]
+      },
+      "related_ies_38_331": [
+        "CandidateBeamRS-r16"
+      ],
+      "related_sections": [
+        "38.321-5.17",
+        "38.133-8.5.9"
+      ],
+      "context": "Rel-16 SCell BFR. PUCCH LRR or PRACH-based recovery. 38.133 §8.5.9 LRR PUCCH timing T = T1 × Ceil((T2+D)/T1)."
+    },
+    "bfd_bfr_multi_set": {
+      "description": "Multi-Set BFD/BFR (Q3 — Rel-17 mTRP)",
+      "ts_terms": [
+        "BeamFailureDetectionSet-r17",
+        "failureDetectionSet1",
+        "failureDetectionSet2",
+        "two BFD-RS sets",
+        "twoLRRcapability",
+        "Enhanced BFR MAC CE",
+        "BFD-RS Indication MAC CE",
+        "mTRP BFR"
+      ],
+      "capability_aliases": {
+        "failureDetectionSet": [
+          "mTRP-BFR-twoBFD-RS-Set-r17"
+        ],
+        "twoLRRcapability": [
+          "mTRP-BFR-PUCCH-SR-perCG-r17",
+          "mTRP-BFR-association-PUCCH-SR-r17"
+        ],
+        "Enhanced BFR MAC CE": [
+          "mTRP-BFR-twoBFD-RS-Set-r17"
+        ],
+        "BFD-RS Indication MAC CE": [
+          "mTRP-BFR-twoBFD-RS-Set-r17"
+        ]
+      },
+      "related_ies_38_331": [
+        "BeamFailureDetectionSet-r17"
+      ],
+      "related_sections": [
+        "38.213-6",
+        "38.321-5.17",
+        "38.321-5.18.25",
+        "38.321-6.1.3.58",
+        "38.133-8.5.9.2"
+      ],
+      "context": "Rel-17 multi-set BFD/BFR for mTRP. Per-CORESET-pool BFD-RS sets. Enhanced BFR MAC CE for per-set completion."
+    },
+    "ltm": {
+      "description": "LTM L1/L2 Triggered Mobility (Q4 — Rel-18)",
+      "ts_terms": [
+        "LTM",
+        "L1/L2 mobility",
+        "L1L2 triggered mobility",
+        "cell switch",
+        "LTM cell switch",
+        "DLTM"
+      ],
+      "capability_aliases": {
+        "LTM": [
+          "ltm-Config-r18"
+        ],
+        "LTM cell switch": [
+          "ltm-Config-r18"
+        ],
+        "LTM-Candidate": [
+          "ltm-Config-r18"
+        ]
+      },
+      "related_ies_38_331": [
+        "LTM-Config-r18",
+        "LTM-Candidate-r18",
+        "LTM-CandidateId-r18",
+        "LTM-CSI-ReportConfig-r18",
+        "LTM-CSI-ResourceConfig-r18",
+        "LTM-QCL-Info-r18",
+        "LTM-ReportContent-r18"
+      ],
+      "related_sections": [
+        "38.300-9.2.3.5",
+        "38.213-21",
+        "38.214-5.2.4",
+        "38.321-5.18.35",
+        "38.133-6.3.1.2",
+        "38.306-4.2.7.x"
+      ],
+      "related_wids": [
+        "RP-234059"
+      ],
+      "context": "Rel-18 LTM (L1/L2 Triggered Mobility). DCI/MAC CE candidate cell switch. 38.133 §6.3.1.2 DLTM = Tcmd + TLTM-interrupt."
+    },
+    "ltm_nrdc": {
+      "description": "LTM NRDC extension (Q4 — Rel-19)",
+      "ts_terms": [
+        "LTM-ConfigNRDC",
+        "LTM NRDC",
+        "L1/L2 mobility NR-DC",
+        "LTM-EventTriggered"
+      ],
+      "capability_aliases": {
+        "LTM-ConfigNRDC-r19": [
+          "ltm-ConfigNRDC-r19"
+        ],
+        "LTM NRDC": [
+          "ltm-ConfigNRDC-r19"
+        ]
+      },
+      "related_ies_38_331": [
+        "LTM-ConfigNRDC-r19",
+        "LTM-CSI-IM-ResourceSet-r19",
+        "LTM-CandidateReportConfig-r19",
+        "LTM-EventTriggeredReportContent-r19",
+        "LTM-ExecutionCondition-r19",
+        "LTM-NZP-CSI-RS-ResourceSet-r19",
+        "LTM-NoSecurityChangeId-r19"
+      ],
+      "related_sections": [
+        "38.300-9.2.3.5"
+      ],
+      "related_wids": [
+        "RP-241515"
+      ],
+      "context": "Rel-19 LTM NRDC extension. Event-triggered reporting + execution conditions. RP-241515 verified Rel-19."
+    }
+  },
+  "spec_mappings": {
+    "38.211": "Physical channels and modulation",
+    "38.212": "Multiplexing and channel coding",
+    "38.213": "Physical layer procedures for control",
+    "38.214": "Physical layer procedures for data",
+    "38.215": "Physical layer measurements",
+    "38.201": "Physical layer; General description",
+    "38.202": "Physical layer services provided by the physical layer"
+  },
+  "work_item_mappings": {
+    "NR_eMIMO-Core": [
+      "MIMO",
+      "CSI",
+      "beam",
+      "codebook"
+    ],
+    "NR_MIMO_evo_DL_UL-Core": [
+      "MIMO",
+      "CSI",
+      "beam",
+      "codebook"
+    ],
+    "NR_LPWUS-Core": [
+      "wake_up",
+      "power_control",
+      "DRX"
+    ],
+    "NR_NTN_enh-Core": [
+      "NTN",
+      "timing",
+      "Doppler"
+    ],
+    "NR_SL_enh2-Core": [
+      "sidelink",
+      "V2X"
+    ],
+    "NR_pos_enh2-Core": [
+      "positioning",
+      "PRS"
+    ],
+    "FS_NR_AIML_tic": [
+      "AI_ML",
+      "beam",
+      "CSI"
+    ]
+  }
+}

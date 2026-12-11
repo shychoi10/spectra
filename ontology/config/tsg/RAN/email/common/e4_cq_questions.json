@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "kind": "authored_email_e4_cq_metadata",
+  "basis": "E-4 anchor_health_spec §11의 질문·범주와 각 WG cq_probe_anchor_health.py의 cq1~cq10/ORDER/finalize를 대조한 수동 설정. 실행 수치는 저장하지 않는다.",
+  "sources": [
+    "docs/tsg/RAN/email/RAN1/phase-4/design-spec/anchor_health_spec.md#§11",
+    "scripts/tsg/RAN/email/RAN{1..5}/phase-4/verification/cq_probe_anchor_health.py#cq1..cq10,ORDER,finalize"
+  ],
+  "questions": [
+    {
+      "id": "CQ-4-1",
+      "category": "필드 계약 무결성",
+      "question": "전이 뒤 필수 앵커 필드와 stale 근거가 완비되고 source_tier 계약이 유지되는가?",
+      "blocking": true
+    },
+    {
+      "id": "CQ-4-2",
+      "category": "θ-무관 stale 정합",
+      "question": "stale 전수가 비준 스코프와 release 시간 술어에 일치하며 스코프 밖 stale이 없는가?",
+      "blocking": true
+    },
+    {
+      "id": "CQ-4-3",
+      "category": "보존 감사",
+      "question": "노드·관계·앵커·후보 수량과 active+stale 총량이 보존되고 저장 감사와 라이브 감사가 계약에 일치하는가?",
+      "blocking": true
+    },
+    {
+      "id": "CQ-4-4",
+      "category": "SI 계약 준수",
+      "question": "SI 재계산과 판정불능 분리가 비준 전이 계약 및 UTC 시각 비교에 일치하는가?",
+      "blocking": true
+    },
+    {
+      "id": "CQ-4-5",
+      "category": "TDS 재현",
+      "question": "저장 벡터의 drift 쌍 재계산이 통계에 일치하고 TS 컬렉션 point 수가 유지되는가?",
+      "blocking": true
+    },
+    {
+      "id": "CQ-4-6",
+      "category": "SCI 재현",
+      "question": "Gram 항등식과 결정론 pairwise 표본이 수치 허용차 안에서 일치하고 α 도출 근거가 있는가?",
+      "blocking": true
+    },
+    {
+      "id": "CQ-4-7",
+      "category": "CCR 정합",
+      "question": "7클래스·2티어 커버리지가 재계산에 일치하고 측정가능성과 CR 이중 라벨을 구분하는가?",
+      "blocking": true
+    },
+    {
+      "id": "CQ-4-8",
+      "category": "θ 도출 근거",
+      "question": "채널별 θ와 drift θ가 실측 분포 및 기록된 도출 방법에서 재현되는가?",
+      "blocking": true
+    },
+    {
+      "id": "CQ-4-9",
+      "category": "LLM·임베딩 0",
+      "question": "E-4 실행에 외부 모델 호출·신규 임베딩·Qdrant 쓰기가 없고 컬렉션 계수가 유지되는가?",
+      "blocking": true
+    },
+    {
+      "id": "CQ-4-10",
+      "category": "채널-인지 준수",
+      "question": "결정론 meeting·agenda·cr 채널의 match_key 재검증과 의미 채널 임계값 구분이 유지되는가?",
+      "blocking": true
+    }
+  ],
+  "predicate_ast_sha256": {
+    "RAN1": "368c1c52c43008b2452e6be7ac07474f07af90abb8adc1246f01241a99a35e7c",
+    "RAN2": "03440d10938f5faa08eaf3aa1b5a907f9d6b074f4be169991215568d5724807f",
+    "RAN3": "51842a00f1451ada45477cfd6ef49c936076a15ec071641dd32bf49f8a265209",
+    "RAN4": "3b6b116374057b30b85acf1ec6f04c1fca1a4113ff28ecffb6d89f21bbfc8180",
+    "RAN5": "4b135103fda51d7318cb84329a29505cc8cca6fadf31d66953c7abf5952cecb2"
+  },
+  "predicate_contract": "현행 CQ 생산자의 검토된 AST를 선언하는 수동 설정이다. 최초 준비 시 실제 소스와 대조하며 과거 실행의 불변 데이터셋·비준 이력은 각 실행의 원래 SHA와 바이트를 유지한다.",
+  "predicate_change_basis": "RAN1–4 CQ-4-3: anchor_health_spec §2.3·§11의 노드/관계/앵커/후보 수량 및 active+stale 총량 보존. active→stale 전이 뒤 각 상태 개별 수량 동일 조건을 총량 보존 조건으로 교정한 현행 생산자와 연결한다. RAN5 술어는 동일하다. 2026-11-05 직접 통독 및 합성 반례 대조: CQ-4-4/7은 생산자의 0분모 null 관측을 보존하며, CQ-4-5는 비유한 저장 TDS를 거절한다. CQ-4-6은 명시적 bool 교차검증, CQ-4-9는 실제 소스 표본, CQ-4-10은 bool과 정수 계수를 구분한다. finalize는 10개 고유 CQ 신원을 확인한다. RAN5 CQ-4-2의 동일 era 경계는 생산자와 같이 역전으로 분류한다. 수치 임계값·질문·blocking 계약은 유지한다.",
+  "predicate_review_revisions": [
+    {
+      "review_date": "2026-11-05",
+      "wg": "RAN2",
+      "previous_predicate_ast_sha256": "d848a68d26cbe922f4a70c450ac44132ba6e599f02a3915486acda64562c9f04",
+      "predicate_ast_sha256": "5c1105cd937bda2f9e9ebe3a4c498b6914b19826a298cee3c75437e3734bc33d",
+      "producer_source_sha256": "cae6234665e295c60321b44df0367ee03542524ad8a95961870afad9aed17c66",
+      "review_basis": "현행 생산자759행 전문 통독과 CQ-4-7 질문·실제 CCR 계약 대조. 누락됐던 CY_CR_DUAL 조회와 EXPECTED_CR_DUAL 비교 및 실제/기대 증거를 추가한 cq7만 AST가 달라졌다. 해당 추가만 메모리에서 역변환하면 이전 AST SHA가 정확히 복원된다. 기존 수치·질문·10개 blocking 및 다른4WG 핀은 그대로 유지한다. 과거 설치별 불변 데이터셋·계약·비준 이력은 갱신하지 않는다."
+    },
+    {
+      "review_date": "2026-11-05",
+      "wg": "RAN3",
+      "previous_predicate_ast_sha256": "d0853796a0820fb9d81ef510d0fe0eb93f1822fc5e8c8e41e0d2f6d0b71119f0",
+      "predicate_ast_sha256": "ccf6a619110824b0c9a730f34c945940de27d3ff9d852b11c18e67b8ab785c54",
+      "producer_source_sha256": "702d1adce0b3b06d4a4482ddc39e44faa88dfbfe45d4f46f5d01e8c8aa863a63",
+      "review_basis": "현행794행 전문과 변경 cq2/4/7/finalize를 독립 대조. scope/boundary, CCR state/class/section strict helper, CR/TDoc dual 실제 조회·기존 기대값 비교, 원자적 JSON 공개를 연결한다. cq1/3/5/6/8/9/10과 ORDER 및 질문·수치 기준은 동일하다. 이 4개 노드만 이전 AST로 되돌리면 기존 핀이 정확히 복원된다. 과거 실행의 불변 데이터셋·비준 이력은 보존한다."
+    },
+    {
+      "review_date": "2026-11-05",
+      "wg": "RAN4",
+      "previous_predicate_ast_sha256": "ced2902e7d8c46bd5ffa898f4bf6126be6344a195e2c3edc5c17f5e11b9297d6",
+      "predicate_ast_sha256": "fcb6323985409423e4578170f06da43d2d7ed6b55be0e9e90ebad1dc493564ca",
+      "producer_source_sha256": "0214b71097a60a9d867ff853600d9dac054a9c8e0440cac173df372d6dad093f",
+      "review_basis": "현행810행의 독립 전문 통독과 최종813행판의 point ID 자료형 검사 추가를 직접 대조했다. cq2는 기존 scope·boundary 입력 계약, cq7은 CCR state/class/Section 집계와 CR/TDoc dual 실제 조회, cq9는 필수 소스 집합과 정수 write 수, cq10은 기존 theta 채널 완비와 비타깃 라벨 검사, finalize는 공용 원자적 JSON 공개를 반영한다. 변경5노드만 이전 AST로 교체하면 구핀이 정확히 복원된다. cq1/3/4/5/6/8·ORDER, 질문·blocking·기존 수치 기준 및 다른4WG 핀은 보존한다. 과거 실행의 불변 데이터셋·비준 기록도 보존한다."
+    },
+    {
+      "review_date": "2026-11-05",
+      "wg": "RAN5",
+      "previous_predicate_ast_sha256": "9f701b572a735ccc6f93b8cdb41245e134898f1e3862eb3bef86b4961bfc4de2",
+      "predicate_ast_sha256": "a024ee7b714f58b1d23923586ed32018ab99d91ff251af78fb4e5dd08a71a35d",
+      "producer_source_sha256": "7ad552453bdc47f306522e011db43826db82863d6e38e9828729c49abf1b4c64",
+      "review_basis": "현행814행을 독립 전문 통독하고 변경158행을 대조했다. cq2/4는 native scope·boundary 및 EXEMPT bool을 검증하며 비단조 전이·SI=None을 보존한다. cq7은 CCR state/class/Section strict helper와 CR/TDoc dual 실제조회·기존 기대값 비교를 연결한다. cq9는 필수5소스·native write count, cq10은 의미 theta 채널 완비·native deterministic count와 기존 agenda 선택성을 확인한다. finalize는 공용 원자 저장을 적용한다. 변경6노드만 이전 AST로 복원하면 구핀이 정확히 재현된다. cq1/3/5/6/8·ORDER·질문·blocking·기존 수치 기준·다른4WG 핀 및 과거 불변 실행 기록을 보존한다."
+    }
+  ]
+}

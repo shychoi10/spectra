@@ -1,0 +1,80 @@
+{
+  "metadata": {
+    "phase": "Phase-9",
+    "wg": "RAN3",
+    "collection": "ran3_tr_sections",
+    "totalQuestions": 5,
+    "created": "2026-04-14",
+    "description": "Phase-9 TR Section VectorDB CQ — Neo4j KG + Qdrant 기반 독립 설계"
+  },
+  "questions": [
+    {
+      "id": "RAN3-TR-CQ-001",
+      "category": "기술키워드검색",
+      "question": "NTN에서 link budget 분석 결과는 어떤 TR 섹션에 있는가?",
+      "search_query": "NTN link budget analysis results",
+      "expected_sections": [
+        "38.821-6.1.3.3"
+      ],
+      "selection_method": "Qdrant scroll ran3_tr_sections filter trNumber=38.821 → sectionNumber=6.1.3.3 (Link Budget Results)",
+      "match_mode": "prefix",
+      "recall_at": 10
+    },
+    {
+      "id": "RAN3-TR-CQ-002",
+      "category": "기술키워드검색",
+      "question": "AI/ML 기반 Coverage and Capacity Optimization의 입출력 데이터는?",
+      "search_query": "AI/ML CCO input output data coverage capacity optimization",
+      "expected_sections": [
+        "38.743-4.2.2.2",
+        "38.743-4.2.2.3"
+      ],
+      "selection_method": "Qdrant scroll ran3_tr_sections filter trNumber=38.743 → 4.2.2.2 (Input data of AI/ML based CCO), 4.2.2.3 (Output data of AI/ML based CCO)",
+      "match_mode": "prefix",
+      "recall_at": 10
+    },
+    {
+      "id": "RAN3-TR-CQ-003",
+      "category": "기술키워드검색",
+      "question": "CU-DU split에서 centralized deployment 시나리오를 기술한 섹션은?",
+      "search_query": "NR centralization upper layers radio stacks protocol split options Central Unit",
+      "expected_sections": [
+        "38.801-5.4"
+      ],
+      "selection_method": "Qdrant scroll ran3_tr_sections filter trNumber=38.801 → sectionNumber=5.4 (Centralized deployment)",
+      "match_mode": "prefix",
+      "recall_at": 15,
+      "filters": {
+        "trNumber": "38.801"
+      }
+    },
+    {
+      "id": "RAN3-TR-CQ-004",
+      "category": "기술키워드검색",
+      "question": "NTN paging capacity에 대한 분석은 어디에 있는가?",
+      "search_query": "paging capacity non-terrestrial network",
+      "expected_sections": [
+        "38.821-7.3.3.1"
+      ],
+      "selection_method": "Qdrant scroll ran3_tr_sections filter trNumber=38.821 → sectionNumber=7.3.3.1 (Paging Capacity)",
+      "match_mode": "prefix",
+      "recall_at": 10
+    },
+    {
+      "id": "RAN3-TR-CQ-005",
+      "category": "기술키워드검색",
+      "question": "disaggregated RAN architecture 시나리오 분석은 어떤 TR에 있는가?",
+      "search_query": "dedicated slice sharing scenario deployment",
+      "expected_sections": [
+        "38.823-5.1.1",
+        "38.823-5.1.3"
+      ],
+      "selection_method": "Qdrant scroll ran3_tr_sections filter trNumber=38.823 → 5.1.1 (Scenario 1), 5.1.3 (Scenario 3)",
+      "match_mode": "prefix",
+      "recall_at": 15,
+      "filters": {
+        "trNumber": "38.823"
+      }
+    }
+  ]
+}

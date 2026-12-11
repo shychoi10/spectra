@@ -1,0 +1,814 @@
+{
+  "metadata": {
+    "version": "1.0.0",
+    "wg": "RAN3",
+    "source_boundary": "curated-v1",
+    "global_groups": [
+      "codebook_typeII",
+      "codebook_typeI",
+      "tci_state",
+      "tci_unified",
+      "tci_pdcch_candidate",
+      "control_resource_set",
+      "bfd_bfr",
+      "bfd_bfr_scell",
+      "bfd_bfr_multi_set",
+      "ltm",
+      "ltm_nrdc"
+    ],
+    "description": "RAN3 수동 도메인 원천. 추출 용어·절 목록은 Section/CR/TR 생산자가 재생성한다.",
+    "provenance": {
+      "reviewed_snapshot_sha256": "5845e0950a01e2cebc9feea29bed4d107b8236c4809c170c827780c4ac7e8129",
+      "reviewed_snapshot_path": "ontology/config/tsg/RAN/formal/RAN3/domain_synonyms.json",
+      "policy": "04 writes only ts_terms/related_sections for existing groups. Other authored fields are retained. Expanded terms/sections are omitted: current domain_keywords are read at build time and fresh Section/CR/TR outputs extend them. F-2.1 groups retain the immutable authored entry, verified equal to the reviewed snapshot. Global groups refer to the unchanged shared curated base. Automatically discovered phase-5-tr entries are regenerated.",
+      "global_source": {
+        "path": "ontology/config/domain_synonyms_base.json",
+        "sha256": "ae55567dbf8a180bacf031397a7ddacc1662530bc6927ffcd64daf2d8eb76825"
+      },
+      "groups": {
+        "NGAP": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/NGAP",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/NGAP"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "XnAP": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/XnAP",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/XnAP"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "F1AP": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/F1AP",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/F1AP"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "E1AP": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/E1AP",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/E1AP"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "ng_ran_architecture": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/ng_ran_architecture",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/ng_ran_architecture"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "IAB": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/IAB",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/IAB"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "mobility_network": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/mobility_network",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/mobility_network"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "LTM": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/LTM",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/LTM",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/new_domain_keywords/LTM"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "dual_connectivity_network": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/dual_connectivity_network",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/dual_connectivity_network"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "SON_MDT": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/SON_MDT",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/SON_MDT"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "QoE_measurement": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/QoE_measurement",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/QoE_measurement"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "network_energy_saving": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/network_energy_saving",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/network_energy_saving",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/new_domain_keywords/network_energy_saving"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "AI_ML_RAN": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/AI_ML_RAN",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/AI_ML_RAN",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/new_domain_keywords/AI_ML_RAN"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "MBS": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/MBS",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/MBS"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "positioning_LMF": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/positioning_LMF",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/positioning_LMF"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "NTN_arch": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/NTN_arch",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/NTN_arch"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "RedCap_network": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/RedCap_network",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/RedCap_network"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "ambient_iot_network": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/ambient_iot_network",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/ambient_iot_network",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/new_domain_keywords/ambient_iot_network"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "NB_IoT_network": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/NB_IoT_network",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/NB_IoT_network"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "network_slicing": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/network_slicing",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/network_slicing"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "private_network_NPN": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/private_network_NPN",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/private_network_NPN"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "PDU_session_QoS": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/PDU_session_QoS",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/PDU_session_QoS"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "UE_context_management": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/UE_context_management",
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/text_domain_keywords/UE_context_management"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "user_plane_nru": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN3/domain_keywords.json#/section_domain_keywords/user_plane_nru"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "ngap_setup": {
+          "kind": "authored-body-alias",
+          "commit": "f97061da3ecac577f937adf68ab1de3de202838b",
+          "path": "ontology/config/tsg/RAN/formal/RAN3/domain_synonyms.json",
+          "pointer": "/synonyms/ngap_setup",
+          "evidence": "F-2.1 metadata enhancement_log declares the authored group; current entry equals that immutable entry.",
+          "entry_sha256": "94587e664d2c8721bb0ee7b1114f69233b5a9d2b15dc5aa2bda811e3a2fc8a43",
+          "historical_path_components": [
+            "ontology",
+            "config",
+            "RAN3",
+            "domain_synonyms.json"
+          ]
+        },
+        "xnap_handover": {
+          "kind": "authored-body-alias",
+          "commit": "f97061da3ecac577f937adf68ab1de3de202838b",
+          "path": "ontology/config/tsg/RAN/formal/RAN3/domain_synonyms.json",
+          "pointer": "/synonyms/xnap_handover",
+          "evidence": "F-2.1 metadata enhancement_log declares the authored group; current entry equals that immutable entry.",
+          "entry_sha256": "1da58cd1dea497ab81b4c90b557df8a50313b50641ba5aaf5dace592fc778e55",
+          "historical_path_components": [
+            "ontology",
+            "config",
+            "RAN3",
+            "domain_synonyms.json"
+          ]
+        },
+        "f1ap_ue_context": {
+          "kind": "authored-body-alias",
+          "commit": "f97061da3ecac577f937adf68ab1de3de202838b",
+          "path": "ontology/config/tsg/RAN/formal/RAN3/domain_synonyms.json",
+          "pointer": "/synonyms/f1ap_ue_context",
+          "evidence": "F-2.1 metadata enhancement_log declares the authored group; current entry equals that immutable entry.",
+          "entry_sha256": "09cc58e4dd02c3116bf08e5aa89b4710e3ad18ece50332bd114c526dcd478f80",
+          "historical_path_components": [
+            "ontology",
+            "config",
+            "RAN3",
+            "domain_synonyms.json"
+          ]
+        },
+        "e1ap_bearer": {
+          "kind": "authored-body-alias",
+          "commit": "f97061da3ecac577f937adf68ab1de3de202838b",
+          "path": "ontology/config/tsg/RAN/formal/RAN3/domain_synonyms.json",
+          "pointer": "/synonyms/e1ap_bearer",
+          "evidence": "F-2.1 metadata enhancement_log declares the authored group; current entry equals that immutable entry.",
+          "entry_sha256": "cc9ce261309ab60859f9013a9f305024bef327c9b9ae9c916374e8ea8e99b1e5",
+          "historical_path_components": [
+            "ontology",
+            "config",
+            "RAN3",
+            "domain_synonyms.json"
+          ]
+        },
+        "cu_du_split": {
+          "kind": "authored-body-alias",
+          "commit": "f97061da3ecac577f937adf68ab1de3de202838b",
+          "path": "ontology/config/tsg/RAN/formal/RAN3/domain_synonyms.json",
+          "pointer": "/synonyms/cu_du_split",
+          "evidence": "F-2.1 metadata enhancement_log declares the authored group; current entry equals that immutable entry.",
+          "entry_sha256": "2ee44d89924a6cdaaecfb1e7152a88fcd59556309aa5093389619832eb7f847d",
+          "historical_path_components": [
+            "ontology",
+            "config",
+            "RAN3",
+            "domain_synonyms.json"
+          ]
+        }
+      },
+      "commit_path_coordinates": "For commit-based entries, path is the current repository coordinate; join historical_path_components with a slash to locate the original entry at commit. The authored entry SHA and JSON pointer remain unchanged."
+    }
+  },
+  "synonyms": {
+    "NGAP": {
+      "description": "NG-C 인터페이스 응용 프로토콜 (NG-RAN ↔ 5GC AMF)",
+      "context": "NG-C interface signalling between NG-RAN node and 5GC AMF",
+      "source": "original",
+      "korean": [
+        "NGAP",
+        "NG-C 프로토콜"
+      ]
+    },
+    "XnAP": {
+      "description": "Xn 인터페이스 응용 프로토콜 (NG-RAN 노드 간)",
+      "context": "Xn-C interface signalling between NG-RAN nodes",
+      "source": "original",
+      "korean": [
+        "XnAP",
+        "Xn 프로토콜"
+      ]
+    },
+    "F1AP": {
+      "description": "F1 인터페이스 응용 프로토콜 (gNB-CU ↔ gNB-DU)",
+      "context": "F1-C interface signalling between gNB-CU and gNB-DU",
+      "source": "original",
+      "korean": [
+        "F1AP",
+        "F1 프로토콜",
+        "CU-DU 인터페이스"
+      ]
+    },
+    "E1AP": {
+      "description": "E1 인터페이스 응용 프로토콜 (gNB-CU-CP ↔ gNB-CU-UP)",
+      "context": "E1 interface signalling between CU-CP and CU-UP",
+      "source": "original",
+      "korean": [
+        "E1AP",
+        "CU-CP/CU-UP 인터페이스"
+      ]
+    },
+    "ng_ran_architecture": {
+      "description": "NG-RAN 전체 아키텍처, gNB/ng-eNB 노드 구성, CU-DU 분리",
+      "context": "Overall NG-RAN architecture, functional split, node types",
+      "source": "original",
+      "korean": [
+        "NG-RAN 아키텍처",
+        "기지국 구조",
+        "CU-DU 분리"
+      ]
+    },
+    "IAB": {
+      "description": "Integrated Access and Backhaul — 기지국 간 무선 백홀",
+      "context": "Integrated access and backhaul via wireless links",
+      "source": "original",
+      "korean": [
+        "IAB",
+        "무선 백홀",
+        "통합 액세스 백홀"
+      ]
+    },
+    "mobility_network": {
+      "description": "네트워크 레벨 핸드오버/모빌리티 (Xn/NG 경유)",
+      "context": "Network-level mobility procedures over Xn/NG interfaces",
+      "source": "original",
+      "korean": [
+        "네트워크 핸드오버",
+        "이동성 관리",
+        "Xn 핸드오버"
+      ]
+    },
+    "LTM": {
+      "description": "L1/L2 Triggered Mobility — 빠른 셀 전환 (Rel-18)",
+      "context": "Low-latency cell change via L1/L2 signalling (Rel-18)",
+      "source": "original",
+      "korean": [
+        "LTM",
+        "L1/L2 이동성",
+        "저지연 셀 전환"
+      ]
+    },
+    "dual_connectivity_network": {
+      "description": "네트워크 시점 MR-DC/EN-DC/NR-DC/NE-DC 관리",
+      "context": "Network-side management of multi-RAT dual connectivity",
+      "source": "original",
+      "korean": [
+        "이중 연결",
+        "DC 관리",
+        "SN 노드 관리"
+      ]
+    },
+    "SON_MDT": {
+      "description": "Self-Organizing Network / Minimization of Drive Test",
+      "context": "Self-organizing network features and drive test minimization",
+      "source": "original",
+      "korean": [
+        "SON",
+        "MDT",
+        "자동 구성 네트워크",
+        "드라이브 테스트 최소화"
+      ]
+    },
+    "QoE_measurement": {
+      "description": "RAN visible / Access Stratum QoE measurement collection",
+      "context": "QoE measurement collection at RAN level",
+      "source": "original",
+      "korean": [
+        "QoE",
+        "사용자 경험 측정"
+      ]
+    },
+    "network_energy_saving": {
+      "description": "네트워크 에너지 효율화 (NES, Rel-18)",
+      "context": "Network energy efficiency and saving features (Rel-18)",
+      "source": "original",
+      "korean": [
+        "네트워크 에너지 절감",
+        "NES",
+        "에너지 효율"
+      ]
+    },
+    "AI_ML_RAN": {
+      "description": "AI/ML for NG-RAN (Rel-18/19)",
+      "context": "AI/ML functions applied at NG-RAN level",
+      "source": "original",
+      "korean": [
+        "AI/ML",
+        "머신러닝",
+        "AI/ML for NG-RAN"
+      ]
+    },
+    "MBS": {
+      "description": "Multicast/Broadcast Services in NG-RAN",
+      "context": "Multicast and broadcast services over NG-RAN",
+      "source": "original",
+      "korean": [
+        "MBS",
+        "멀티캐스트",
+        "브로드캐스트"
+      ]
+    },
+    "positioning_LMF": {
+      "description": "네트워크 시점 Positioning (LMF, NRPPa 경유)",
+      "context": "Positioning procedures via LMF/NRPPa at network level",
+      "source": "original",
+      "korean": [
+        "측위",
+        "포지셔닝",
+        "LMF",
+        "위치 관리"
+      ]
+    },
+    "NTN_arch": {
+      "description": "Non-Terrestrial Network — 네트워크 시점 (LEO/GEO 연결, Feeder link handover)",
+      "context": "Non-terrestrial network architecture and deployment",
+      "source": "original",
+      "korean": [
+        "비지상 네트워크",
+        "NTN",
+        "위성 통신"
+      ]
+    },
+    "RedCap_network": {
+      "description": "Reduced Capability NR devices — 네트워크 지원 (paging 최적화 등)",
+      "context": "Network support for Reduced Capability NR devices",
+      "source": "original",
+      "korean": [
+        "RedCap",
+        "저기능 단말"
+      ]
+    },
+    "ambient_iot_network": {
+      "description": "Ambient IoT — 배터리리스/ULP 디바이스 (Rel-19)",
+      "context": "Ambient IoT batteryless/ultra-low power devices (Rel-19)",
+      "source": "original",
+      "korean": [
+        "Ambient IoT",
+        "배터리리스 IoT",
+        "초저전력 IoT"
+      ]
+    },
+    "NB_IoT_network": {
+      "description": "NB-IoT/eMTC 네트워크 지원 (NG-RAN 시점)",
+      "context": "NB-IoT and eMTC network support at NG-RAN",
+      "source": "original",
+      "korean": [
+        "NB-IoT",
+        "eMTC",
+        "LTE-M",
+        "Cellular IoT"
+      ]
+    },
+    "network_slicing": {
+      "description": "Network Slicing 지원 (S-NSSAI, slice-aware RAN 동작)",
+      "context": "Network slicing awareness at NG-RAN level",
+      "source": "original",
+      "korean": [
+        "네트워크 슬라이싱",
+        "슬라이스",
+        "S-NSSAI"
+      ]
+    },
+    "private_network_NPN": {
+      "description": "Non-Public Network / 5G Femto / CAG / SNPN",
+      "context": "Non-public networks, CAG, and 5G Femto architecture",
+      "source": "original",
+      "korean": [
+        "사설망",
+        "NPN",
+        "SNPN",
+        "CAG"
+      ]
+    },
+    "PDU_session_QoS": {
+      "description": "PDU Session & QoS flow management (네트워크 시점)",
+      "context": "PDU session and QoS flow management at network level",
+      "source": "original",
+      "korean": [
+        "PDU 세션",
+        "QoS flow",
+        "DRB",
+        "QoS 관리"
+      ]
+    },
+    "UE_context_management": {
+      "description": "네트워크 시점 UE Context 관리 (초기 컨텍스트/Xn 전송/RRC Inactive)",
+      "context": "UE context handling at network level, RRC_INACTIVE support",
+      "source": "original",
+      "korean": [
+        "UE 컨텍스트",
+        "RRC_INACTIVE",
+        "RNA"
+      ]
+    },
+    "user_plane_nru": {
+      "description": "NR User Plane Protocol (NR-U) — 38.425. NG-RAN 노드 간 user plane (F1-U/Xn-U) 시그널링: PDCP SN, discard PDU, retransmission, lost packets, assistance info",
+      "context": "NR User Plane Protocol (38.425) — F1-U/Xn-U user plane signalling between NG-RAN nodes",
+      "source": "phase-9-D-patch-2026-04-25",
+      "korean": [
+        "NR User Plane 프로토콜",
+        "NR-U"
+      ]
+    },
+    "ngap_setup": {
+      "description": "NGAP NG-Setup procedure (RAN3 — gNB ↔ AMF)",
+      "ts_terms": [
+        "NG-Setup",
+        "AMF-Configuration",
+        "NGAP",
+        "NG interface",
+        "NG-RAN node",
+        "GlobalRANNodeID"
+      ],
+      "related_ies_38_413": [
+        "NGSetupRequest",
+        "NGSetupResponse",
+        "AMFConfigurationUpdate",
+        "GlobalRANNodeID"
+      ],
+      "related_sections": [
+        "38.413-8.7",
+        "38.413-9.2.6"
+      ],
+      "context": "NGAP NG interface setup. gNB-AMF association."
+    },
+    "xnap_handover": {
+      "description": "XnAP Handover Request (RAN3 — gNB ↔ gNB)",
+      "ts_terms": [
+        "Xn-Handover",
+        "XnAP",
+        "HandoverRequest",
+        "HandoverRequestAck",
+        "Xn interface",
+        "MCG split bearer"
+      ],
+      "related_ies_38_423": [
+        "HandoverRequest",
+        "HandoverRequestAcknowledge",
+        "HandoverPreparationInformation"
+      ],
+      "related_sections": [
+        "38.423-8.2",
+        "38.423-9.1.1"
+      ],
+      "context": "XnAP inter-gNB handover via Xn interface."
+    },
+    "f1ap_ue_context": {
+      "description": "F1AP UE Context Modification (RAN3 — gNB-CU ↔ gNB-DU)",
+      "ts_terms": [
+        "F1AP",
+        "UE Context",
+        "UEContextModification",
+        "F1 interface",
+        "gNB-CU-UE-F1AP-ID",
+        "gNB-DU-UE-F1AP-ID"
+      ],
+      "related_ies_38_473": [
+        "UEContextModificationRequest",
+        "UEContextModificationResponse",
+        "UEContextSetupRequest"
+      ],
+      "related_sections": [
+        "38.473-8.3",
+        "38.473-9.2.1"
+      ],
+      "context": "F1AP UE context management. CU-DU split."
+    },
+    "e1ap_bearer": {
+      "description": "E1AP Bearer Context (RAN3 — gNB-CU-CP ↔ gNB-CU-UP)",
+      "ts_terms": [
+        "E1AP",
+        "BearerContext",
+        "BearerContextSetup",
+        "E1 interface",
+        "gNB-CU-CP-UE-E1AP-ID",
+        "gNB-CU-UP-UE-E1AP-ID"
+      ],
+      "related_ies_38_463": [
+        "BearerContextSetupRequest",
+        "BearerContextSetupResponse",
+        "BearerContextModification"
+      ],
+      "related_sections": [
+        "38.463-8.3",
+        "38.463-9.2.1"
+      ],
+      "context": "E1AP bearer context. CU-CP / CU-UP split."
+    },
+    "cu_du_split": {
+      "description": "gNB CU / DU / CU-CP / CU-UP split architecture",
+      "ts_terms": [
+        "gNB-CU",
+        "gNB-DU",
+        "gNB-CU-CP",
+        "gNB-CU-UP",
+        "F1 split",
+        "E1 split",
+        "X2-C",
+        "X2-U"
+      ],
+      "related_ies_38_473": [
+        "gNB-CU-CP-Name",
+        "gNB-DU-Name"
+      ],
+      "related_sections": [
+        "38.401-6",
+        "38.401-7"
+      ],
+      "context": "5G NR gNB CU/DU split. F1 / E1 interface roles."
+    }
+  },
+  "spec_mappings": {
+    "38.401": "NG-RAN; Architecture description",
+    "38.410": "NG general aspects and principles",
+    "38.412": "NG signalling transport",
+    "38.413": "NG Application Protocol (NGAP)",
+    "38.414": "NG data transport",
+    "38.415": "PDU session user plane protocol",
+    "38.420": "Xn general aspects and principles",
+    "38.422": "Xn signalling transport",
+    "38.423": "Xn Application Protocol (XnAP)",
+    "38.424": "Xn data transport",
+    "38.425": "NR user plane protocol (Xn/F1-U)",
+    "38.460": "E1 general aspects and principles",
+    "38.461": "E1 layer 1",
+    "38.462": "E1 signalling transport",
+    "38.463": "E1 Application Protocol (E1AP)",
+    "38.470": "F1 general aspects and principles",
+    "38.472": "F1 signalling transport",
+    "38.473": "F1 Application Protocol (F1AP)",
+    "38.474": "F1 data transport",
+    "38.475": "F1 interface user plane protocol",
+    "38.455": "NR Positioning Protocol A (NRPPa)"
+  },
+  "work_item_mappings": {}
+}

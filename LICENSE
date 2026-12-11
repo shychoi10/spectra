@@ -1,0 +1,53 @@
+SPECTRA — Source Distribution and Licensing
+===========================================
+
+This repository provides source code, ontology definitions, configuration
+templates, and usage documentation. Each installation obtains its own source
+documents and models and builds its own local databases.
+
+----------------------------------------------------------------------
+SPECTRA-authored components — Creative Commons Attribution 4.0
+International (CC-BY 4.0)
+----------------------------------------------------------------------
+
+SPECTRA-authored components already released under CC-BY 4.0 retain that
+license. These include the ontology and SHACL shapes, queries, synthetic
+and metadata-only examples, and covered validation scripts, tests,
+parsing/encoding source, and documentation. Individual component copyright
+and license notices continue to apply.
+
+You are free to:
+  - Share — copy and redistribute the material in any medium or format
+  - Adapt — remix, transform, and build upon the material for any purpose,
+            even commercially.
+
+Under the following terms:
+  - Attribution — You must give appropriate credit, provide a link to the
+                  license, and indicate if changes were made. You may do so
+                  in any reasonable manner, but not in any way that suggests
+                  the licensor endorses you or your use.
+
+Full legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+Summary: https://creativecommons.org/licenses/by/4.0/
+
+----------------------------------------------------------------------
+Original sources, models, and locally generated databases
+----------------------------------------------------------------------
+
+Each user obtains original documents, packages, and model weights directly
+and builds the knowledge graph and vector database locally. Original 3GPP
+text remains attributed to 3GPP and subject to applicable ETSI/3GPP terms.
+The SPECTRA authors claim authorship over their original schema, structure,
+and processing implementation, while original 3GPP content remains the
+work of its respective authors.
+
+Third-party software and models retain their respective licenses and
+copyright notices. Preserve applicable attribution in locally generated
+materials.
+
+----------------------------------------------------------------------
+Contact and corrections
+----------------------------------------------------------------------
+
+For licensing questions or attribution corrections, contact the owner of
+this repository.

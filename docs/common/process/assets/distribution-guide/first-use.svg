@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1010" viewBox="0 0 1500 1010" role="img" aria-labelledby="title desc">
+  <title id="title">목적과 자원에 맞춰 작게 시작하는 SPECTRA</title>
+  <desc id="desc">개인 PC 또는 서버의 관측 자원, 실제 할당량, 사용 예산을 확인합니다. 고정 대표 자료로 설치와 검색을 검증한 뒤 TS·TR 규격과 Release, 회의 폴더의 TDoc, 최종 회의록, CR 팩 또는 메일 메시지를 선택합니다. 미리보기, 준비, 실측을 거쳐 다음 범위를 정하며, TDoc의 업무용 최소 단위는 회의 폴더입니다.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10Z" fill="#7e91a6"/></marker>
+    <marker id="loop" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10Z" fill="#007f7a"/></marker>
+  </defs>
+  <g font-family="Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+    <rect width="1500" height="1010" fill="#ffffff"/>
+    <text x="48" y="66" font-size="40" font-weight="700" fill="#17364a">목적과 자원에 맞춰 작게 구축합니다</text>
+    <text x="48" y="108" font-size="23" fill="#506875">첫 결과를 정하고 · 대표 자료로 연결을 확인하고 · 필요한 업무 자료를 선택합니다</text>
+
+    <rect x="48" y="150" width="448" height="612" rx="20" fill="#f1f6ff" stroke="#cbd9f0" stroke-width="2"/>
+    <path d="M68 150 H476 Q496 150 496 170 V231 H48 V170 Q48 150 68 150Z" fill="#285ec7"/>
+    <text x="73" y="202" font-size="30" font-weight="700" fill="#ffffff">01  목적·환경·예산</text>
+    <text x="74" y="279" font-size="26" font-weight="700" fill="#17364a">먼저 만들 결과 한 건</text>
+    <text x="74" y="315" font-size="23" fill="#344e61">질문 · 기능 기획 · 회의 보고서</text>
+    <line x1="74" y1="342" x2="470" y2="342" stroke="#d3dfef" stroke-width="2"/>
+    <text x="74" y="380" font-size="24" font-weight="700" fill="#285ec7">관측값</text>
+    <text x="74" y="413" font-size="23" fill="#344e61">현재 RAM·디스크·CPU/GPU</text>
+    <text x="74" y="460" font-size="24" font-weight="700" fill="#285ec7">실제 할당량</text>
+    <text x="74" y="493" font-size="23" fill="#344e61">WSL·Docker 제한 / 서버 할당</text>
+    <text x="74" y="540" font-size="24" font-weight="700" fill="#285ec7">이번 작업의 예산</text>
+    <text x="74" y="573" font-size="23" fill="#344e61">허용 RAM·디스크 증가량·시간</text>
+    <rect x="74" y="613" width="396" height="118" rx="13" fill="#ffffff" stroke="#cbd9f0"/>
+    <text x="92" y="649" font-size="22" fill="#344e61">개인 PC: 다른 업무에 여유 남기기</text>
+    <text x="92" y="685" font-size="22" fill="#344e61">서버: 운영자와 독립 환경 확인</text>
+    <text x="92" y="714" font-size="19" fill="#506875">두 환경 모두 필요한 범위부터 선택</text>
+
+    <path d="M502 455 H520" stroke="#7e91a6" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+    <rect x="526" y="150" width="448" height="612" rx="20" fill="#eef9f6" stroke="#c5e1d9" stroke-width="2"/>
+    <path d="M546 150 H954 Q974 150 974 170 V231 H526 V170 Q526 150 546 150Z" fill="#007f7a"/>
+    <text x="551" y="202" font-size="30" font-weight="700" fill="#ffffff">02  대표 자료로 검증</text>
+    <text x="552" y="279" font-size="26" font-weight="700" fill="#17364a">고정된 소량 입력</text>
+    <text x="552" y="315" font-size="23" fill="#344e61">TS · 회의 · TDoc · CR · TR · 메일</text>
+    <rect x="552" y="347" width="396" height="80" rx="13" fill="#ffffff" stroke="#c5e1d9"/>
+    <text x="570" y="380" font-size="22" font-weight="700" fill="#007f7a">TDoc는 대표 본문 한 건</text>
+    <text x="570" y="410" font-size="21" fill="#506875">회의 전체 업무 구축과 구분합니다</text>
+    <text x="552" y="477" font-size="25" font-weight="700" fill="#007f7a">원문 수신 · 파싱</text>
+    <text x="552" y="519" font-size="25" font-weight="700" fill="#007f7a">KG · 로컬 임베딩 · VDB</text>
+    <text x="552" y="561" font-size="25" font-weight="700" fill="#007f7a">검색 · 원문 대조 · 갱신 확인</text>
+    <line x1="552" y1="592" x2="948" y2="592" stroke="#c5e1d9" stroke-width="2"/>
+    <text x="552" y="636" font-size="23" fill="#344e61">결과 작업 폴더와 Python 확인</text>
+    <text x="552" y="674" font-size="23" fill="#344e61">검증 DB에서 첫 질문 연습</text>
+    <text x="552" y="714" font-size="21" fill="#506875">완료한 검사와 남은 확인을 구분</text>
+
+    <path d="M980 455 H998" stroke="#7e91a6" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+    <rect x="1004" y="150" width="448" height="612" rx="20" fill="#fff8ed" stroke="#ebd9bc" stroke-width="2"/>
+    <path d="M1024 150 H1432 Q1452 150 1452 170 V231 H1004 V170 Q1004 150 1024 150Z" fill="#a86510"/>
+    <text x="1029" y="202" font-size="30" font-weight="700" fill="#ffffff">03  업무 자료 선택</text>
+    <text x="1030" y="279" font-size="25" font-weight="700" fill="#17364a">지원되는 최소 단위부터</text>
+    <text x="1030" y="327" font-size="23" font-weight="700" fill="#a86510">TS / TR</text>
+    <text x="1030" y="359" font-size="23" fill="#344e61">규격 한 개 + Release 한 개</text>
+    <text x="1030" y="405" font-size="23" font-weight="700" fill="#a86510">회의 기고문 · TDoc</text>
+    <text x="1030" y="437" font-size="23" fill="#344e61">선택 회의 폴더의 본문 전체</text>
+    <text x="1030" y="467" font-size="21" fill="#7d551d">한 회의도 수천 건일 수 있습니다</text>
+    <text x="1030" y="513" font-size="23" font-weight="700" fill="#a86510">최종 회의록 / CR / 메일</text>
+    <text x="1030" y="545" font-size="23" fill="#344e61">회의 한 개 / 팩 한 개 / 메시지 한 개</text>
+    <rect x="1030" y="582" width="396" height="149" rx="13" fill="#ffffff" stroke="#ebd9bc"/>
+    <text x="1048" y="619" font-size="22" fill="#344e61">TS·TR은 함께 선택할 수 있습니다</text>
+    <text x="1048" y="657" font-size="22" fill="#344e61">그 외 자료는 유형별 별도 실행</text>
+    <text x="1048" y="695" font-size="22" fill="#344e61">새 소스·데이터와 빈 독립 DB 준비</text>
+
+    <rect x="48" y="800" width="1404" height="83" rx="16" fill="#17364a"/>
+    <text x="750" y="835" text-anchor="middle" font-size="25" font-weight="700" fill="#ffffff">선택 미리보기 → 환경 준비 → 실제 사용량·첫 결과 확인 → 다음 범위 결정</text>
+    <text x="750" y="866" text-anchor="middle" font-size="21" fill="#d9e9f2">--preview: 읽기 전용  ·  --plan: 패키지·초기 입력 준비  ·  자원 중단 기준은 설치 안내에서 설정</text>
+    <path d="M1398 900 V925 H28 V455 H40" fill="none" stroke="#007f7a" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#loop)"/>
+    <rect x="398" y="907" width="704" height="35" rx="9" fill="#ffffff"/>
+    <text x="750" y="932" text-anchor="middle" font-size="22" font-weight="700" fill="#007f7a">결과와 자원 여유를 보고 점진적으로 확장</text>
+    <text x="750" y="979" text-anchor="middle" font-size="21" fill="#506875">WG 전체 구축은 별도 선택  ·  제한 TDoc의 다음 회의는 전용 추가 경로 사용</text>
+  </g>
+</svg>

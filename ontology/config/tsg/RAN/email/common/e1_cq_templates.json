@@ -1,0 +1,148 @@
+{
+  "schema": 1,
+  "kind": "authored_email_e1_cq_templates",
+  "basis": "기존 WG1~5 E1 18개 self-judging Cypher와 email_ontology_specs/step1_cq.md를 대조한 작성 쿼리. CQ1-1/2/7은 현재 정규 원문의 manifest 보존량을 대입한다. 나머지 술어·18개 전건 게이트는 동일하다. 측정 결과를 저장하지 않는다.",
+  "sources": [
+    "docs/tsg/RAN/email/RAN{1..5}/phase-1/design-spec/email_ontology_specs(Email_thread).md",
+    "docs/tsg/RAN/email/RAN{1..5}/phase-1/step1_cq.md",
+    "scripts/tsg/RAN/email/RAN{1..5}/phase-1/validation/01_validate_email_cq.py"
+  ],
+  "questions": [
+    {
+      "id": "E-CQ1-1",
+      "category": "CQ1_구조무결성",
+      "question": "E층 EmailThread 노드 총수가 현재 정규 메일·manifest threads={threads}와 정확히 일치하는가?",
+      "cypher": "MATCH (t:EmailThread) WITH count(t) AS actual RETURN actual, {threads} AS expected, actual = {threads} AS pass",
+      "blocking": true
+    },
+    {
+      "id": "E-CQ1-2",
+      "category": "CQ1_구조무결성",
+      "question": "E층 EmailMessage 노드 총수가 현재 정규 메일·manifest messages_out={messages_out}와 정확히 일치하는가?",
+      "cypher": "MATCH (m:EmailMessage) WITH count(m) AS actual RETURN actual, {messages_out} AS expected, actual = {messages_out} AS pass",
+      "blocking": true
+    },
+    {
+      "id": "E-CQ1-3",
+      "category": "CQ1_구조무결성",
+      "question": "IN_THREAD 관계 없는 고아 EmailMessage가 0건인가? (모든 메시지는 정확히 한 스레드에 소속 = inThread 1..1)",
+      "cypher": "MATCH (m:EmailMessage) WHERE NOT (m)-[:IN_THREAD]->(:EmailThread) WITH count(m) AS actual RETURN actual, 0 AS expected, actual = 0 AS pass",
+      "blocking": true
+    },
+    {
+      "id": "E-CQ1-4",
+      "category": "CQ1_구조무결성",
+      "question": "발신자(SENT_BY→Delegate)가 정확히 1개가 아닌 EmailMessage가 0건인가? (sentBy 1..1, RAN1 발신자 100% 존재)",
+      "cypher": "MATCH (m:EmailMessage) OPTIONAL MATCH (m)-[r:SENT_BY]->(:Delegate) WITH m, count(r) AS s WHERE s <> 1 WITH count(m) AS actual RETURN actual, 0 AS expected, actual = 0 AS pass",
+      "blocking": true
+    },
+    {
+      "id": "E-CQ1-5",
+      "category": "CQ1_구조무결성",
+      "question": "소속 메시지가 하나도 없는 빈 EmailThread가 0건인가? (hasMessage 1..*, Phase-0 스레드 경계 무손실)",
+      "cypher": "MATCH (t:EmailThread) WHERE NOT (t)<-[:IN_THREAD]-(:EmailMessage) WITH count(t) AS actual RETURN actual, 0 AS expected, actual = 0 AS pass",
+      "blocking": true
+    },
+    {
+      "id": "E-CQ1-6",
+      "category": "CQ1_구조무결성",
+      "question": "IN_THREAD 엣지 총수가 EmailMessage 노드 수와 같은가? (멤버십 보존: 메시지당 정확히 1 소속 엣지)",
+      "cypher": "MATCH (m:EmailMessage) WITH count(m) AS mc OPTIONAL MATCH ()-[r:IN_THREAD]->() WITH mc, count(r) AS actual RETURN actual, mc AS expected, actual = mc AS pass",
+      "blocking": true
+    },
+    {
+      "id": "E-CQ1-7",
+      "category": "CQ1_구조무결성",
+      "question": "E층 서로 다른 threadKey 총수가 현재 정규 메일·manifest threads={threads}와 정확히 일치하는가?",
+      "cypher": "MATCH (t:EmailThread) WITH count(DISTINCT t.threadKey) AS actual RETURN actual, {threads} AS expected, actual = {threads} AS pass",
+      "blocking": true
+    },
+    {
+      "id": "E-CQ2-1",
+      "category": "CQ2_참여자정체성",
+      "question": "nameSurface가 비어있는 Delegate가 0건인가? (마스킹 하 유일 식별키 = 표시명, 필수)",
+      "cypher": "MATCH (d:Delegate) WHERE d.nameSurface IS NULL OR d.nameSurface = '' WITH count(d) AS actual RETURN actual, 0 AS expected, actual = 0 AS pass",
+      "blocking": true
+    },
+    {
+      "id": "E-CQ2-2",
+      "category": "CQ2_참여자정체성",
+      "question": "delegateId가 비어있는 Delegate가 0건인가? (안정 식별자 필수 1..1)",
+      "cypher": "MATCH (d:Delegate) WHERE d.delegateId IS NULL OR d.delegateId = '' WITH count(d) AS actual RETURN actual, 0 AS expected, actual = 0 AS pass",
+      "blocking": true
+    },
+    {
+      "id": "E-CQ2-3",
+      "category": "CQ2_참여자정체성",
+      "question": "Contact로의 정합(contact 채널 앵커)이 2개 이상인 Delegate가 0건인가? (보수적 정합 0..1 — exactly-1 이름 매칭만 앵커를 만든다)",
+      "cypher": "MATCH (d:Delegate) OPTIONAL MATCH (d)-[r:ANCHORS {channel: 'contact'}]->() WITH d, count(r) AS n WHERE n > 1 WITH count(d) AS actual RETURN actual, 0 AS expected, actual = 0 AS pass",
+      "blocking": true
+    },
+    {
+      "id": "E-CQ2-4",
+      "category": "CQ2_참여자정체성",
+      "question": "contact 채널 앵커가 전부 기존 D Contact 노드를 가리키는가? (orphan 정합 0, 신규 Contact 생성 안 함)",
+      "cypher": "MATCH (d:Delegate)-[:ANCHORS {channel: 'contact'}]->(c) WHERE NOT c:Contact WITH count(*) AS actual RETURN actual, 0 AS expected, actual = 0 AS pass",
+      "blocking": true
+    },
+    {
+      "id": "E-CQ2-5",
+      "category": "CQ2_참여자정체성",
+      "question": "Delegate→Contact(D) 교차 관계가 전부 ANCHORS 타입인가? (맨 FK 부활 감지 — 레거시 SAME_AS_CONTACT·owl:sameAs 등 프로퍼티 없는 교차 엣지 0건; E→D 경계는 ANCHORS 단일)",
+      "cypher": "MATCH (d:Delegate)-[r]->(c:Contact) WHERE type(r) <> 'ANCHORS' WITH count(r) AS actual RETURN actual, 0 AS expected, actual = 0 AS pass",
+      "blocking": true
+    },
+    {
+      "id": "E-CQ3-1",
+      "category": "CQ3_easy앵커",
+      "question": "active 상태의 easy ANCHORS 엣지가 1개 이상 형성되었는가? (Task 1 easy linkage 존재, 앵커 미형성 회귀 감지)",
+      "cypher": "MATCH ()-[a:ANCHORS]->() WHERE a.state = 'active' WITH count(a) AS actual RETURN actual, 'gt0' AS expected, actual > 0 AS pass",
+      "blocking": true
+    },
+    {
+      "id": "E-CQ3-2",
+      "category": "CQ3_easy앵커",
+      "question": "ANCHORS 엣지 중 앵커 관리객체 6필드(entity_URI/context_chunk_id/relevance_score/temporal_validity/source_tier/state) 하나라도 누락된 것이 0건인가? (관리객체 완비)",
+      "cypher": "MATCH ()-[a:ANCHORS]->() WHERE a.entity_URI IS NULL OR a.context_chunk_id IS NULL OR a.relevance_score IS NULL OR a.temporal_validity IS NULL OR a.source_tier IS NULL OR a.state IS NULL WITH count(a) AS actual RETURN actual, 0 AS expected, actual = 0 AS pass",
+      "blocking": true
+    },
+    {
+      "id": "E-CQ3-3",
+      "category": "CQ3_easy앵커",
+      "question": "source_tier가 'official'인 ANCHORS가 0건인가? (이메일 심의는 최대 semi-official, 결코 official 아님 — 앵커 관리객체 tier 규율)",
+      "cypher": "MATCH ()-[a:ANCHORS]->() WHERE a.source_tier = 'official' WITH count(a) AS actual RETURN actual, 0 AS expected, actual = 0 AS pass",
+      "blocking": true
+    },
+    {
+      "id": "E-CQ3-4",
+      "category": "CQ3_easy앵커",
+      "question": "active(easy) 앵커의 relevance_score가 1.0이 아닌 것이 0건인가? (easy = 명시 인용 정확 일치 = 1.0)",
+      "cypher": "MATCH ()-[a:ANCHORS]->() WHERE a.state = 'active' AND a.relevance_score <> 1.0 WITH count(a) AS actual RETURN actual, 0 AS expected, actual = 0 AS pass",
+      "blocking": true
+    },
+    {
+      "id": "E-CQ3-5",
+      "category": "CQ3_easy앵커",
+      "question": "ANCHORS 타깃이 전부 D 노드인가? — E 라벨(EmailThread/EmailMessage/Delegate)도, 미라벨 노드도 가리키지 않는가? (앵커 방향성: 앵커는 E에서 D로만 나간다. D 라벨을 열거하지 않고 E 라벨을 배제하는 형태 — 열거형은 D가 클래스를 늘릴 때마다 노후하며, 실제로 Resolution 추가 시 노후했다. 신규 D 노드 생성 금지는 05_theta_manifest EXPECTED_GRAPH 노드 총량 계약이 별도로 강제)",
+      "cypher": "MATCH (e)-[a:ANCHORS]->(d) WHERE (d:EmailThread OR d:EmailMessage OR d:Delegate) OR size(labels(d)) = 0 WITH count(a) AS actual RETURN actual, 0 AS expected, actual = 0 AS pass",
+      "blocking": true
+    },
+    {
+      "id": "E-CQ3-6",
+      "category": "CQ3_easy앵커",
+      "question": "ANCHORS state가 앵커 관리객체 5-상태 enum(candidate/provisional/active/stale/retired) 밖인 것이 0건인가? (상태머신 규율)",
+      "cypher": "MATCH ()-[a:ANCHORS]->() WHERE NOT a.state IN ['candidate','provisional','active','stale','retired'] WITH count(a) AS actual RETURN actual, 0 AS expected, actual = 0 AS pass",
+      "blocking": true
+    }
+  ],
+  "provenance": {
+    "review": "Five existing WG definitions compared: all 18 Cypher predicates match after replacing only manifest threads/messages literals in E-CQ1-1, E-CQ1-2 and E-CQ1-7. No old execution row, PASS, count snapshot or graph state is used at runtime.",
+    "prior_authored_question_sha256": {
+      "RAN1": "ca0c4ff4157e81f31eba0209d1ac36af79d1d29c44da71044a77fe9c3be81136",
+      "RAN2": "a981b70cfeedd92f365b77ce3f5f85510275bfae052c1b2075e819e9824ef489",
+      "RAN3": "aba121f3191c80ebbc40b5eb12e7a618c01ff5986c5c8f1220189bed27332360",
+      "RAN4": "54e6bdafe1a17452f2ddc8f2d080bbfd341b1f8c8a3db56d33bc44aeec610aad",
+      "RAN5": "75e6b2bb7dbe71c249a3d7443c832ba38bebae4613982728392594af387c6353"
+    }
+  }
+}

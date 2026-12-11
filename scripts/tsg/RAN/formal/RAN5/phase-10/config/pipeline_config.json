@@ -1,0 +1,56 @@
+{
+  "_comment": "Phase-10 RAN5 설정. Spec §2.1, §2.4 기반.",
+  "scope": {
+    "_comment": "처리 대상 회의 범위. 각 Phase의 완료 상태는 선택한 입력과 검증 결과로 확인하며 end는 운영자가 수동 갱신",
+    "wg": "RAN5",
+    "meeting_range": {
+      "start": 76,
+      "end": 112,
+      "_comment": "처리 대상 회의 범위. end 는 운영자가 수동 갱신. TSGR5_76 ~ TSGR5_112"
+    }
+  },
+  "neo4j": {
+    "_comment": "RAN5 전용 Neo4j 인스턴스 (포트 7691)",
+    "uri": "bolt://localhost:7691",
+    "user": "neo4j",
+    "password_env": "NEO4J_PASSWORD",
+    "database": "neo4j"
+  },
+  "qdrant": {
+    "_comment": "Qdrant 공용 인스턴스, ran5_* prefix 컬렉션",
+    "host": "localhost",
+    "port": 6333,
+    "collections": {
+      "tdoc_chunks": "ran5_tdoc_chunks",
+      "ts_sections": "ran5_ts_sections",
+      "cr_chunks": "ran5_cr_chunks",
+      "tr_sections": "ran5_tr_sections"
+    }
+  },
+  "ftp": {
+    "_comment": "3GPP RAN WG5 FTP",
+    "base_url": "https://www.3gpp.org/ftp/tsg_ran/WG5_Test_ex-T1/",
+    "verify_ssl": true,
+    "timeout": 60
+  },
+  "paths": {
+    "source": "data/corpus/tsg/RAN/formal/meetings/RAN5/source",
+    "derived": "data/corpus/tsg/RAN/formal/meetings/RAN5/derived",
+    "logs": "logs/tsg/RAN/formal/RAN5/phase-10"
+  },
+  "phase11": {
+    "_comment": "Phase-11 TS/CR/TR 증분 처리 설정. 명시한 TS scope_specs []는 빈 범위로 유지",
+    "ts": {
+      "scope_specs": [],
+      "docx_input_dir": "ontology/input/tsg/RAN/formal/TS/RAN5"
+    },
+    "cr": {
+      "docx_input_dir": "data/corpus/tsg/RAN/formal/change-requests/RAN5/derived"
+    },
+    "tr": {
+      "docx_input_dir": "ontology/input/tsg/RAN/formal/TR/RAN5",
+      "tr_impact_csv": "ontology/input/tsg/RAN/formal/TR/RAN5/tr_impact_mapping.csv"
+    },
+    "state_file": "logs/tsg/RAN/formal/RAN5/phase-11/phase11_state.json"
+  }
+}

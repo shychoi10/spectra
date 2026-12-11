@@ -1,0 +1,57 @@
+# 답변 회귀 검출 패턴 — 확정된 과거 결함이 새 답변에 재발하는지 감시하는 목록.
+#
+# 서사 SoT   : docs/capability/answer/flywheel/lessons/patterns.yaml (P-XXX)
+# 이 파일    : 그 중 "본문 문자열로 기계 검출 가능한" 항목만의 투영본.
+# 소비자     : scripts/capability/answer/answer_pipeline/evaluate_evolution.py (flywheel ⑥a)
+#
+# 새 cycle 에서 결함이 확정되면 코드 수정 없이 여기에 append 한다.
+# 결함 리터럴을 검증 코드 본문에 박으면 그 코드가 특정 벤치마크 케이스에 over-fit 된다
+# (lessons P-031 / R18). 리터럴은 데이터에, 검출 로직만 코드에 둔다.
+#
+# 필드
+#   pattern                  : 답변 본문에서 찾을 문자열 (그대로 substring 검색)
+#   cycle                    : 이 결함이 확정된 cycle (출처 추적용)
+#   context                  : 무엇이 잘못이었는지 한 줄 설명 (보고서에 그대로 출력)
+#   exclude_context_markers  : 매치 주변(앞 200자/뒤 100자)에 이 표지가 있으면 회귀 아님.
+#                              결함을 "과거에 이랬다"고 인용하는 audit trail 을 회귀로 오판하지
+#                              않기 위함.
+
+schema_version: "1.0"
+
+patterns:
+  - pattern: "Partial-precision constraints"
+    cycle: cycle-01
+    context: "Q1 ❶ invented label"
+    exclude_context_markers:
+      - "defect"
+      - "❶"
+      - "audit trail"
+      - "previously"
+      - "v2 answer"
+      - "v3 answer"
+
+  - pattern: "type1-HARQ-ACK-Codebook-r16"
+    cycle: cycle-01
+    context: "Q1 ❺ 38.306 무관 capability (Type-I HARQ를 Type-II로 잘못 인용)"
+    exclude_context_markers:
+      - "NOT included"
+      - "previously cited erroneously"
+      - "❺"
+
+  - pattern: "§5.21.4"
+    cycle: cycle-01
+    context: "Q3 §5.21.4 hallucination (실제 LRR은 §5.30)"
+    exclude_context_markers:
+      - "§5.30"
+      - "previously"
+      - "audit"
+      - "corrected"
+      - "정정"
+
+  - pattern: "RP-241515"
+    cycle: cycle-01
+    context: "Q4 RP-241515 Rel-18 잘못 인용 (실제 Rel-19)"
+    exclude_context_markers:
+      - "Rel-19"
+      - "verified"
+      - "rp_wid_verification"

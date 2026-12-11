@@ -1,0 +1,36 @@
+name: neo4j
+services:
+  # Single Neo4j instance for Cypher-based import
+  neo4j:
+    image: neo4j:5.26.0@sha256:5a015e53de1895e7eee1574ae0325cf8c4b89587222778108c594bdd45a474b5
+    container_name: neo4j-tdoc
+    user: "1000:1000"
+    ports:
+      - "127.0.0.1:7474:7474"   # HTTP
+      - "127.0.0.1:7687:7687"   # Bolt
+    environment:
+      # 비밀번호의 정본은 저장소 루트 `.env` 한 벌이다. 여기서는 그 값을 받아 쓰기만 하므로
+      # `docker compose --env-file <저장소 루트>/.env up -d` 로 띄운다. 비어 있으면 띄우지 않고 멈춘다.
+      - NEO4J_AUTH=neo4j/${NEO4J_PASSWORD:?NEO4J_PASSWORD is unset; pass the repo-root .env via --env-file}
+      - NEO4J_PLUGINS=["apoc"]
+      - NEO4J_apoc_export_file_enabled=true
+      - NEO4J_apoc_import_file_enabled=true
+      - NEO4J_apoc_import_file_use__neo4j__config=true
+      - NEO4J_dbms_security_procedures_unrestricted=apoc.*
+      - NEO4J_dbms_security_procedures_allowlist=apoc.*
+      - NEO4J_server_memory_heap_initial__size=2G
+      - NEO4J_server_memory_heap_max__size=4G
+    volumes:
+      - neo4j-data:/data
+      - neo4j-logs:/logs
+      - ../../../../../../../ontology/output/tsg/RAN/formal/instances/phase-1/RAN1:/import/output/instances/phase-1/RAN1:ro
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p \"$${NEO4J_AUTH#neo4j/}\" 'RETURN 1' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  neo4j-data:
+  neo4j-logs:

@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""RAN1 Phase-11 TS-0 수집 진입점. 공통 수집기는 WG별 스캐너와 설정을 전달받는다."""
+from __future__ import annotations
+
+import logging
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[7]
+sys.path.insert(0, str(PROJECT_ROOT / "scripts/tsg/RAN/formal/common/phase-11"))
+from phase11_collection import check_tr_impact_csv, run_collection
+
+logger = logging.getLogger(__name__)
+
+
+def run_ts_collect(config, state, targets: list[str] | None = None,
+                   dry_run: bool = False) -> dict:
+    """대상 문서를 수집한다. None은 기본 범위, 빈 목록은 수집 생략을 뜻한다."""
+    from core.ftp_scanner import FTPScanner
+    return run_collection(config, state, targets, dry_run, family="ts",
+                          scanner_factory=FTPScanner, logger=logger)

@@ -1,0 +1,73 @@
+{
+  "metadata": {
+    "version": "5.0",
+    "created": "2026-04-14",
+    "description": "Phase-8 CR VectorDB CQ — RAN4 (정답은 cr_cq_gold 기준 정의)",
+    "criteria_gold": "match_mode=criteria_gold 인 CQ 는 정답을 이 파일에 적지 않는다. 검증기가 실행할 때 scripts/tsg/RAN/formal/common/cr_cq_gold.py 의 CRITERIA 기준을 Neo4j phase-4 CR 메타데이터와 Qdrant 헤더 청크에 대 보아 정답 집합을 만들고, TDoc 단위 상위 10 개의 정밀도를 무작위 기저율 문턱(k_min) 과 견주어 판정한다. 옛 expected_tdocs 는 같은 임베딩의 검색 결과나 제목 CONTAINS 몇 건에서 골라 검색 품질을 재지 못해 지웠다."
+  },
+  "questions": [
+    {
+      "category": "기술키워드검색",
+      "match_mode": "criteria_gold",
+      "cq_id": "RAN4-CR-CQ-001",
+      "query": "FR2 CA bandwidth combination introduction",
+      "filters": {
+        "specNumber": [
+          "38.101-2",
+          "38.101-3"
+        ]
+      },
+      "description": "FR2 CA bandwidth combination introduction"
+    },
+    {
+      "category": "기술키워드검색",
+      "match_mode": "criteria_gold",
+      "cq_id": "RAN4-CR-CQ-002",
+      "query": "RedCap UE Rel-17 introduction RF requirements",
+      "filters": {
+        "specNumber": [
+          "38.101-1",
+          "38.101-2",
+          "38.101-3",
+          "38.101-4"
+        ]
+      },
+      "description": "RedCap UE Rel-17 introduction RF requirements"
+    },
+    {
+      "category": "기술키워드검색",
+      "match_mode": "criteria_gold",
+      "cq_id": "RAN4-CR-CQ-003",
+      "query": "NTN UE timing measurement requirements",
+      "filters": {
+        "specNumber": "38.133"
+      },
+      "description": "NTN UE timing measurement requirements"
+    },
+    {
+      "category": "기술키워드검색",
+      "match_mode": "criteria_gold",
+      "cq_id": "RAN4-CR-CQ-004",
+      "query": "OTA AAS BS spurious emissions limit",
+      "filters": {
+        "specNumber": [
+          "37.105",
+          "37.145-2",
+          "38.104",
+          "38.141-2"
+        ]
+      },
+      "description": "OTA AAS BS spurious emissions limit"
+    },
+    {
+      "category": "기술키워드검색",
+      "match_mode": "criteria_gold",
+      "cq_id": "RAN4-CR-CQ-005",
+      "query": "HPUE PC2 EN-DC band combination",
+      "filters": {
+        "specNumber": "38.101-3"
+      },
+      "description": "HPUE PC2 EN-DC band combination"
+    }
+  ]
+}

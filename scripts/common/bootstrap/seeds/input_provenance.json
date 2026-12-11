@@ -1,0 +1,144 @@
+{
+  "description": "Provenance classification of structured inputs and domain vocabulary. This metadata does not authorize distributing prior parsed data or mappings.",
+  "inputs": [
+    {
+      "path": "scripts/common/bootstrap/seeds/formal-cq/",
+      "classification": "authored_competency_question_contracts",
+      "include_existing_file": true,
+      "producer": "scripts/common/bootstrap/materialize_formal_cq.py --wg {WG}",
+      "evidence": "scripts/common/bootstrap/seeds/formal-cq/provenance.json",
+      "source_contract": "46 formal phase1-9 authored definitions / 1029 question objects. Question definitions and retrieval criteria are bound by canonical SHA256; documented wording corrections preserve query behavior. Individually reviewed execution/host metadata and unused document-derived answer summaries are excluded, with source SHA, removed-field SHA and definition revisions retained in provenance.json. RAN1 phase4 uses the equivalent existing build_dataset producer.",
+      "acceptance": "Definition preparation is separate from target-installation CQ measurement; no prior PASS is reused."
+    },
+    {
+      "path": "logs/common/bootstrap/inputs/portal-releases/latest.json",
+      "classification": "generated_from_current_official_release_widget",
+      "include_existing_file": false,
+      "producer": "scripts/tsg/RAN/formal/common/phase-0/crawl_by_spec.py:refresh_release_codes",
+      "source_contract": "Official Target Release visible labels equal RadTreeView nodeData; unique numeric codes; prior confirmed codes agree; raw HTTP HTML, URL, UTC, TLS CA and SHA256 retained. Release numbers never imply codes."
+    },
+    {
+      "path": "logs/common/bootstrap/inputs/tr-download-{WG}.json",
+      "classification": "generated_from_current_official_archive_and_downloads",
+      "include_existing_file": false,
+      "producer": "scripts/tsg/RAN/formal/common/phase-0/update_tr.py --wg {WG}",
+      "source_contract": "WG mapping fully covered; current positive parent directory listing proves available/absent_verified, while HTTP/auth/structure errors fail. Raw HTML URL/UTC/CA/SHA and ZIP/member hashes are rechecked before promotion. Archive absence is reported, never replaced with fabricated NoChange claims."
+    },
+    {
+      "path": "ontology/input/spec_titles.json",
+      "classification": "generated_from_downloaded_covers",
+      "include_existing_file": false,
+      "producer": "scripts/common/bootstrap/prepare_inputs.py --kind titles --wg common",
+      "evidence": "logs/common/bootstrap/inputs/titles.json",
+      "source_contract": "spec identity, version, release, literal title lines and document SHA256"
+    },
+    {
+      "path": "ontology/input/tsg/RAN/formal/TR/RAN1/tr_impact_mapping.csv",
+      "classification": "generated_from_originals_with_approved_agent_review",
+      "include_existing_file": false,
+      "observed_sha256": "fb8a850164b9d2bf4d0447410346becd3e424583a5df178dcb4a2cde643e0bed",
+      "producer": "scripts/common/bootstrap/prepare_tr_mappings.py --wg RAN1 --mode build",
+      "evidence": [
+        "scripts/common/bootstrap/prepare_tr_mappings.py",
+        "logs/common/bootstrap/inputs/tr-mappings-RAN1.json"
+      ],
+      "required": "Raw-source and converted-document SHA256, exact paragraph/row/ZIP-member quotes, all-TR coverage and independent approved-agent acceptance. Never reuse prior CSV as an answer or infer editing outcomes from topical similarity.",
+      "acceptance": "Producer and existing consumers fixture-verified; actual full-scope source adjudication and CQ acceptance must run on the target installation."
+    },
+    {
+      "path": "ontology/input/tsg/RAN/formal/TR/RAN2/tr_impact_mapping.csv",
+      "classification": "generated_from_originals_with_approved_agent_review",
+      "include_existing_file": false,
+      "observed_sha256": "b86b40686bc7e1f4063e03e50e21ba71f3c8a6dd1de61e0de4d7e232d50a3625",
+      "producer": "scripts/common/bootstrap/prepare_tr_mappings.py --wg RAN2 --mode build",
+      "evidence": [
+        "scripts/common/bootstrap/prepare_tr_mappings.py",
+        "logs/common/bootstrap/inputs/tr-mappings-RAN2.json"
+      ],
+      "required": "Raw-source and converted-document SHA256, exact paragraph/row/ZIP-member quotes, all-TR coverage and independent approved-agent acceptance. Never reuse prior CSV as an answer or infer editing outcomes from topical similarity.",
+      "acceptance": "Producer and existing consumers fixture-verified; actual full-scope source adjudication and CQ acceptance must run on the target installation."
+    },
+    {
+      "path": "ontology/input/tsg/RAN/formal/TR/RAN3/tr_impact_mapping.csv",
+      "classification": "generated_from_originals_with_approved_agent_review",
+      "include_existing_file": false,
+      "observed_sha256": "bdeaece556b3c8ba80db3bbc635afa3be3c7b6e855f1eb0bff715c2acadc30b6",
+      "producer": "scripts/common/bootstrap/prepare_tr_mappings.py --wg RAN3 --mode build",
+      "evidence": [
+        "scripts/common/bootstrap/prepare_tr_mappings.py",
+        "logs/common/bootstrap/inputs/tr-mappings-RAN3.json"
+      ],
+      "required": "Raw-source and converted-document SHA256, exact paragraph/row/ZIP-member quotes, all-TR coverage and independent approved-agent acceptance. Never reuse prior CSV as an answer or infer editing outcomes from topical similarity.",
+      "acceptance": "Producer and existing consumers fixture-verified; actual full-scope source adjudication and CQ acceptance must run on the target installation."
+    },
+    {
+      "path": "ontology/input/tsg/RAN/formal/TR/RAN4/tr_impact_mapping.csv",
+      "classification": "generated_from_originals_with_approved_agent_review",
+      "include_existing_file": false,
+      "observed_sha256": "e6f0a3ec48b218fd3d1c992dfc55a78d915ad24e283acba15638f9f74f77ad4d",
+      "producer": "scripts/common/bootstrap/prepare_tr_mappings.py --wg RAN4 --mode build",
+      "evidence": [
+        "scripts/common/bootstrap/prepare_tr_mappings.py",
+        "logs/common/bootstrap/inputs/tr-mappings-RAN4.json"
+      ],
+      "required": "Raw-source and converted-document SHA256, exact paragraph/row/ZIP-member quotes, all-TR coverage and independent approved-agent acceptance. Never reuse prior CSV as an answer or infer editing outcomes from topical similarity.",
+      "acceptance": "Producer and existing consumers fixture-verified; actual full-scope source adjudication and CQ acceptance must run on the target installation."
+    },
+    {
+      "path": "ontology/input/tsg/RAN/formal/TR/RAN5/tr_impact_mapping.csv",
+      "classification": "generated_from_originals_with_approved_agent_review",
+      "include_existing_file": false,
+      "observed_sha256": "3b5604a5fcaa1ff3acf0ccb08da2ea923eba8e792d58be39af20bd69f6d40c02",
+      "producer": "scripts/common/bootstrap/prepare_tr_mappings.py --wg RAN5 --mode build",
+      "evidence": [
+        "scripts/common/bootstrap/prepare_tr_mappings.py",
+        "logs/common/bootstrap/inputs/tr-mappings-RAN5.json"
+      ],
+      "required": "Raw-source and converted-document SHA256, exact paragraph/row/ZIP-member quotes, all-TR coverage and independent approved-agent acceptance. Never reuse prior CSV as an answer or infer editing outcomes from topical similarity.",
+      "acceptance": "Producer and existing consumers fixture-verified; actual full-scope source adjudication and CQ acceptance must run on the target installation."
+    },
+    {
+      "path": "ontology/input/tsg/RAN/formal/TR/RAN1/tr_workitem_mapping.csv",
+      "classification": "generated_from_originals_with_approved_agent_review",
+      "include_existing_file": false,
+      "observed_sha256": "687d8a91a5995783f428bb792ae8b264d58fbeef0b95ffba69f48bb8d0e9a850",
+      "producer": "scripts/common/bootstrap/prepare_tr_mappings.py --wg RAN1 --mode build",
+      "evidence": [
+        "scripts/common/bootstrap/prepare_tr_mappings.py",
+        "logs/common/bootstrap/inputs/tr-mappings-RAN1.json"
+      ],
+      "required": "Raw-source and converted-document SHA256, exact paragraph/row/ZIP-member quotes, all-TR coverage and independent approved-agent acceptance. Never reuse prior CSV as an answer or infer editing outcomes from topical similarity.",
+      "acceptance": "Producer and existing consumers fixture-verified; actual full-scope source adjudication and CQ acceptance must run on the target installation."
+    },
+    {
+      "path": "ontology/input/tsg/RAN/formal/TR/TSG_RAN/tr_impact_grounded.json",
+      "classification": "generated_after_local_vector_load",
+      "include_existing_file": false,
+      "producer": "scripts/tsg/RAN/formal/TSG_RAN/phase-5/tr-parser/05_adjudicate_grounded_impact.py",
+      "evidence": "scripts/common/bootstrap/stages.yaml:p5.tsgran.adjudicate"
+    }
+  ],
+  "domain_vocabulary": {
+    "curated_base": {
+      "path": "ontology/config/domain_synonyms_base.json",
+      "classification": "curated_configuration",
+      "include_existing_file": true,
+      "evidence": "scripts/tsg/RAN/domain-vocab/curated_vocabulary.py verifies supplied global+WG base+keywords; WG2-WG5 bases preserve 30 authored aliases with historical evidence stored as provenance, without requiring old corpus files at runtime."
+    },
+    "prior_derived_files": {
+      "names": [
+        "domain_synonyms.json",
+        "domain_synonyms_merged.json",
+        "tr_new_domains.json"
+      ],
+      "classification": "prior_corpus_extraction_and_merge",
+      "include_existing_file": false,
+      "producers": [
+        "scripts/tsg/RAN/domain-vocab/03_extract_tr_domains.py",
+        "scripts/tsg/RAN/domain-vocab/04_merge_domain_synonyms.py",
+        "scripts/tsg/RAN/domain-vocab/08_merge_wg_synonyms.py"
+      ],
+      "acceptance": "IMPLEMENTED: fresh 03_extract_tr_domains → 04_merge_domain_synonyms → 08_merge_wg_synonyms consumes downloaded parsed originals and evidenced curated bases. Prior WG domain_synonyms.json / merged / tr_new_domains are excluded. 17 isolated fixtures and bounded extraction/merge evidence pass; full-WG fresh DB execution remains a separate acceptance run."
+    }
+  }
+}

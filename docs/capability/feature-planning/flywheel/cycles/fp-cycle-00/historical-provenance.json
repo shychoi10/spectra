@@ -1,0 +1,14 @@
+{
+  "completion_claim": false,
+  "cycle": {
+    "id": "fp-cycle-00",
+    "source_record_sha256": "5211f0599a72596f76b4f933847e26ac3bce8158b653382c577aba8c37639dfc",
+    "status": "open"
+  },
+  "kind": "historical_source_metadata",
+  "local_execution": false,
+  "original_cycle_record_sha256": "5211f0599a72596f76b4f933847e26ac3bce8158b653382c577aba8c37639dfc",
+  "replay_verified": false,
+  "schema": 2,
+  "source_stats_sha256": "a33ed0526740a56994cd28d49155ed0683a6ae24a8db918438eddf6a11f2b1bf"
+}

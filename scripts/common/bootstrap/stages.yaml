@@ -1,0 +1,4434 @@
+# 빈 환경에서 수집 → 그래프 적재 → 로컬 임베딩까지를 한 줄로 잇는 단계 목록.
+#
+# 이 파일은 실행 순서의 기준이다. 실행기(run_bootstrap.py)는 이 순서를 그대로 따르고,
+# 검사기(check_stage_graph.py)는 이 목록이 디스크와 git 에 맞는지 확인한다.
+#
+# 스크립트 위치는 경로 문자열로 적지 않고 axis 의 좌표로 적는다.
+#   at: {phase: 0}                          → axis.tree_path("scripts", wg=<WG>, phase=0)
+#   at: {wg: common, phase: 0}              → 파티션 공용 폴더(formal/common/phase-0)
+#   at: {track: email, phase: 1}            → email/<WG>/phase-1
+#   at: {track: domain-vocab}               → tsg/RAN/domain-vocab
+#   at: {wg: common, phase: 7}              → 파티션 공용 폴더(formal/common/phase-7)
+#   at: {common: infra}                     → scripts/common/infra
+# run 은 그 아래 상대 위치다. args 의 {WG} · {wg} 는 실행할 때 WG 이름(대문자 · 소문자)으로 바뀐다.
+#
+# wgs: RAN = RAN1~5 전부. 목록이면 그 WG 만. TSG_RAN 은 따로 적는다.
+# kind: infra | collect | extract | parse | load_kg | embed | gate
+# network: 3gpp(3GPP FTP · Portal) | etsi(메일 목록 서버) — 요청 간격과 WG 순차 실행이 걸린다.
+# gpu: true — 로컬 bge-m3 로 임베딩을 만든다. 쉼은 적재기가 배치마다 걸며 실행기는 단계 뒤에 따로 쉬지 않는다.
+# seeds: 이 단계가 읽는데 저장소 안의 어떤 스크립트도 만들지 않는 입력. clone 에는 없다.
+# open: 아직 근거로 정하지 못한 점. open 이 하나라도 있으면 그래프는 초안이다.
+# produces · consumes: Qdrant 자원 등 단계가 만드는/읽는 실제 자원을 적는다.
+# resource_catalog · stage_io: 파일 묶음·Neo4j 라벨·서비스를 경로 정본과 연결한다.
+#   file:<상대경로>, neo4j:<WG>:node:<라벨>, neo4j:<WG>:relationship:<관계>,
+#   qdrant:<컬렉션>, service:<서비스>, remote:<공식 자료>을 사용한다.
+#   {WG} · {wg}는 펼친 WG로 바뀌며 일부 WG만 적용할 때는 wgs 분기를 명시한다.
+#   모든 단계는 reads/writes를 선언하고 후속 데이터 산출물이 없으면 no_output 사유를 적는다.
+#   외부 설정·seed·원본 자료는 external 사유를 적고 구축 산출물은 앞선 생성 단계를 요구한다.
+#   기존 inputs/outputs snapshot도 검사하며 넓은 집계 glob은 snapshot_reads에 실제 자원 묶음을 연결한다.
+# requires: 같은 WG의 선행 단계 ID. 다른 WG는 ID@WG, 분기는 {stage: ID, wgs: [...]}로 적는다.
+# dependency_root: 선행 실행 산출물 없이 외부 입력이나 설정을 읽는 이유. 모든 단계에 둘 중 하나를 선언한다.
+# 정적 검사는 인계 순서를, 개별 입력 계약과 structure/SHACL/CQ는 실제 내용·DB 제약을 검사한다.
+#
+# 처음부터 짓는 실행이므로 적재기에 --recreate 를 주지 않는다. 적재기는 컬렉션이 없으면
+# 새로 만들고(get_collections → create_collection), --resume 은 이미 들어간 점을 건너뛴다.
+
+dataflow_contract_version: 1
+resource_contract_version: 1
+
+partitions:
+  RAN: [RAN1, RAN2, RAN3, RAN4, RAN5]
+
+# 자료 선택 구축은 실제 원문 신원과 선택 CQ를 사용하는 전용 DAG로 실행한다.
+# 전체 authored CQ 정의·선행 단계는 아래 stages에 보존한다.
+bounded_stages:
+  - id: bounded.ts.preflight
+    kind: gate
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_ts.py
+    args: [--wg, "{WG}", --action, preflight]
+    seeds: [{inventory: RAN/wg_spec_mapping.json}]
+    inputs: [{path: logs/common/bootstrap/scope.json}]
+    outputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/preflight.json"}]
+  - id: bounded.ts.download
+    requires: [bounded.ts.preflight]
+    kind: collect
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_ts.py
+    args: [--wg, "{WG}", --action, download]
+    network: 3gpp
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/preflight.json"}, {path: data/inventory/RAN/wg_spec_mapping.json}]
+    outputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/source-manifest.json"}, {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/download.json"}]
+  - id: bounded.ts.transform
+    requires: [bounded.ts.download]
+    kind: extract
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_ts.py
+    args: [--wg, "{WG}", --action, transform]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/source-manifest.json"}]
+    outputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/body-manifest.json"}, {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/transform.json"}]
+  - id: bounded.ts.source_context
+    requires: [bounded.ts.transform]
+    kind: gate
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_ts.py
+    args: [--wg, "{WG}", --action, source_context]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/body-manifest.json"}, {path: ontology/config/ts_source_context_splits.json.gz}]
+    outputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/source_context.json"}]
+  - id: bounded.ts.references
+    requires: [bounded.ts.source_context]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_ts.py
+    args: [--wg, "{WG}", --action, references]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/body-manifest.json"}, {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/source_context.json"}]
+    outputs: [{path: "ontology/output/tsg/RAN/formal/instances/phase-1/{WG}/specs.jsonld"}, {path: "ontology/output/tsg/RAN/formal/instances/phase-1/{WG}/releases.jsonld"}, {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/spec-titles.json"}, {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/references.json"}]
+  - id: bounded.ts.parse
+    requires: [bounded.ts.references]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_ts.py
+    args: [--wg, "{WG}", --action, parse]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/body-manifest.json"}]
+    outputs: [{path: "ontology/output/tsg/RAN/formal/parsed_ts/{WG}", glob: "ts_*_Rel-*.json"}, {path: "ontology/output/tsg/RAN/formal/parsed_ts/{WG}/parse_summary_release.json"}, {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/parse.json"}]
+  - id: bounded.ts.jsonld
+    requires: [bounded.ts.parse]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_ts.py
+    args: [--wg, "{WG}", --action, jsonld]
+    inputs: [{path: "ontology/output/tsg/RAN/formal/parsed_ts/{WG}", glob: "ts_*_Rel-*.json"}]
+    outputs: [{path: "ontology/output/tsg/RAN/formal/instances/phase-3/{WG}/release-aware", glob: "*.jsonld"}, {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/jsonld.json"}]
+  - id: bounded.ts.shacl
+    requires: [bounded.ts.jsonld]
+    kind: gate
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_ts.py
+    args: [--wg, "{WG}", --action, shacl]
+    inputs: [{path: "ontology/output/tsg/RAN/formal/instances/phase-3/{WG}/release-aware", glob: "*.jsonld"}]
+    outputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/shacl.json"}]
+  - id: bounded.ts.provision
+    requires: [bounded.ts.shacl]
+    kind: infra
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_ts.py
+    args: [--wg, "{WG}", --action, provision]
+    env: [NEO4J_PASSWORD]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/shacl.json"}]
+    outputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/provision.json"}]
+  - id: bounded.ts.load
+    requires: [bounded.ts.provision]
+    kind: load_kg
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_ts.py
+    args: [--wg, "{WG}", --action, load]
+    env: [NEO4J_PASSWORD]
+    inputs: [{path: "ontology/output/tsg/RAN/formal/instances/phase-3/{WG}/release-aware", glob: "*.jsonld"}]
+    outputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/load.json"}]
+  - id: bounded.ts.chunks
+    requires: [bounded.ts.load]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_ts.py
+    args: [--wg, "{WG}", --action, chunks]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/body-manifest.json"}]
+    outputs: [{path: "vectordb/parsed/ts/{WG}", glob: "*/chunks.json"}, {path: "vectordb/parsed/ts/{WG}/parse_summary.json"}, {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/chunks.json"}]
+  - id: bounded.ts.embed
+    requires: [bounded.ts.chunks]
+    kind: embed
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_ts.py
+    args: [--wg, "{WG}", --action, embed]
+    gpu: true
+    inputs: [{path: "vectordb/parsed/ts/{WG}", glob: "*/chunks.json"}]
+    outputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/embed.json"}]
+  - id: bounded.ts.cq
+    requires: [bounded.ts.embed]
+    kind: gate
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_ts.py
+    args: [--wg, "{WG}", --action, cq]
+    gpu: true
+    env: [NEO4J_PASSWORD]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/embed.json"}]
+    outputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/cq.json"}]
+
+# 선택 TR은 실제 문서·Release·본문을 구축하며 영향·WorkItem 판정은 원래 근거 경로를 따른다.
+bounded_tr_stages:
+  - id: bounded.tr.preflight
+    kind: gate
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_tr.py
+    args: [--wg, "{WG}", --action, preflight]
+    seeds: [{inventory: RAN/wg_spec_mapping.json}]
+    inputs: [{path: "logs/common/bootstrap/scope.json"}]
+    outputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/preflight.json"}]
+  - id: bounded.tr.download
+    requires: [bounded.tr.preflight]
+    kind: collect
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_tr.py
+    args: [--wg, "{WG}", --action, download]
+    network: 3gpp
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/preflight.json"}, {path: "data/inventory/RAN/wg_spec_mapping.json"}]
+    outputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/source-manifest.json"}, {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/download.json"}]
+  - id: bounded.tr.transform
+    requires: [bounded.tr.download]
+    kind: extract
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_tr.py
+    args: [--wg, "{WG}", --action, transform]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/source-manifest.json"}]
+    outputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/body-manifest.json"}, {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/transform.json"}]
+  - id: bounded.tr.references
+    requires: [bounded.tr.transform]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_tr.py
+    args: [--wg, "{WG}", --action, references]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/body-manifest.json"}]
+    outputs: [{path: "ontology/output/tsg/RAN/formal/instances/phase-1/{WG}/specs.jsonld"}, {path: "ontology/output/tsg/RAN/formal/instances/phase-1/{WG}/releases.jsonld"}, {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/spec-titles.json"}, {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/references.json"}]
+  - id: bounded.tr.parse
+    requires: [bounded.tr.references]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_tr.py
+    args: [--wg, "{WG}", --action, parse]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/body-manifest.json"}]
+    outputs: [{path: "ontology/output/tsg/RAN/formal/parsed_tr/{WG}/selected_tr_documents.json"}, {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/parsed-manifest.json"}, {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/parse.json"}]
+  - id: bounded.tr.jsonld
+    requires: [bounded.tr.parse]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_tr.py
+    args: [--wg, "{WG}", --action, jsonld]
+    inputs: [{path: "ontology/output/tsg/RAN/formal/parsed_tr/{WG}/selected_tr_documents.json"}, {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/parsed-manifest.json"}]
+    outputs: [{path: "ontology/output/tsg/RAN/formal/instances/phase-5/{WG}", glob: "selected_*.jsonld"}, {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/jsonld.json"}]
+  - id: bounded.tr.shacl
+    requires: [bounded.tr.jsonld]
+    kind: gate
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_tr.py
+    args: [--wg, "{WG}", --action, shacl]
+    inputs: [{path: "ontology/output/tsg/RAN/formal/instances/phase-5/{WG}", glob: "selected_*.jsonld"}]
+    outputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/shacl.json"}]
+  - id: bounded.tr.provision
+    requires: [bounded.tr.shacl]
+    kind: infra
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_tr.py
+    args: [--wg, "{WG}", --action, provision]
+    env: [NEO4J_PASSWORD]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/shacl.json"}]
+    outputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/provision.json"}]
+  - id: bounded.tr.load
+    requires: [bounded.tr.provision]
+    kind: load_kg
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_tr.py
+    args: [--wg, "{WG}", --action, load]
+    env: [NEO4J_PASSWORD]
+    inputs: [{path: "ontology/output/tsg/RAN/formal/instances/phase-5/{WG}", glob: "selected_*.jsonld"}]
+    outputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/load.json"}]
+  - id: bounded.tr.chunks
+    requires: [bounded.tr.load]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_tr.py
+    args: [--wg, "{WG}", --action, chunks]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/body-manifest.json"}]
+    outputs: [{path: "vectordb/parsed/tr/{WG}", glob: "*/chunks.json"}, {path: "vectordb/parsed/tr/{WG}/parse_summary.json"}, {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/chunks.json"}]
+  - id: bounded.tr.embed
+    requires: [bounded.tr.chunks]
+    kind: embed
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_tr.py
+    args: [--wg, "{WG}", --action, embed]
+    gpu: true
+    inputs: [{path: "vectordb/parsed/tr/{WG}", glob: "*/chunks.json"}]
+    outputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/embed.json"}]
+  - id: bounded.tr.cq
+    requires: [bounded.tr.embed]
+    kind: gate
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_tr.py
+    args: [--wg, "{WG}", --action, cq]
+    env: [NEO4J_PASSWORD]
+    gpu: true
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/embed.json"}]
+    outputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/cq.json"}]
+
+# 선택 회의 TDoc 구축: 원래 Phase-0·1·6 처리기를 회의 범위로 제한한다.
+bounded_meeting_stages:
+  - id: bounded.meetings.preflight
+    kind: gate
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meetings.py
+    args: [--wg, "{WG}", --action, preflight]
+    seeds: [{tree: corpus, doc_type: meetings, slot: source, file: meeting_list.txt}]
+    inputs: [{path: "logs/common/bootstrap/scope.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/preflight.json"}
+  - id: bounded.meetings.urls
+    requires: [bounded.meetings.preflight]
+    kind: collect
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meetings.py
+    args: [--wg, "{WG}", --action, urls]
+    network: 3gpp
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/preflight.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/urls.json"}
+  - id: bounded.meetings.download
+    requires: [bounded.meetings.urls]
+    kind: collect
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meetings.py
+    args: [--wg, "{WG}", --action, download]
+    network: 3gpp
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/urls.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/download.json"}
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/source-manifest.json"}
+  - id: bounded.meetings.transform
+    requires: [bounded.meetings.download]
+    kind: extract
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meetings.py
+    args: [--wg, "{WG}", --action, transform]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/download.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/transform.json"}
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/body-manifest.json"}
+  - id: bounded.meetings.inputs
+    requires: [bounded.meetings.transform]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meetings.py
+    args: [--wg, "{WG}", --action, inputs]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/transform.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/inputs.json"}
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/spec-title-status.json"}
+  - id: bounded.meetings.counts
+    requires: [bounded.meetings.inputs]
+    kind: gate
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meetings.py
+    args: [--wg, "{WG}", --action, counts]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/inputs.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/counts.json"}
+      - {path: "logs/common/bootstrap/formal-p1-contracts/{WG}/expected-counts.json"}
+  - id: bounded.meetings.jsonld
+    requires: [bounded.meetings.counts]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meetings.py
+    args: [--wg, "{WG}", --action, jsonld]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/counts.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/jsonld.json"}
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/metadata-manifest.json"}
+  - id: bounded.meetings.shacl
+    requires: [bounded.meetings.jsonld]
+    kind: gate
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meetings.py
+    args: [--wg, "{WG}", --action, shacl]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/jsonld.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/shacl.json"}
+  - id: bounded.meetings.provision
+    requires: [bounded.meetings.shacl]
+    kind: infra
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meetings.py
+    args: [--wg, "{WG}", --action, provision]
+    env: [NEO4J_PASSWORD]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/shacl.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/provision.json"}
+  - id: bounded.meetings.load
+    requires: [bounded.meetings.provision]
+    kind: load_kg
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meetings.py
+    args: [--wg, "{WG}", --action, load]
+    env: [NEO4J_PASSWORD]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/provision.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/load.json"}
+  - id: bounded.meetings.parse
+    requires: [bounded.meetings.load]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meetings.py
+    args: [--wg, "{WG}", --action, parse]
+    env: [NEO4J_PASSWORD]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/load.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/parse.json"}
+  - id: bounded.meetings.media
+    requires: [bounded.meetings.parse]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meetings.py
+    args: [--wg, "{WG}", --action, media]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/parse.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/media.json"}
+  - id: bounded.meetings.metadata
+    requires: [bounded.meetings.media]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meetings.py
+    args: [--wg, "{WG}", --action, metadata]
+    env: [NEO4J_PASSWORD]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/media.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/metadata.json"}
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/chunks-manifest.json"}
+  - id: bounded.meetings.embed
+    requires: [bounded.meetings.metadata]
+    kind: embed
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meetings.py
+    args: [--wg, "{WG}", --action, embed]
+    gpu: true
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/metadata.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/embed.json"}
+  - id: bounded.meetings.cq
+    requires: [bounded.meetings.embed]
+    kind: gate
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meetings.py
+    args: [--wg, "{WG}", --action, cq]
+    gpu: true
+    env: [NEO4J_PASSWORD]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/embed.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/receipts/cq.json"}
+
+# 자료별 독립 구축: 원래 처리기를 재사용하고 선택 범위 검사를 별도로 수행한다.
+bounded_report_stages:
+  - id: bounded.meeting_reports.preflight
+    kind: gate
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meeting_reports.py
+    args: [--wg, "{WG}", --action, preflight]
+    seeds: [{tree: corpus, doc_type: meetings, slot: source, file: meeting_list.txt}]
+    inputs: [{path: "logs/common/bootstrap/scope.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/preflight.json"}
+  - id: bounded.meeting_reports.urls
+    requires: [bounded.meeting_reports.preflight]
+    kind: collect
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meeting_reports.py
+    args: [--wg, "{WG}", --action, urls]
+    network: 3gpp
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/preflight.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/urls.json"}
+  - id: bounded.meeting_reports.download
+    requires: [bounded.meeting_reports.urls]
+    kind: collect
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meeting_reports.py
+    args: [--wg, "{WG}", --action, download]
+    network: 3gpp
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/urls.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/download.json"}
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/source-manifest.json"}
+  - id: bounded.meeting_reports.transform
+    requires: [bounded.meeting_reports.download]
+    kind: extract
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meeting_reports.py
+    args: [--wg, "{WG}", --action, transform]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/download.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/transform.json"}
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/body-manifest.json"}
+  - id: bounded.meeting_reports.parse
+    requires: [bounded.meeting_reports.transform]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meeting_reports.py
+    args: [--wg, "{WG}", --action, parse]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/transform.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/parse.json"}
+      - {path: "logs/common/bootstrap/formal-p1-contracts/{WG}/expected-counts.json"}
+  - id: bounded.meeting_reports.jsonld
+    requires: [bounded.meeting_reports.parse]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meeting_reports.py
+    args: [--wg, "{WG}", --action, jsonld]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/parse.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/jsonld.json"}
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/metadata-manifest.json"}
+  - id: bounded.meeting_reports.shacl
+    requires: [bounded.meeting_reports.jsonld]
+    kind: gate
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meeting_reports.py
+    args: [--wg, "{WG}", --action, shacl]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/jsonld.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/shacl.json"}
+  - id: bounded.meeting_reports.provision
+    requires: [bounded.meeting_reports.shacl]
+    kind: infra
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meeting_reports.py
+    args: [--wg, "{WG}", --action, provision]
+    env: [NEO4J_PASSWORD]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/shacl.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/provision.json"}
+  - id: bounded.meeting_reports.load
+    requires: [bounded.meeting_reports.provision]
+    kind: load_kg
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meeting_reports.py
+    args: [--wg, "{WG}", --action, load]
+    env: [NEO4J_PASSWORD]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/provision.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/load.json"}
+  - id: bounded.meeting_reports.chunks
+    requires: [bounded.meeting_reports.load]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meeting_reports.py
+    args: [--wg, "{WG}", --action, chunks]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/load.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/chunks.json"}
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/chunks-manifest.json"}
+  - id: bounded.meeting_reports.embed
+    requires: [bounded.meeting_reports.chunks]
+    kind: embed
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meeting_reports.py
+    args: [--wg, "{WG}", --action, embed]
+    gpu: true
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/chunks.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/embed.json"}
+  - id: bounded.meeting_reports.cq
+    requires: [bounded.meeting_reports.embed]
+    kind: gate
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_meeting_reports.py
+    args: [--wg, "{WG}", --action, cq]
+    gpu: true
+    env: [NEO4J_PASSWORD]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/embed.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/meetings/receipts/cq.json"}
+
+bounded_cr_stages:
+  - id: bounded.cr.preflight
+    kind: gate
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_cr.py
+    args: [--wg, "{WG}", --action, preflight]
+    seeds: [{inventory: RAN/wg_spec_mapping.json}]
+    inputs: [{path: "logs/common/bootstrap/scope.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/preflight.json"}
+  - id: bounded.cr.urls
+    requires: [bounded.cr.preflight]
+    kind: collect
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_cr.py
+    args: [--wg, "{WG}", --action, urls]
+    network: 3gpp
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/preflight.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/urls.json"}
+  - id: bounded.cr.download
+    requires: [bounded.cr.urls]
+    kind: collect
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_cr.py
+    args: [--wg, "{WG}", --action, download]
+    network: 3gpp
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/urls.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/download.json"}
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/source-manifest.json"}
+  - id: bounded.cr.transform
+    requires: [bounded.cr.download]
+    kind: extract
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_cr.py
+    args: [--wg, "{WG}", --action, transform]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/download.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/transform.json"}
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/body-manifest.json"}
+  - id: bounded.cr.parse
+    requires: [bounded.cr.transform]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_cr.py
+    args: [--wg, "{WG}", --action, parse]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/transform.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/parse.json"}
+  - id: bounded.cr.jsonld
+    requires: [bounded.cr.parse]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_cr.py
+    args: [--wg, "{WG}", --action, jsonld]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/parse.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/jsonld.json"}
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/metadata-manifest.json"}
+  - id: bounded.cr.shacl
+    requires: [bounded.cr.jsonld]
+    kind: gate
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_cr.py
+    args: [--wg, "{WG}", --action, shacl]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/jsonld.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/shacl.json"}
+  - id: bounded.cr.provision
+    requires: [bounded.cr.shacl]
+    kind: infra
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_cr.py
+    args: [--wg, "{WG}", --action, provision]
+    env: [NEO4J_PASSWORD]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/shacl.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/provision.json"}
+  - id: bounded.cr.load
+    requires: [bounded.cr.provision]
+    kind: load_kg
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_cr.py
+    args: [--wg, "{WG}", --action, load]
+    env: [NEO4J_PASSWORD]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/provision.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/load.json"}
+  - id: bounded.cr.chunks
+    requires: [bounded.cr.load]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_cr.py
+    args: [--wg, "{WG}", --action, chunks]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/load.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/chunks.json"}
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/chunks-manifest.json"}
+  - id: bounded.cr.embed
+    requires: [bounded.cr.chunks]
+    kind: embed
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_cr.py
+    args: [--wg, "{WG}", --action, embed]
+    gpu: true
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/chunks.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/embed.json"}
+  - id: bounded.cr.cq
+    requires: [bounded.cr.embed]
+    kind: gate
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_cr.py
+    args: [--wg, "{WG}", --action, cq]
+    gpu: true
+    env: [NEO4J_PASSWORD]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/embed.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/CR/receipts/cq.json"}
+
+bounded_email_stages:
+  - id: bounded.email.preflight
+    kind: gate
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_email.py
+    args: [--wg, "{WG}", --action, preflight]
+    seeds: [{inventory: RAN/wg_spec_mapping.json}]
+    inputs: [{path: "logs/common/bootstrap/scope.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/email/receipts/preflight.json"}
+  - id: bounded.email.download
+    requires: [bounded.email.preflight]
+    kind: collect
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_email.py
+    args: [--wg, "{WG}", --action, download]
+    network: etsi
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/email/receipts/preflight.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/email/receipts/download.json"}
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/email/source-manifest.json"}
+  - id: bounded.email.normalize
+    requires: [bounded.email.download]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_email.py
+    args: [--wg, "{WG}", --action, normalize]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/email/receipts/download.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/email/receipts/normalize.json"}
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/email/normalized-manifest.json"}
+  - id: bounded.email.shacl
+    requires: [bounded.email.normalize]
+    kind: gate
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_email.py
+    args: [--wg, "{WG}", --action, shacl]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/email/receipts/normalize.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/email/receipts/shacl.json"}
+  - id: bounded.email.provision
+    requires: [bounded.email.shacl]
+    kind: infra
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_email.py
+    args: [--wg, "{WG}", --action, provision]
+    env: [NEO4J_PASSWORD]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/email/receipts/shacl.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/email/receipts/provision.json"}
+  - id: bounded.email.load
+    requires: [bounded.email.provision]
+    kind: load_kg
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_email.py
+    args: [--wg, "{WG}", --action, load]
+    env: [NEO4J_PASSWORD]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/email/receipts/provision.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/email/receipts/load.json"}
+  - id: bounded.email.chunks
+    requires: [bounded.email.load]
+    kind: parse
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_email.py
+    args: [--wg, "{WG}", --action, chunks]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/email/receipts/load.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/email/receipts/chunks.json"}
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/email/chunks-manifest.json"}
+  - id: bounded.email.embed
+    requires: [bounded.email.chunks]
+    kind: embed
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_email.py
+    args: [--wg, "{WG}", --action, embed]
+    gpu: true
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/email/receipts/chunks.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/email/receipts/embed.json"}
+  - id: bounded.email.cq
+    requires: [bounded.email.embed]
+    kind: gate
+    wgs: RAN
+    at: {common: bootstrap}
+    run: bounded_email.py
+    args: [--wg, "{WG}", --action, cq]
+    gpu: true
+    env: [NEO4J_PASSWORD]
+    inputs: [{path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/email/receipts/embed.json"}]
+    outputs:
+      - {path: "logs/common/bootstrap/bounded/{scope_namespace}/{WG}/email/receipts/cq.json"}
+
+stages:
+
+- id: gate.input_order
+  dependency_root: 단계 목록 자체를 읽는 정적 검사이며 실행 산출물을 사용하지 않는다.
+  kind: gate
+  wgs: [common]
+  at: {common: bootstrap}
+  run: check_input_stage_order.py
+
+- id: p0.prepare.cq
+  dependency_root: 배포 CQ 정본과 실행 전에 확정한 scope.json을 읽는다.
+  kind: parse
+  wgs: [RAN1, RAN2, RAN3, RAN4, RAN5, TSG_RAN]
+  at: {common: bootstrap}
+  run: materialize_formal_cq.py
+  args: [--wg, "{WG}"]
+  inputs:
+    - {path: logs/common/bootstrap/scope.json}
+    - {path: scripts/common/bootstrap/seeds/formal-cq/provenance.json}
+    - {path: "scripts/common/bootstrap/seeds/formal-cq/{WG}", glob: "phase-*.json"}
+  outputs:
+    - {path: "logs/common/bootstrap/inputs/formal-cq-{WG}.json"}
+  note: >-
+    작성된 CQ 정본 46개/1,029문항의 질문·expected·판정술어 SHA를 보존한다.
+    선택 WG의 기존 validator 입력을 준비하며 기존 측정/호스트 metadata는 배포하지 않는다.
+    RAN1 Phase4는 정본과 같은 15개 문항을 만드는 기존 p4.cq_dataset에 맡긴다.
+    definitions_ready는 입력 준비 상태이고 CQ 통과는 각 후속 gate가 새로 측정한다.
+
+# ── 인프라 ────────────────────────────────────────────────────────────────
+- id: infra.qdrant
+  dependency_root: 고정 이미지와 Compose 설정으로 공용 Qdrant를 시작한다.
+  kind: infra
+  wgs: [common]
+  shell: docker compose --project-name qdrant -f scripts/common/infra/qdrant/docker-compose.yml up -d
+  note: Qdrant v1.16.3 하나를 모든 WG 가 같이 쓴다. 볼륨은 compose 가 정한 이름 있는 볼륨이다.
+
+# ── Phase 0: 수집 ─────────────────────────────────────────────────────────
+- id: p0.meetings.urls
+  dependency_root: 선택 범위와 공식 원격 회의 목록에서 수집을 시작한다.
+  kind: collect
+  wgs: RAN
+  at: {phase: 0}
+  run: meetings/collect_urls.py
+  network: 3gpp
+  seeds:
+    - {tree: corpus, doc_type: meetings, slot: source, file: meeting_list.txt}
+  outputs:
+    - {path: 'logs/tsg/RAN/formal/{WG}/phase-0/urls/urls_aria2.txt'}
+    - {path: 'logs/tsg/RAN/formal/{WG}/phase-0/urls/listing_manifest.json'}
+    - {path: 'logs/tsg/RAN/formal/{WG}/phase-0/urls/listing-pages', glob: '*.html.gz'}
+
+- id: p0.meetings.download
+  requires:
+    - p0.meetings.urls
+  kind: collect
+  wgs: RAN
+  at: {common: bootstrap}
+  run: download_meetings.py
+  args: [--wg, "{WG}"]
+  network: 3gpp
+  inputs:
+    - {path: "logs/tsg/RAN/formal/{WG}/phase-0/urls/urls_aria2.txt"}
+    - {path: "data/corpus/tsg/RAN/formal/meetings/{WG}/source/meeting_list.txt"}
+    - {path: logs/common/bootstrap/scope.json}
+  outputs:
+    - {path: "logs/tsg/RAN/formal/{WG}/phase-0/urls/downloads.json"}
+    - {path: "logs/tsg/RAN/formal/{WG}/phase-0/urls/file-receipts", glob: "*.json"}
+  note: >-
+    collect_urls의 Docs/Report 재귀 목록을 원문별 전체 HTTP 응답으로 받는다. 길이·아카이브 CRC·SHA를
+    검증하고 파일별 검증 기록을 동기화한 뒤 원문 파일을 원자적으로 교체한다. 재실행은 완료 SHA를 대조하고
+    미완료 파일만 다시 받는다. 원문 변경·검증 기록이 없는 기존 파일·부분 전송은 실패로 남긴다.
+    정본 회의 목록·범위 SHA와 원격/로컬 귀속을 대조하고 유효 회의별 원문 URL 누락을 거절한다.
+
+- id: p0.cr.crawl
+  dependency_root: 선택 범위와 공식 원격 CR 목록에서 수집을 시작한다.
+  kind: collect
+  wgs: [RAN1, RAN2, RAN3, RAN4, RAN5]
+  at: {common: bootstrap}
+  run: prepare_inputs.py
+  args: [--kind, cr, --wg, "{WG}", --accept-verified-first-seed]
+  network: 3gpp
+  seeds:
+    - {inventory: RAN/wg_spec_mapping.json}
+  inputs:
+    - {path: data/inventory/RAN/wg_spec_mapping.json}
+  outputs:
+    - {path: logs/common/bootstrap/inputs, glob: "cr-{WG}-*.json"}
+    - {path: "data/corpus/tsg/RAN/formal/change-requests/{WG}/source", glob: "Rel-*/metadata/cr_list.csv"}
+    - {path: logs/common/bootstrap/inputs/portal-releases/latest.json}
+    - {path: logs/common/bootstrap/inputs/portal-releases, glob: "*.html"}
+    - {path: logs/common/bootstrap/inputs/cr-http, glob: "*.html"}
+  note: >-
+    현재 공식 Target Release 위젯의 표시명과 JSON 검색 코드를 대조하고 원문 HTML·URL·UTC·SHA를 보존한다.
+    Rel-15 이상 전체를 자동 발견하며 코드 추정·중복·기존 확인 코드 충돌·페이지 구조 변경은 실패시킨다.
+    기존 CSV가 없으면 spec 전수 pager 검증을 통과한 독립 수집 두 번의 행·총계가 같을 때만 최초 seed를 수용한다.
+    전수 0인 새 Release는 공식 코드·검색조건 echo·CR 표 구조·HTTP 원문 SHA를 검사하고,
+    독립 0 수집 두 번과 과거 Release의 실제 approved CR 양성 control 두 번 뒤에 header CSV만 만든다.
+    Portal 전체 차단의 0·양성 control 실패·기존 비어있지 않은 CSV의 0 전환은 거절한다.
+    기존 CSV는 원래 writer의 키 손실 거부를 그대로 적용한다.
+
+- id: p0.cr.download_list
+  requires:
+    - p0.cr.crawl
+  kind: collect
+  wgs: RAN
+  at: {phase: 0}
+  run: change-requests/02_generate_download_list.py
+
+- id: p0.cr.download
+  requires:
+    - p0.cr.download_list
+  kind: collect
+  wgs: RAN
+  at: {phase: 0}
+  run: change-requests/03_download_with_aria2c.py
+  network: 3gpp
+
+- id: p0.cr.verify
+  requires:
+    - p0.cr.download
+  kind: gate
+  wgs: RAN
+  at: {phase: 0}
+  run: change-requests/04_verify_downloads.py
+
+- id: p0.ts.download
+  dependency_root: 선택 범위와 공식 원격 TS 저장소에서 수집을 시작한다.
+  kind: collect
+  wgs: RAN
+  at: {wg: common, phase: 0}
+  run: download_ts_releases.py
+  args: [--wg, "{WG}", --doc-type, TS]
+  network: 3gpp
+  seeds:
+    - {inventory: RAN/wg_spec_mapping.json}
+  outputs:
+    - {path: "logs/common/bootstrap/inputs/spec-archive-TS-{WG}.json"}
+    - {path: logs/common/bootstrap/inputs/tr-http, glob: "*.html"}
+  note: Release 별 final 판을 TS/<WG>/source/<spec>/<Rel-N>/ 에 더한다.
+
+- id: p0.tr.download_releases
+  dependency_root: 선택 범위와 공식 원격 TR 저장소에서 수집을 시작한다.
+  kind: collect
+  wgs: RAN
+  at: {wg: common, phase: 0}
+  run: download_ts_releases.py
+  args: [--wg, "{WG}", --doc-type, TR]
+  network: 3gpp
+  seeds:
+    - {inventory: RAN/wg_spec_mapping.json}
+  outputs:
+    - {path: "logs/common/bootstrap/inputs/spec-archive-TR-{WG}.json"}
+    - {path: logs/common/bootstrap/inputs/tr-http, glob: "*.html"}
+  note: >-
+    새 설치의 범위는 매핑표에 선언된 해당 WG의 TR 전부다. 각 규격의 공식 archive에서 Release별
+    final을 source/<spec>/Rel-N에 받는다. 최신 flat 판은 다음 단계가 받으며, 두 배치는 별도 소비 계약이다.
+
+- id: p0.tr.download_latest
+  dependency_root: 선택 범위와 공식 원격 최신 TR 목록에서 수집을 시작한다.
+  kind: collect
+  wgs: [RAN1, RAN2, RAN3, RAN4, RAN5, TSG_RAN]
+  at: {wg: common, phase: 0}
+  run: update_tr.py
+  args: [--wg, "{WG}"]
+  network: 3gpp
+  seeds:
+    - {inventory: RAN/wg_spec_mapping.json}
+  outputs:
+    - {path: "logs/common/bootstrap/inputs/tr-download-{WG}.json"}
+    - {path: logs/common/bootstrap/inputs/tr-http, glob: "*.html"}
+  note: >-
+    최신 flat ZIP과 모든 해제본을 검증하고 mapping 전체의 수집 검증 기록을 남긴다. 현재 공식 상위 archive
+    전체 목록의 부재만 absent_verified로 구분하며 HTTP 403/404·로그인·구조변경은 부재로 추정하지 않는다.
+    TSG_RAN도 같은 평면 배치(<spec>/ 아래 ZIP + 푼 파일)이다.
+
+- id: p0.extract.meetings
+  requires:
+    - p0.meetings.download
+  kind: extract
+  wgs: RAN
+  at: {phase: 0}
+  run: extract/extract_meetings.py
+
+- id: p0.extract.crs
+  requires:
+    - p0.cr.verify
+  kind: extract
+  wgs: [RAN2, RAN3, RAN4, RAN5]
+  at: {phase: 0}
+  run: extract/extract_crs.py
+
+- id: p0.extract.crs_ran1
+  requires:
+    - p0.cr.verify
+  kind: extract
+  wgs: [RAN1]
+  at: {phase: 0}
+  run: change-requests/06_extract_change_requests.py
+
+- id: p0.extract.mislabeled
+  requires:
+    - p0.extract.meetings@RAN1
+    - p0.extract.meetings@RAN2
+    - p0.extract.meetings@RAN3
+    - p0.extract.meetings@RAN4
+    - p0.extract.meetings@RAN5
+    - p0.extract.crs_ran1@RAN1
+    - p0.extract.crs@RAN2
+    - p0.extract.crs@RAN3
+    - p0.extract.crs@RAN4
+    - p0.extract.crs@RAN5
+  kind: extract
+  wgs: [common]
+  at: {common: data-integrity}
+  run: recover_mislabeled_archives.py
+  args: [--apply, --scope-file, logs/common/bootstrap/scope.json]
+  note: >-
+    확장자는 .zip 인데 실제로는 RAR · 7z 인 원본을 7z 로 derived 슬롯에 푼다. 이미 내용이 있으면
+    건드리지 않는다. 메일 첨부 수집 직후에도 같은 검사를 실행한다.
+
+- id: p0.transform.doc_to_docx
+  requires:
+    - p0.extract.meetings
+    - p0.extract.mislabeled@common
+    - {stage: p0.extract.crs, wgs: [RAN2, RAN3, RAN4, RAN5]}
+    - {stage: p0.extract.crs_ran1, wgs: [RAN1]}
+  kind: extract
+  wgs: RAN
+  at: {phase: 0}
+  run: transform/01_transform_doc_to_docx.py
+  args: [--target, all]
+  note: .doc → .docx 변환에 soffice(LibreOffice)를 쓴다.
+
+- id: p0.ts.transform
+  requires:
+    - p0.ts.download
+  kind: extract
+  wgs: RAN
+  at: {wg: common, phase: 0}
+  run: transform_ts_doc_to_docx.py
+  args: [--wg, "{WG}"]
+  note: >-
+    Release 별 TS 판 중 .doc 로 배포된 것을 .docx 로 바꿔 derived 슬롯에 둔다.
+    표지 판독(p0.ts.cover_metadata)이 .docx 를 읽으므로 그 앞에 온다.
+
+- id: p0.ts.cover_metadata
+  requires:
+    - p0.ts.transform
+  kind: gate
+  wgs: RAN
+  at: {wg: common, phase: 0}
+  run: ts_cover_metadata.py
+  args: [--wg, "{WG}"]
+
+# Phase-0 산출을 기존 파서가 읽는 입력 자리로 승격한다. 원문/기존 DB를 배포하지 않는다.
+- id: p0.prepare.meetings
+  requires:
+    - p0.transform.doc_to_docx
+  kind: parse
+  wgs: RAN
+  at: {common: bootstrap}
+  run: prepare_inputs.py
+  args: [--kind, meetings, --wg, "{WG}"]
+  inputs:
+    - {path: "data/corpus/tsg/RAN/formal/meetings/{WG}/source/meeting_list.txt"}
+    - {path: "data/corpus/tsg/RAN/formal/meetings/{WG}/derived", glob: "**/*"}
+  outputs:
+    - {path: "logs/common/bootstrap/inputs/meetings-{WG}.json"}
+    - {path: "ontology/input/tsg/RAN/formal/meetings/{WG}/TDoc_List", glob: "*"}
+    - {path: "ontology/input/tsg/RAN/formal/meetings/{WG}/Final_Report", glob: "*"}
+  note: Phase-10의 목록 귀속·덮음·회의록 판본 규칙을 재사용한다. 전체 선택 회의를 사전 검사하고 승격한다.
+
+- id: p0.prepare.tr
+  requires:
+    - p0.tr.download_latest
+    - {stage: p0.tr.download_releases, wgs: [RAN1, RAN2, RAN3, RAN4, RAN5]}
+  kind: parse
+  wgs: [RAN1, RAN2, RAN3, RAN4, RAN5, TSG_RAN]
+  at: {common: bootstrap}
+  run: prepare_inputs.py
+  args: [--kind, tr, --wg, "{WG}"]
+  inputs:
+    - {path: data/inventory/RAN/wg_spec_mapping.json}
+    - {path: "logs/common/bootstrap/inputs/tr-download-{WG}.json"}
+    - {path: "data/corpus/tsg/RAN/formal/TR/{WG}/source", glob: "**/*"}
+  outputs:
+    - {path: "logs/common/bootstrap/inputs/tr-{WG}.json"}
+    - {path: "ontology/input/tsg/RAN/formal/TR/{WG}", glob: "*/*.docx"}
+  note: >-
+    다운로드 검증 기록의 mapping 전체 범위·raw 공식 목록·URL·SHA·ZIP/해제본을 다시 검사한다.
+    검증된 archive 부재 규격은 unavailable_specs로 보존하며 가상 문서·NoChange 행을 만들지 않는다.
+    원본 문서가 있어야 할 규격의 누락과 기존 원문/공식 부재 충돌은 실패시킨다.
+
+- id: p0.prepare.titles
+  requires:
+    - p0.ts.cover_metadata@RAN1
+    - p0.ts.cover_metadata@RAN2
+    - p0.ts.cover_metadata@RAN3
+    - p0.ts.cover_metadata@RAN4
+    - p0.ts.cover_metadata@RAN5
+    - p0.prepare.tr@RAN1
+    - p0.prepare.tr@RAN2
+    - p0.prepare.tr@RAN3
+    - p0.prepare.tr@RAN4
+    - p0.prepare.tr@RAN5
+    - p0.prepare.tr@TSG_RAN
+    - p0.prepare.meetings@RAN1
+    - p0.prepare.meetings@RAN2
+    - p0.prepare.meetings@RAN3
+    - p0.prepare.meetings@RAN4
+    - p0.prepare.meetings@RAN5
+  kind: parse
+  wgs: [common]
+  at: {common: bootstrap}
+  run: prepare_inputs.py
+  args: [--kind, titles, --wg, common]
+  inputs:
+    - {path: data/inventory/RAN/wg_spec_mapping.json}
+    - {path: data/corpus/tsg/RAN/formal, glob: "[T][RS]/*/source/**/*.doc*"}
+  outputs:
+    - {path: logs/common/bootstrap/inputs/titles.json}
+    - {path: ontology/input/spec_titles.json}
+  note: 새 다운로드 TS/TR 표지의 spec 신원·판·release·제목과 SHA를 기록한다. TS 파서는 corpus 슬롯을 직접 읽는다.
+
+# ── Phase 1: 회의 문서 그래프 ─────────────────────────────────────────────
+- id: p1.jsonld.company
+  requires:
+    - p0.prepare.meetings
+  kind: parse
+  wgs: RAN
+  at: {phase: 1}
+  run: jsonld/01_company_normalization.py
+  inputs:
+    - {path: logs/common/bootstrap/scope.json}
+    - {path: "logs/common/bootstrap/inputs/meetings-{WG}.json"}
+    - {path: "ontology/input/tsg/RAN/formal/meetings/{WG}/TDoc_List", glob: "*"}
+  outputs:
+    - {path: "ontology/intermediate/tsg/RAN/formal/{WG}/phase-1/company_aliases.json"}
+    - {path: "ontology/intermediate/tsg/RAN/formal/{WG}/phase-1/company_aliases_significant.json"}
+    - {path: "ontology/intermediate/tsg/RAN/formal/{WG}/phase-1/company_raw.json"}
+- id: p1.prepare.agendas
+  requires:
+    - p1.jsonld.company
+    - p0.prepare.titles@common
+  kind: parse
+  wgs: [RAN1]
+  at: {common: bootstrap}
+  run: prepare_phase1_counts.py
+  args: [--wg, "{WG}", --scope-file, logs/common/bootstrap/scope.json, --source-only]
+  inputs:
+    - {path: logs/common/bootstrap/scope.json}
+    - {path: "logs/common/bootstrap/inputs/meetings-{WG}.json"}
+    - {path: "ontology/input/tsg/RAN/formal/meetings/{WG}/TDoc_List", glob: "*"}
+    - {path: "ontology/input/tsg/RAN/formal/meetings/{WG}/Final_Report", glob: "*.docx"}
+    - {path: "ontology/intermediate/tsg/RAN/formal/{WG}/phase-1/company_aliases.json"}
+    - {path: "ontology/intermediate/tsg/RAN/formal/{WG}/phase-1/company_aliases_significant.json"}
+    - {path: ontology/input/spec_titles.json}
+  outputs:
+    - {path: "ontology/input/tsg/RAN/formal/meetings/{WG}/agenda_source_supplements.json"}
+  note: 입력 준비 검증 기록의 XLSX·DOCX에서 검증된 보고서 상위 의제를 준비한다. 기존 목록은 원문과 대조해 같은 바이트로 재사용한다.
+- id: p1.prepare.counts
+  requires:
+    - p1.jsonld.company
+    - {stage: p1.prepare.agendas, wgs: [RAN1]}
+  kind: parse
+  wgs: RAN
+  at: {common: bootstrap}
+  run: prepare_phase1_counts.py
+  args: [--wg, "{WG}", --scope-file, logs/common/bootstrap/scope.json]
+  inputs:
+    - {path: "logs/common/bootstrap/inputs/meetings-{WG}.json"}
+    - {path: "ontology/input/tsg/RAN/formal/meetings/{WG}/TDoc_List", glob: "*"}
+    - {path: "ontology/intermediate/tsg/RAN/formal/{WG}/phase-1/company_aliases.json"}
+    - {path: "ontology/intermediate/tsg/RAN/formal/{WG}/phase-1/company_aliases_significant.json"}
+    - {path: ontology/input/spec_titles.json}
+  outputs:
+    - {path: "logs/common/bootstrap/formal-p1-contracts/{WG}/expected-counts.json"}
+  note: >-
+    입력 준비 검증 기록과 해당 WG의 의제 보충 목록을 확인한다.
+    선택 XLSX의 기존 정규화·중복 병합·Contact 교집합과 보충 목록에서 11개 클래스 기대 신원을
+    JSON-LD 생성 전에 계산하고 build·scope·원문·규칙의 SHA와 함께 기록한다.
+- id: p1.jsonld.reference
+  requires:
+    - p1.prepare.counts
+    - p0.prepare.titles@common
+  kind: parse
+  wgs: RAN
+  at: {phase: 1}
+  run: jsonld/02_reference_classes.py
+  inputs:
+    - {path: "logs/common/bootstrap/formal-p1-contracts/{WG}/expected-counts.json"}
+  outputs:
+    - {path: "ontology/output/tsg/RAN/formal/instances/phase-1/{WG}", glob: "*.jsonld"}
+- id: p1.jsonld.tdoc
+  requires:
+    - p1.jsonld.reference
+  kind: parse
+  wgs: RAN
+  at: {phase: 1}
+  run: jsonld/03_tdoc_instances.py
+  outputs:
+    - {path: "ontology/output/tsg/RAN/formal/instances/phase-1/{WG}/tdocs.jsonld"}
+    - {path: "ontology/output/tsg/RAN/formal/instances/phase-1/{WG}/contacts.jsonld"}
+- id: p1.jsonld.validate
+  requires:
+    - p1.jsonld.tdoc
+    - p1.prepare.counts
+  kind: gate
+  wgs: RAN
+  at: {phase: 1}
+  run: jsonld/04_validation.py
+  inputs:
+    - {path: "logs/common/bootstrap/formal-p1-contracts/{WG}/expected-counts.json"}
+    - {path: "ontology/output/tsg/RAN/formal/instances/phase-1/{WG}", glob: "*.jsonld"}
+  outputs:
+    - {path: "logs/tsg/RAN/formal/{WG}/phase-1/VALIDATION_REPORT.md"}
+- id: p1.shacl
+  requires:
+    - p1.jsonld.validate
+  kind: gate
+  wgs: RAN
+  at: {common: bootstrap}
+  run: validate_formal_shacl.py
+  args: [--wg, "{WG}", --phase, "1"]
+  note: >-
+    선택 WG의 실제 적재 입력을 작은 배치로 읽어 SHACL 값 제약을 검사한다.
+    Spec 허브와 release 변형의 연결 제약은 두 단계의 입력이 준비되는 p3.shacl에서 검사한다.
+    나머지 교차파일 제약은 전체 감사에서 확인한다.
+- id: infra.neo4j
+  requires:
+    - p1.shacl
+    - {stage: p1.jsonld.validate, wgs: [RAN1]}
+    - {stage: p1.jsonld.validate, wgs: [RAN2]}
+    - {stage: p1.jsonld.validate, wgs: [RAN3]}
+    - {stage: p1.jsonld.validate, wgs: [RAN4]}
+    - {stage: p1.jsonld.validate, wgs: [RAN5]}
+  kind: infra
+  wgs: RAN
+  at: {common: infra}
+  run: provision_neo4j_instance.py
+  args: [--wg, "{WG}", --phase, "1"]
+  env: [NEO4J_PASSWORD]
+  note: 포트 · 컨테이너 · 볼륨은 axis 레지스트리가 정하고, 다르면 진행을 거부한다.
+
+- id: p1.load
+  requires:
+    - infra.neo4j
+  kind: load_kg
+  wgs: RAN
+  at: {phase: 1}
+  run: neo4j/01_load_kg.py
+- id: p1.cq
+  requires:
+    - p1.load
+    - p0.prepare.cq
+  kind: gate
+  wgs: RAN
+  at: {phase: 1}
+  run: validation/01_validate_cq_cypher.py
+
+# ── Phase 2: 회의 결과 보고서 ─────────────────────────────────────────────
+- id: p2.parse
+  requires:
+    - p0.prepare.meetings
+  kind: parse
+  wgs: RAN
+  at: {phase: 2}
+  run: report-parser/01_parse_all.py
+- id: p2.jsonld_ran1
+  requires:
+    - p2.parse
+  kind: parse
+  wgs: [RAN1]
+  at: {phase: 2}
+  run: ontology/01_generate_jsonld.py
+  note: RAN1 의 01_load_decisions 가 이 단계가 쓴 jsonld 를 읽어 적재하므로 적재보다 앞에 둔다.
+- id: p2.load
+  requires:
+    - p2.parse
+    - p1.load
+    - {stage: p2.jsonld_ran1, wgs: [RAN1]}
+  kind: load_kg
+  wgs: RAN
+  at: {phase: 2}
+  run: neo4j/01_load_decisions.py
+- id: p2.load.roles
+  requires:
+    - p2.load
+  kind: load_kg
+  wgs: [RAN1]
+  at: {phase: 2}
+  run: neo4j/02_load_roles.py
+- id: p2.load.embedded
+  requires:
+    - p2.load.roles
+  kind: load_kg
+  wgs: [RAN1]
+  at: {phase: 2}
+  run: neo4j/03_load_embedded.py
+- id: p2.cq
+  requires:
+    - p2.load
+    - p0.prepare.cq
+    - {stage: p2.load.embedded, wgs: [RAN1]}
+  kind: gate
+  wgs: RAN
+  at: {phase: 2}
+  run: validation/01_validate_cq_cypher.py
+
+# ── Phase 3: TS 구조 ──────────────────────────────────────────────────────
+- id: p3.parse
+  requires:
+    - p0.ts.cover_metadata
+  kind: parse
+  wgs: RAN
+  at: {phase: 3}
+  run: ts-parser/parse_ts_docx.py
+  args: [--wg, "{WG}"]
+- id: p3.jsonld
+  requires:
+    - p3.parse
+  kind: parse
+  wgs: [RAN1, RAN2, RAN3]
+  at: {phase: 3}
+  run: ts-parser/generate_ts_jsonld.py
+  args: [--wg, "{WG}"]
+- id: p3.jsonld.validate
+  requires:
+    - p3.jsonld
+  kind: gate
+  wgs: [RAN1, RAN2, RAN3]
+  at: {phase: 3}
+  run: ts-parser/validate_ts_jsonld.py
+  args: [--wg, "{WG}"]
+- id: p3.release_integrity
+  requires:
+    - p3.parse
+  kind: gate
+  wgs: [RAN4, RAN5]
+  at: {phase: 3}
+  run: ts-parser/validate_release_integrity.py
+  note: RAN4/5 TS는 release-keyed parsed JSON을 직접 적재하며 이 검사가 실제 로더 입력의 구조를 대조한다.
+- id: p3.shacl
+  requires:
+    - p1.jsonld.reference
+    - {stage: p3.jsonld.validate, wgs: [RAN1, RAN2, RAN3]}
+    - {stage: p3.release_integrity, wgs: [RAN4, RAN5]}
+  kind: gate
+  wgs: RAN
+  at: {common: bootstrap}
+  run: validate_formal_shacl.py
+  args: [--wg, "{WG}", --phase, "3"]
+  note: >-
+    선택 WG의 실제 적재 입력을 작은 배치로 읽어 SHACL 문서 내 값 제약을 검사한다.
+    Phase-1 specs/releases와 Phase-3 Spec 변형을 연결해 Spec 허브와 inReleaseOf의
+    class·xone·중첩 shape·SPARQL 제약도 검사한다. 결과에는 적용 profile과 나머지
+    교차파일 제약의 별도 감사 범위를 기록한다.
+- id: p3.load
+  requires:
+    - p3.shacl
+    - p1.load
+  kind: load_kg
+  wgs: RAN
+  at: {phase: 3}
+  run: neo4j/01_load_ts_structure.py
+
+# ── Phase 4: CR ───────────────────────────────────────────────────────────
+- id: p4.cover
+  requires:
+    - p0.transform.doc_to_docx
+  kind: parse
+  wgs: [RAN1, RAN2, RAN3, RAN4]
+  at: {phase: 4}
+  run: cr-parser/01_parse_cover_sheets.py
+- id: p4.parse
+  requires:
+    - p4.cover
+  kind: parse
+  wgs: [RAN1, RAN2, RAN3, RAN4]
+  at: {phase: 4}
+  run: cr-parser/02_parse_cr_documents.py
+- id: p4.parse_ran5
+  requires:
+    - p0.transform.doc_to_docx
+  kind: parse
+  wgs: [RAN5]
+  at: {phase: 4}
+  run: cr-parser/01_parse_cr_documents.py
+- id: p4.jsonld
+  requires:
+    - p4.parse
+  kind: parse
+  wgs: [RAN1, RAN2, RAN3, RAN4]
+  at: {phase: 4}
+  run: cr-parser/03_generate_cr_jsonld.py
+- id: p4.jsonld.validate
+  requires:
+    - {stage: p4.jsonld, wgs: [RAN1, RAN2, RAN3, RAN4]}
+    - {stage: p4.parse_ran5, wgs: [RAN5]}
+  kind: gate
+  wgs: RAN
+  at: {common: bootstrap}
+  run: validate_formal_structure.py
+  args: [--wg, "{WG}", --phase, "4"]
+  note: 원본 CR과 실제 적재 입력의 문서 수·필수값·참조를 대조한다. RAN5 직접 JSON 경로를 검사하고 RAN1 상세 검사를 이어 실행한다.
+- id: p4.shacl
+  requires:
+    - {stage: p4.jsonld, wgs: [RAN1, RAN2, RAN3, RAN4]}
+    - {stage: p4.parse_ran5, wgs: [RAN5]}
+    - p4.jsonld.validate
+  kind: gate
+  wgs: RAN
+  at: {common: bootstrap}
+  run: validate_formal_shacl.py
+  args: [--wg, "{WG}", --phase, "4"]
+  note: >-
+    선택 WG의 실제 적재 입력을 작은 배치로 읽어 SHACL 문서 내 값 제약을 검사한다.
+    결과에는 적용 profile과 교차파일 제약의 별도 감사 범위를 기록한다.
+- id: p4.load
+  requires:
+    - p4.shacl
+    - p1.load
+  kind: load_kg
+  wgs: RAN
+  at: {phase: 4}
+  run: neo4j/01_load_cr_ontology.py
+- id: p4.cq_dataset
+  requires:
+    - p4.load
+  kind: gate
+  wgs: [RAN1]
+  at: {phase: 4}
+  run: validation/01_create_cq_dataset.py
+- id: p4.cq
+  requires:
+    - p4.load
+    - p0.prepare.cq
+  kind: gate
+  wgs: [RAN2, RAN3, RAN4, RAN5]
+  at: {phase: 4}
+  run: validation/01_validate_cq_cypher.py
+- id: p4.cq_ran1
+  requires:
+    - p4.cq_dataset
+  kind: gate
+  wgs: [RAN1]
+  at: {phase: 4}
+  run: validation/02_validate_cq_cypher.py
+
+# 새 원문에서 파싱한 절·CR로 도메인 조회 인덱스를 생성한다. 기존 인덱스는 배포하지 않는다.
+- id: p4.domain.sections
+  requires:
+    - p3.parse
+  kind: parse
+  wgs: RAN
+  at: {track: domain-vocab}
+  run: 01_extract_section_domains.py
+  args: [--wg, "{WG}"]
+  inputs:
+    - {path: "ontology/output/tsg/RAN/formal/parsed_ts/{WG}", glob: "**/*.json*"}
+    - {path: "ontology/config/tsg/RAN/formal/{WG}/domain_keywords.json"}
+  outputs:
+    - {path: "ontology/config/tsg/RAN/formal/{WG}/section_domain_mapping.json"}
+
+- id: p4.domain.crs
+  requires:
+    - p4.domain.sections
+    - p4.load
+  kind: parse
+  wgs: RAN
+  at: {track: domain-vocab}
+  run: 02_extract_cr_domains.py
+  args: [--wg, "{WG}"]
+  inputs:
+    - {path: ontology/output/tsg/RAN/formal, glob: "**/{WG}/cr_*.json*"}
+    - {path: "ontology/config/tsg/RAN/formal/{WG}/domain_keywords.json"}
+    - {path: "ontology/config/tsg/RAN/formal/{WG}/section_domain_mapping.json"}
+  outputs:
+    - {path: "ontology/config/tsg/RAN/formal/{WG}/cr_domain_index.json"}
+
+# ── Phase 5: TR ───────────────────────────────────────────────────────────
+- id: p5.prepare.mappings
+  requires:
+    - p0.prepare.tr
+    - p1.load
+  kind: parse
+  wgs: RAN
+  at: {common: bootstrap}
+  run: prepare_tr_mappings.py
+  args: [--wg, "{WG}", --mode, build]
+  inputs:
+    - {path: "logs/common/bootstrap/inputs/tr-{WG}.json"}
+    - {path: "ontology/output/tsg/RAN/formal/instances/phase-1/{WG}", glob: "*.jsonld"}
+  outputs:
+    - {path: "ontology/input/tsg/RAN/formal/TR/{WG}", glob: "tr_*mapping.csv"}
+    - {path: "logs/common/bootstrap/inputs/tr-mappings-{WG}.json"}
+    - {path: "logs/common/bootstrap/tr-evidence/{WG}", glob: "**/*.json"}
+  note: >-
+    현재 승인 세션의 작성 파일과 다른 독립 실행의 검토 파일을 검증해 수용한다.
+    SPECTRA_AGENT_RUNNER_CONFIG를 명시하면 누락 결과를 승인 CLI의 별도 작성·검토 프로세스로 생성한다.
+    원본 자료·문서 해시와 행별 직접 인용, TR 전수 coverage, 기존 WorkItem 키를 검사한 뒤 기존 6CSV를 생산한다.
+    원문이 부족한 편집 결과는 unresolved로 남기고 빈 CSV나 추정 NoChange로 수용하지 않는다.
+- id: p5.parse
+  requires:
+    - p5.prepare.mappings
+    - {stage: p0.prepare.tr, wgs: [RAN1]}
+    - {stage: p0.prepare.tr, wgs: [RAN2]}
+    - {stage: p0.prepare.tr, wgs: [RAN3]}
+    - {stage: p0.prepare.tr, wgs: [RAN4]}
+    - {stage: p0.prepare.tr, wgs: [RAN5]}
+  kind: parse
+  wgs: RAN
+  at: {phase: 5}
+  run: tr-parser/01_parse_tr_docs.py
+  note: >-
+    p5.prepare.mappings가 기존 CSV를 복사하지 않고 원문·승인 에이전트·독립 검토에서 정본을 생산한다.
+    전체 원본 자료의 편집 결과와 WorkItem 직접 근거 인수는 실제 구축 gate이며, 행별 검증·전수 coverage·
+    독립 검토가 수용되지 않으면 생산 단계가 실패한다. 특히 RAN5는 파서부터 impact CSV를 읽으므로
+    생산 단계의 accepted 계약 뒤에만 실행한다. 실제 실행 범위와 검사 결과는 각 PC의 실행 기록에서 확인한다.
+- id: p5.jsonld
+  requires:
+    - p5.parse
+  kind: parse
+  wgs: [RAN1, RAN2, RAN3, RAN4]
+  at: {phase: 5}
+  run: tr-parser/02_generate_tr_jsonld.py
+- id: p5.jsonld.validate
+  requires:
+    - {stage: p5.jsonld, wgs: [RAN1, RAN2, RAN3, RAN4]}
+    - {stage: p5.parse, wgs: [RAN5]}
+  kind: gate
+  wgs: RAN
+  at: {common: bootstrap}
+  run: validate_formal_structure.py
+  args: [--wg, "{WG}", --phase, "5"]
+  note: 원본 TR·영향 CSV와 실제 적재 입력의 문서 수·값·양방향 참조·근거 상태를 대조한다. RAN5 직접 JSON 경로와 RAN1 상세 검사를 포함한다.
+
+# 과거 사전 산출물 대신 수동 설정과 새 Phase-3/4/5 산출물로 사전을 만든다.
+- id: p5.shacl
+  requires:
+    - {stage: p5.jsonld, wgs: [RAN1, RAN2, RAN3, RAN4]}
+    - {stage: p5.parse, wgs: [RAN5]}
+    - p5.jsonld.validate
+  kind: gate
+  wgs: RAN
+  at: {common: bootstrap}
+  run: validate_formal_shacl.py
+  args: [--wg, "{WG}", --phase, "5"]
+  note: >-
+    선택 WG의 실제 적재 입력을 작은 배치로 읽어 SHACL 문서 내 값 제약을 검사한다.
+    결과에는 적용 profile과 교차파일 제약의 별도 감사 범위를 기록한다.
+- id: p5.domain.trs
+  requires:
+    - p5.shacl
+    - p4.domain.crs
+    - {stage: p5.parse, wgs: [RAN1]}
+    - {stage: p5.parse, wgs: [RAN2]}
+    - {stage: p5.parse, wgs: [RAN3]}
+    - {stage: p5.parse, wgs: [RAN4]}
+  kind: parse
+  wgs: [RAN1, RAN2, RAN3, RAN4]
+  at: {track: domain-vocab}
+  run: 03_extract_tr_domains.py
+  args: [--wg, "{WG}"]
+  inputs:
+    - {path: "ontology/output/tsg/RAN/formal/instances/phase-5/{WG}", glob: "*.jsonld"}
+    - {path: "ontology/config/tsg/RAN/formal/{WG}/domain_keywords.json"}
+  outputs:
+    - {path: "ontology/config/tsg/RAN/formal/{WG}/tr_new_domains.json"}
+
+- id: p5.domain.trs_ran5
+  requires:
+    - p5.shacl
+    - p4.domain.crs
+    - p5.parse
+  kind: parse
+  wgs: [RAN5]
+  at: {track: domain-vocab}
+  run: 03_extract_tr_domains.py
+  args: [--wg, "{WG}"]
+  inputs:
+    - {path: "ontology/output/tsg/RAN/formal/parsed_tr/{WG}/tr_documents.json"}
+    - {path: "ontology/output/tsg/RAN/formal/parsed_tr/{WG}/tr_impacts.json"}
+    - {path: "ontology/config/tsg/RAN/formal/{WG}/domain_keywords.json"}
+  outputs:
+    - {path: "ontology/config/tsg/RAN/formal/{WG}/tr_new_domains.json"}
+
+- id: p5.domain.merge
+  requires:
+    - {stage: p5.domain.trs, wgs: [RAN1, RAN2, RAN3, RAN4]}
+    - {stage: p5.domain.trs_ran5, wgs: [RAN5]}
+  kind: parse
+  wgs: RAN
+  at: {track: domain-vocab}
+  run: 04_merge_domain_synonyms.py
+  args: [--wg, "{WG}", --fresh]
+  inputs:
+    - {path: ontology/config/domain_synonyms_base.json}
+    - {path: "ontology/config/tsg/RAN/formal/{WG}/domain_synonyms_base.json"}
+    - {path: "ontology/config/tsg/RAN/formal/{WG}/domain_keywords.json"}
+    - {path: "ontology/config/tsg/RAN/formal/{WG}/section_domain_mapping.json"}
+    - {path: "ontology/config/tsg/RAN/formal/{WG}/cr_domain_index.json"}
+    - {path: "ontology/config/tsg/RAN/formal/{WG}/tr_new_domains.json"}
+    - {path: "ontology/output/tsg/RAN/formal/parsed_ts/{WG}", glob: "ts_*_Rel-*.json"}
+  outputs:
+    - {path: "ontology/config/tsg/RAN/formal/{WG}/domain_synonyms.json"}
+
+- id: p5.domain.validate
+  requires:
+    - p5.domain.merge
+  kind: gate
+  wgs: RAN
+  at: {track: domain-vocab}
+  run: 05_validate_mapping.py
+  args: [--wg, "{WG}"]
+  outputs:
+    - {path: "logs/tsg/RAN/domain-vocab/validation_report_{wg}.json"}
+
+- id: p5.domain.merge_wgs
+  requires:
+    - p5.domain.validate@RAN1
+    - p5.domain.validate@RAN2
+    - p5.domain.validate@RAN3
+    - p5.domain.validate@RAN4
+    - p5.domain.validate@RAN5
+  kind: parse
+  wgs: [common]
+  at: {track: domain-vocab}
+  run: 08_merge_wg_synonyms.py
+  args: [--scope-file, logs/common/bootstrap/scope.json]
+  inputs:
+    - {path: logs/common/bootstrap/scope.json}
+    - {path: ontology/config/tsg/RAN/formal, glob: "RAN*/domain_synonyms.json"}
+  outputs:
+    - {path: ontology/config/domain_synonyms_merged.json}
+
+- id: p5.load
+  requires:
+    - p5.shacl
+    - p5.domain.merge_wgs@common
+    - p1.load
+  kind: load_kg
+  wgs: RAN
+  at: {phase: 5}
+  run: neo4j/01_load_tr_ontology.py
+# RAN3 TR은 현재 최신 문서 경로를 사용한다. 과거 판본의 TR release-keyed
+# 파서/적재기가 제공되는 RAN1/2/4/5만 다음 단계에 포함한다.
+- id: p5.load.release_specs
+  requires:
+    - p5.load
+    - p0.tr.download_releases
+  kind: load_kg
+  wgs: [RAN1, RAN2, RAN4, RAN5]
+  at: {phase: 5}
+  run: neo4j/02_load_tr_release_specs.py
+- id: p5.cq
+  requires:
+    - p5.load
+    - p0.prepare.cq
+    - {stage: p5.load.release_specs, wgs: [RAN1, RAN2, RAN4, RAN5]}
+  kind: gate
+  wgs: RAN
+  at: {phase: 5}
+  run: validation/01_validate_cq_cypher.py
+
+- id: p5.tsgran.parse
+  requires:
+    - p0.prepare.tr
+  kind: parse
+  wgs: [TSG_RAN]
+  at: {phase: 5}
+  run: tr-parser/01_parse_tr_docs.py
+- id: p5.tsgran.jsonld
+  requires:
+    - p5.tsgran.parse
+  kind: parse
+  wgs: [TSG_RAN]
+  at: {phase: 5}
+  run: tr-parser/02_generate_tr_jsonld.py
+- id: infra.neo4j.tsgran
+  requires:
+    - p5.tsgran.jsonld
+  kind: infra
+  wgs: [TSG_RAN]
+  at: {common: infra}
+  run: provision_neo4j_instance.py
+  args: [--wg, TSG_RAN, --phase, "5"]
+  env: [NEO4J_PASSWORD]
+
+- id: p5.tsgran.load
+  requires:
+    - infra.neo4j.tsgran
+  kind: load_kg
+  wgs: [TSG_RAN]
+  at: {phase: 5}
+  run: neo4j/01_load_tr_ontology.py
+
+# ── Phase 6: 회의 문서 벡터 ───────────────────────────────────────────────
+- id: p6.parse
+  processing_scope: 선택한 {WG}의 로컬 TDoc 입력 전체를 읽습니다. 다운로드 회의 선택은 이미 보관한 입력을 제거하지 않습니다.
+  requires:
+    - p0.transform.doc_to_docx
+    - p1.load
+  kind: parse
+  wgs: RAN
+  at: {phase: 6}
+  run: tdoc-parser/03_parse_full_scope.py
+  args: [--workers, "4", --resume]
+- id: p6.figures
+  requires:
+    - p6.parse
+  kind: parse
+  wgs: RAN
+  at: {phase: 6}
+  run: tdoc-parser/04_enhance_figures.py
+  args: [--resume]
+- id: p6.equations
+  requires:
+    - p6.figures
+  kind: parse
+  wgs: RAN
+  at: {phase: 6}
+  run: tdoc-parser/05_enhance_equations.py
+  args: [--resume]
+- id: p6.update_chunks
+  requires:
+    - p6.equations
+  kind: parse
+  wgs: RAN
+  at: {phase: 6}
+  run: tdoc-parser/06_update_chunks.py
+  args: [--resume]
+- id: p6.rechunk
+  requires:
+    - p6.update_chunks
+  kind: parse
+  wgs: RAN
+  at: {phase: 6}
+  run: tdoc-parser/07_rechunk_all.py
+- id: p6.metadata
+  requires:
+    - p6.rechunk
+    - p2.load
+  kind: parse
+  wgs: RAN
+  at: {phase: 6}
+  run: metadata/01_enrich_metadata.py
+  note: 01_enrich_metadata 는 Phase 1 그래프(Tdoc · Company · Release · AgendaItem)를 읽으므로 Phase 1 적재 뒤에 둔다.
+- id: p6.embed
+  requires:
+    - p6.metadata
+    - infra.qdrant@common
+  kind: embed
+  produces: ["qdrant:{wg}_tdoc_chunks"]
+  gpu: true
+  wgs: RAN
+  at: {phase: 6}
+  run: qdrant/02_load_qdrant.py
+  args: [--collection, "{wg}_tdoc_chunks", --resume]
+- id: p6.check.integrity
+  requires:
+    - p6.embed
+  kind: gate
+  wgs: RAN
+  at: {phase: 6}
+  run: validation/01_validate_data_integrity.py
+- id: p6.check.filters
+  requires:
+    - p6.embed
+  kind: gate
+  consumes: ["qdrant:{wg}_tdoc_chunks"]
+  wgs: RAN
+  at: {phase: 6}
+  run: validation/02_validate_metadata_filters.py
+- id: p6.check.kg
+  requires:
+    - p6.embed
+    - p1.load
+  kind: gate
+  consumes: ["qdrant:{wg}_tdoc_chunks"]
+  wgs: RAN
+  at: {phase: 6}
+  run: validation/03_validate_kg_consistency.py
+- id: p6.check.search
+  requires:
+    - p6.embed
+    - p0.prepare.cq
+  kind: gate
+  consumes: ["qdrant:{wg}_tdoc_chunks"]
+  wgs: RAN
+  at: {phase: 6}
+  run: validation/04_validate_search.py
+  args: [--collection, "{wg}_tdoc_chunks"]
+
+# ── Phase 7: TS 절 벡터 ───────────────────────────────────────────────────
+- id: p7.parse
+  requires:
+    - p3.parse
+  kind: parse
+  wgs: RAN
+  at: {phase: 7}
+  run: ts-parser/01_parse_ts_sections.py
+# RAN1의 별도 렌더링 산출 추출기는 폐기했다. 현 phase-7 spec §3.6과 적재기는
+# chunks.json만 사용한다. 표 글·캡션·수식 글은 p7.parse가 본문에 포함한다.
+- id: p7.release_sections
+  requires:
+    - p3.parse
+  kind: parse
+  wgs: RAN
+  at: {phase: 7}
+  run: ts-parser/05_parse_release_sections.py
+- id: p7.embed
+  requires:
+    - p7.parse
+    - infra.qdrant@common
+  kind: embed
+  produces: ["qdrant:{wg}_ts_sections"]
+  gpu: true
+  wgs: RAN
+  at: {phase: 7}
+  run: qdrant/01_load_qdrant.py
+  args: [--resume]
+- id: p7.embed.release
+  requires:
+    - p7.release_sections
+    - p7.embed
+  kind: embed
+  consumes: ["qdrant:{wg}_ts_sections"]
+  produces: ["qdrant:{wg}_ts_sections"]
+  gpu: true
+  wgs: RAN
+  at: {phase: 7}
+  run: qdrant/02_load_release_points.py
+  args: [--resume]
+- id: p7.check.search
+  requires:
+    - p7.embed.release
+    - p0.prepare.cq
+  kind: gate
+  consumes: ["qdrant:{wg}_ts_sections"]
+  wgs: RAN
+  at: {phase: 7}
+  run: validation/01_validate_search.py
+- id: p7.check.text
+  requires:
+    - p7.embed.release
+    - p3.parse
+  kind: gate
+  wgs: RAN
+  at: {wg: RAN1, phase: 7}
+  run: validation/02_spot_check_text.py
+  args: [--wg, "{WG}"]
+- id: p7.check.kg
+  requires:
+    - p7.embed.release
+    - p3.load
+  kind: gate
+  wgs: RAN
+  at: {wg: RAN1, phase: 7}
+  run: validation/03_validate_kg_connection.py
+  args: [--wg, "{WG}"]
+
+- id: p7.aux
+  requires:
+    - p7.embed.release
+  kind: embed
+  produces:
+  - {resource: "qdrant:{wg}_ts_asn1_chunks", wgs: [RAN2, RAN3]}
+  - {resource: "qdrant:{wg}_ts_ie_descriptions", wgs: [RAN2, RAN5]}
+  - {resource: "qdrant:{wg}_ts_capabilities", wgs: [RAN2]}
+  gpu: true
+  wgs: RAN
+  at: {wg: common, phase: 7}
+  run: run_phase7_auxiliary.py
+  args: [--wg, "{WG}", --apply]
+  note: >-
+    보조 컬렉션을 만든다. 무엇을 만들지는 스크립트의 AUX_STEPS 가 WG 별로 정한다 — ASN.1 은 RAN2 · RAN3,
+    IE 설명(p1_1b)은 RAN2 · RAN5, Capability(p1_1c)는 RAN2, RAN1 · RAN4 는 건너뛴다.
+    위 produces 선언이 해당 WG의 보조 컬렉션 범위를 나타낸다.
+
+- id: p7.p12
+  requires:
+    - p7.aux
+  kind: embed
+  produces: ["qdrant:{wg}_ts_sections_p12"]
+  gpu: true
+  wgs: [RAN3, RAN5]
+  at: {wg: common, phase: 7}
+  run: apply_p1_to_wg.py
+  args: [--wg, "{WG}", --skip-p11, --preserve-base]
+  inputs:
+    - {path: "vectordb/parsed/ts/{WG}", glob: "*/chunks.json"}
+  outputs:
+    - {path: "vectordb/parsed/ts/{WG}", glob: "*/chunks_p12*.json"}
+  note: >-
+    embedding_registry 가 ts_sections_p12 를 ran3 · ran5 에만 선언한다. ASN.1(P1.1)은 p7.aux 가 이미 했으므로
+    --skip-p11로 P1.2만 실행한다. --preserve-base는 기본 chunks.json을 보존하고
+    chunks_p12.json과 원본·산출 SHA를 담은 검증 기록을 생성한다. 별도 ts_sections_p12는 이 파생본만 적재한다.
+
+- id: p3.entities
+  requires:
+    - p3.load
+    - p7.aux
+    - {stage: p7.p12, wgs: [RAN3, RAN5]}
+  kind: load_kg
+  consumes:
+  - "qdrant:{wg}_ts_sections"
+  - {resource: "qdrant:{wg}_ts_asn1_chunks", wgs: [RAN2, RAN3]}
+  wgs: RAN
+  at: {phase: 3}
+  run: entity-loader/99_run_all.py
+  note: >-
+    01~06 entity 적재기를 차례로 부른다. 입력이 Qdrant 의 ranN_ts_sections(p7.embed · p7.embed.release)와
+    ran2 · ran3 ts_asn1_chunks(p7.aux)이고 컬렉션이 없으면 exit 1 이므로 Phase-7 뒤에 둔다. 절 연결은
+    p3.load 가 만든 Section 을 읽는다.
+- id: p3.cq
+  requires:
+    - p3.entities
+    - p0.prepare.cq
+  kind: gate
+  wgs: RAN
+  at: {phase: 3}
+  run: validation/01_validate_cq_cypher.py
+  note: CQ 가 p3.entities 가 만든 엔터티 라벨과 definedInSection 을 질의하므로 p3.entities 바로 뒤에 둔다.
+
+# ── Phase 8: CR 벡터 ──────────────────────────────────────────────────────
+- id: p8.parse
+  processing_scope: 선택한 {WG}의 로컬 CR 입력 전체를 읽어 교차참조를 유지합니다.
+  requires:
+    - p4.load
+  kind: parse
+  wgs: [RAN1, RAN3, RAN4, RAN5]
+  at: {phase: 8}
+  run: cr-parser/01_parse_cr_chunks.py
+  note: 이 WG 들의 파서는 인자를 받지 않는다.
+- id: p8.parse_ran2
+  processing_scope: 선택한 {WG}의 로컬 CR 입력 전체를 읽어 교차참조를 유지합니다.
+  requires:
+    - p4.load
+  kind: parse
+  wgs: [RAN2]
+  at: {phase: 8}
+  run: cr-parser/01_parse_cr_chunks.py
+  args: [--resume, --workers, "8"]
+- id: p8.embed
+  processing_scope: 선택한 {WG}의 보관 CR 청크 전체를 다시 임베딩하고 upsert합니다. 선택 회의만 처리하는 증분 적재와 구분합니다.
+  requires:
+    - infra.qdrant@common
+    - {stage: p8.parse, wgs: [RAN1, RAN3, RAN4]}
+    - {stage: p8.parse_ran2, wgs: [RAN2]}
+  kind: embed
+  produces: ["qdrant:{wg}_cr_chunks"]
+  gpu: true
+  wgs: [RAN1, RAN2, RAN3, RAN4]
+  at: {phase: 8}
+  run: qdrant/01_load_qdrant.py
+  args: [--collection, "{wg}_cr_chunks", --resume]
+- id: p8.embed_ran5
+  processing_scope: 선택한 {WG}의 보관 CR 청크 전체를 다시 임베딩하고 upsert합니다. 선택 회의만 처리하는 증분 적재와 구분합니다.
+  requires:
+    - p8.parse
+    - infra.qdrant@common
+  kind: embed
+  produces: ["qdrant:{wg}_cr_chunks"]
+  gpu: true
+  wgs: [RAN5]
+  at: {phase: 8}
+  run: qdrant/01_load_qdrant.py
+  args: [--resume]
+  note: RAN5 적재기는 --collection 을 받지 않고 ran5_cr_chunks 를 기본값으로 쓴다.
+- id: p8.check.search
+  requires:
+    - p8.embed
+    - p0.prepare.cq
+  kind: gate
+  consumes: ["qdrant:{wg}_cr_chunks", "qdrant:{wg}_ts_sections"]
+  wgs: [RAN1, RAN2, RAN3, RAN4]
+  at: {phase: 8}
+  run: validation/01_validate_search.py
+  args: [--collection, "{wg}_cr_chunks"]
+- id: p8.check.search_ran5
+  requires:
+    - p8.embed_ran5
+    - p0.prepare.cq
+  kind: gate
+  consumes: ["qdrant:{wg}_cr_chunks"]
+  wgs: [RAN5]
+  at: {phase: 8}
+  run: validation/01_validate_search.py
+
+# ── Phase 9: TR 절 벡터 ───────────────────────────────────────────────────
+- id: p9.parse
+  requires:
+    - p5.load
+  kind: parse
+  wgs: [RAN1, RAN2, RAN3, RAN4]
+  at: {phase: 9}
+  run: tr-parser/01_parse_tr_chunks.py
+- id: p9.parse_ran5
+  requires:
+    - p5.load
+  kind: parse
+  wgs: [RAN5]
+  at: {phase: 9}
+  run: tr-parser/01_parse_tr_sections.py
+- id: p9.release_chunks
+  requires:
+    - p0.tr.download_releases
+    - p5.load.release_specs
+  kind: parse
+  wgs: [RAN1, RAN2, RAN4, RAN5]
+  at: {phase: 9}
+  run: tr-parser/02_parse_release_chunks.py
+- id: p9.embed
+  requires:
+    - infra.qdrant@common
+    - {stage: p9.parse, wgs: [RAN1, RAN2, RAN3, RAN4]}
+    - {stage: p9.parse_ran5, wgs: [RAN5]}
+  kind: embed
+  produces: ["qdrant:{wg}_tr_sections"]
+  gpu: true
+  wgs: RAN
+  at: {phase: 9}
+  run: qdrant/01_load_qdrant.py
+  args: [--resume]
+- id: p9.embed.release
+  requires:
+    - p9.embed
+    - p9.release_chunks
+  kind: embed
+  consumes: ["qdrant:{wg}_tr_sections"]
+  produces: ["qdrant:{wg}_tr_sections"]
+  gpu: true
+  wgs: [RAN1, RAN2, RAN4, RAN5]
+  at: {phase: 9}
+  run: qdrant/02_load_release_points.py
+  args: [--resume]
+- id: p9.check.search
+  requires:
+    - p9.embed
+    - p0.prepare.cq
+    - {stage: p9.embed.release, wgs: [RAN1, RAN2, RAN4, RAN5]}
+  kind: gate
+  consumes: ["qdrant:{wg}_tr_sections"]
+  wgs: RAN
+  at: {phase: 9}
+  run: validation/01_validate_search.py
+
+- id: p9.tsgran.parse
+  requires:
+    - p5.tsgran.load
+  kind: parse
+  wgs: [TSG_RAN]
+  at: {phase: 9}
+  run: tr-parser/01_parse_tr_chunks.py
+- id: p9.tsgran.embed
+  requires:
+    - p9.tsgran.parse
+    - infra.qdrant@common
+  kind: embed
+  produces: ["qdrant:tsgran_tr_sections"]
+  gpu: true
+  wgs: [TSG_RAN]
+  at: {phase: 9}
+  run: qdrant/01_load_qdrant.py
+  args: [--resume]
+- id: p9.tsgran.check.search
+  requires:
+    - p9.tsgran.embed
+    - p0.prepare.cq
+  kind: gate
+  consumes: ["qdrant:tsgran_tr_sections"]
+  wgs: [TSG_RAN]
+  at: {phase: 9}
+  run: validation/01_validate_search.py
+- id: p9.tsgran.check.crosscheck
+  requires:
+    - p9.tsgran.embed
+    - p5.tsgran.load
+  kind: gate
+  consumes: ["qdrant:tsgran_tr_sections"]
+  wgs: [TSG_RAN]
+  at: {phase: 9}
+  run: validation/02_kg_vdb_crosscheck.py
+
+# ── TSG_RAN TR 영향 엣지: Phase 7 · 9 컬렉션이 모두 생성된 뒤 ───────────────────
+- id: p5.tsgran.impact_evidence
+  requires:
+    - p9.tsgran.check.crosscheck
+  kind: parse
+  consumes:
+  - "qdrant:tsgran_tr_sections"
+  - "qdrant:ran1_ts_sections"
+  - "qdrant:ran2_ts_sections"
+  - "qdrant:ran3_ts_sections"
+  - "qdrant:ran4_ts_sections"
+  - "qdrant:ran5_ts_sections"
+  gpu: true
+  wgs: [TSG_RAN]
+  at: {phase: 5}
+  run: tr-parser/03_build_impact_evidence.py
+  inputs:
+    - {path: ontology/output/tsg/RAN/formal/parsed_tr/TSG_RAN/tr_documents.json}
+  outputs:
+    - {path: logs/tsg/RAN/formal/TSG_RAN/phase-5/impact-evidence/_build_manifest.json}
+    - {path: logs/tsg/RAN/formal/TSG_RAN/phase-5/impact-evidence, glob: "*.json"}
+  note: 이 단계는 Phase 5 폴더에 있지만 Qdrant tsgran_tr_sections(Phase 9)와 ran{1..5}_ts_sections(Phase 7)의 isLatest 점을 검색하고 질의를 로컬 bge-m3 로 임베딩한다. 그래서 두 컬렉션이 다 만들어진 뒤에 둔다.
+- id: p5.tsgran.cluster
+  requires:
+    - p5.tsgran.impact_evidence
+  kind: parse
+  wgs: [TSG_RAN]
+  at: {phase: 5}
+  run: tr-parser/04_cluster_impact_candidates.py
+  inputs:
+    - {path: logs/tsg/RAN/formal/TSG_RAN/phase-5/impact-evidence/_build_manifest.json}
+  outputs:
+    - {path: logs/tsg/RAN/formal/TSG_RAN/phase-5/impact-evidence/_clusters.json}
+- id: p5.tsgran.adjudicate
+  requires:
+    - p5.tsgran.cluster
+  kind: parse
+  wgs: [TSG_RAN]
+  at: {phase: 5}
+  run: tr-parser/05_adjudicate_grounded_impact.py
+  inputs:
+    - {path: logs/tsg/RAN/formal/TSG_RAN/phase-5/impact-evidence/_build_manifest.json}
+  outputs:
+    - {path: ontology/input/tsg/RAN/formal/TR/TSG_RAN/tr_impact_grounded.json}
+  note: 외부 모델 호출 없이 03 이 적은 z 점수에 고정 판정 규칙을 적용하는 결정적 단계다.
+- id: p5.tsgran.grounded_jsonld
+  requires:
+    - p5.tsgran.adjudicate
+  kind: parse
+  wgs: [TSG_RAN]
+  at: {phase: 5}
+  run: tr-parser/06_generate_grounded_jsonld.py
+  inputs:
+    - {path: ontology/input/tsg/RAN/formal/TR/TSG_RAN/tr_impact_grounded.json}
+  outputs:
+    - {path: ontology/output/tsg/RAN/formal/instances/phase-5/TSG_RAN/tr_grounded_impact.jsonld}
+- id: p5.tsgran.load.impact
+  requires:
+    - p5.tsgran.grounded_jsonld
+    - p5.tsgran.load
+  kind: load_kg
+  wgs: [TSG_RAN]
+  at: {phase: 5}
+  run: neo4j/02_load_grounded_impact.py
+
+# ── 메일 ──────────────────────────────────────────────────────────────────
+- id: email.p0.crawl
+  dependency_root: 선택 범위와 공식 메일 아카이브에서 수집을 시작한다.
+  kind: collect
+  wgs: RAN
+  at: {track: email, wg: common, phase: 0}
+  run: run_pipeline.py
+  args: [--wg, "{WG}", --step, "1,2,3,4", --retry-failed, --require-complete]
+  network: etsi
+  note: >-
+    재실행은 새 메시지와 detail_failed/body_failed/읽기 오류를 다시 수집한다.
+    수집 완료(ok)와 상세 페이지에서 본문 부재가 확인된 no_body_url은 재요청하지 않는다.
+    마지막 04_verify --require-complete가 인덱스 전체의 파일 신원·수집 완료를 검사한다.
+- id: email.p0.strip_quotes
+  requires:
+    - email.p0.crawl
+  kind: parse
+  wgs: RAN
+  at: {track: email, wg: common, phase: 0}
+  run: 06_strip_quotes.py
+  args: [--wg, "{WG}"]
+- id: email.p0.attachments
+  requires:
+    - email.p0.crawl
+  kind: collect
+  wgs: RAN
+  at: {track: email, wg: common, phase: 0}
+  run: 07_download_attachments.py
+  args: [--wg, "{WG}"]
+  network: etsi
+- id: email.p0.extract_mislabeled
+  requires:
+    - email.p0.attachments@RAN1
+    - email.p0.attachments@RAN2
+    - email.p0.attachments@RAN3
+    - email.p0.attachments@RAN4
+    - email.p0.attachments@RAN5
+  kind: extract
+  wgs: [common]
+  at: {common: data-integrity}
+  run: recover_mislabeled_archives.py
+  args: [--apply, --scope-file, logs/common/bootstrap/scope.json]
+  note: 첨부 다운로드가 끝난 뒤 실제 RAR/7z인 .zip을 다시 검사해 derived 슬롯에 푼다.
+- id: email.p0.threads
+  requires:
+    - email.p0.strip_quotes
+  kind: parse
+  wgs: RAN
+  at: {track: email, wg: common, phase: 0}
+  run: 08_build_threads.py
+  args: [--wg, "{WG}"]
+- id: email.p0.link_attachments
+  requires:
+    - email.p0.threads
+    - email.p0.attachments
+    - email.p0.extract_mislabeled@common
+  kind: parse
+  wgs: RAN
+  at: {track: email, wg: common, phase: 0}
+  run: 09_link_thread_attachments.py
+  args: [--wg, "{WG}"]
+- id: email.p0.normalize
+  requires:
+    - email.p0.link_attachments
+  kind: parse
+  wgs: RAN
+  at: {track: email, wg: common, phase: 0}
+  run: 10_normalize_threads.py
+  args: [--wg, "{WG}"]
+- id: email.p0.verify_normalization
+  requires:
+    - email.p0.normalize
+  kind: gate
+  wgs: RAN
+  at: {track: email, wg: common, phase: 0}
+  run: verify_normalization.py
+  args: [--wg, "{WG}"]
+- id: email.p0.shacl
+  requires: [email.p0.verify_normalization]
+  kind: gate
+  wgs: RAN
+  at: {common: bootstrap}
+  run: validate_email_shacl.py
+  args: [--wg, "{WG}"]
+  note: 정규화한 스레드별 Message·Delegate·EmailThread 입력에 메일 SHACL 전체 제약을 검사한다.
+
+- id: email.p0.prepare_cq
+  requires:
+    - email.p0.shacl
+  kind: parse
+  wgs: RAN
+  at: {track: email, wg: common, phase: 3}
+  run: initialize_fresh_contract.py
+  args: [--wg, "{WG}", --phase, prepare]
+  inputs:
+    - {path: logs/common/bootstrap/scope.json}
+    - {path: ontology/config/tsg/RAN/email/common/e1_cq_templates.json}
+    - {path: ontology/config/tsg/RAN/email/common/e2_cq_questions.json}
+    - {path: "data/corpus/tsg/RAN/email/{WG}/source", glob: "**/*.json"}
+    - {path: "data/corpus/tsg/RAN/email/{WG}/threads.jsonl"}
+    - {path: "data/corpus/tsg/RAN/email/{WG}/manifest.json"}
+  outputs:
+    - {path: "logs/common/bootstrap/email-e3-contracts/{WG}/e1-input.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-1/cq_test_dataset.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-2/cq_test_dataset.json"}
+- id: email.p1.load
+  requires:
+    - email.p0.prepare_cq
+    - p1.load
+  kind: load_kg
+  wgs: RAN
+  at: {track: email, phase: 1}
+  run: neo4j/01_load_email_kg.py
+- id: email.p1.cq
+  requires:
+    - email.p1.load
+  kind: gate
+  wgs: RAN
+  at: {track: email, phase: 1}
+  run: validation/01_validate_email_cq.py
+  inputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-1/cq_test_dataset.json"}
+  outputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-1/cq_cypher_results.json"}
+- id: email.p1.baseline
+  requires:
+    - email.p1.cq
+  kind: gate
+  wgs: RAN
+  at: {track: email, wg: common, phase: 3}
+  run: initialize_fresh_contract.py
+  args: [--wg, "{WG}", --phase, baseline]
+  inputs:
+    - {path: "logs/common/bootstrap/email-e3-contracts/{WG}/e1-input.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-1/cq_test_dataset.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-1/cq_cypher_results.json"}
+  outputs:
+    - {path: "logs/common/bootstrap/email-e3-contracts/{WG}/baseline.json"}
+- id: email.p2.embed
+  requires:
+    - email.p1.baseline
+    - infra.qdrant@common
+  kind: embed
+  produces: ["qdrant:{wg}_email_chunks"]
+  gpu: true
+  wgs: RAN
+  at: {track: email, phase: 2}
+  run: qdrant/01_load_email_chunks.py
+  args: [--resume]
+- id: email.p2.spec_anchor
+  requires:
+    - email.p2.embed
+    - p3.load
+    - p5.load
+  kind: embed
+  consumes: ["qdrant:{wg}_email_chunks"]
+  produces: ["qdrant:{wg}_email_chunks"]
+  wgs: RAN
+  at: {track: email, phase: 2}
+  run: qdrant/02_refresh_spec_anchor_payload.py
+- id: email.p2.cq
+  requires:
+    - email.p2.spec_anchor
+  kind: gate
+  consumes: ["qdrant:{wg}_email_chunks"]
+  wgs: RAN
+  at: {track: email, phase: 2}
+  run: validation/01_validate_email_vdb_cq.py
+  inputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-2/cq_test_dataset.json"}
+  outputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-2/cq_vdb_results.json"}
+- id: email.p3.reset
+  requires:
+    - email.p2.cq
+  kind: load_kg
+  wgs: RAN
+  at: {track: email, phase: 3}
+  run: neo4j/00_reset_hard_anchors.py
+- id: email.p3.embed
+  requires:
+    - email.p3.reset
+    - infra.qdrant@common
+  kind: embed
+  gpu: true
+  wgs: RAN
+  at: {track: email, phase: 3}
+  run: qdrant/01_load_resolution_chunks.py
+  produces: ["qdrant:{wg}_resolution_chunks"]
+  outputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-3/resolution_embed_run.log"}
+  note: >-
+    01_generate_hard_anchors · 02_derive_theta_prune 가 의미검색 채널로 ranN_resolution_chunks 를 검색하므로
+    두 단계보다 먼저 둔다(01_generate_hard_anchors 의 머리글: Script ① = 이 적재기). 이 적재기는 Neo4j 의
+    Resolution 만 읽는다.
+- id: email.p3.hard_anchors
+  requires:
+    - email.p3.embed
+  kind: load_kg
+  consumes: ["qdrant:{wg}_email_chunks", "qdrant:{wg}_tdoc_chunks", "qdrant:{wg}_resolution_chunks", "qdrant:{wg}_ts_sections"]
+  wgs: RAN
+  at: {track: email, phase: 3}
+  run: neo4j/01_generate_hard_anchors.py
+- id: email.p3.theta_prune
+  requires:
+    - email.p3.hard_anchors
+  kind: load_kg
+  consumes: ["qdrant:{wg}_email_chunks", "qdrant:{wg}_tdoc_chunks", "qdrant:{wg}_resolution_chunks", "qdrant:{wg}_ts_sections"]
+  wgs: RAN
+  at: {track: email, phase: 3}
+  run: neo4j/02_derive_theta_prune.py
+- id: email.p3.deterministic
+  requires:
+    - email.p3.theta_prune
+  kind: load_kg
+  consumes: ["qdrant:{wg}_email_chunks"]
+  wgs: RAN
+  at: {track: email, phase: 3}
+  run: neo4j/03_generate_deterministic_anchors.py
+- id: email.p3.cr_probe
+  requires:
+    - email.p3.deterministic
+    - p4.load
+    - {stage: p8.check.search, wgs: [RAN1, RAN2, RAN3, RAN4]}
+    - {stage: p8.check.search_ran5, wgs: [RAN5]}
+  kind: gate
+  consumes: ["qdrant:{wg}_email_chunks"]
+  wgs: RAN
+  at: {track: email, wg: common, phase: 3}
+  run: initialize_fresh_contract.py
+  args: [--wg, "{WG}", --phase, cr-probe]
+  inputs:
+    - {path: "logs/common/bootstrap/email-e3-contracts/{WG}/baseline.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-3/s3_semantic_channel_stats.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-3/s4_theta_derivation.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-3/s4_deterministic_channel_stats.json"}
+  outputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-3/verification/cr_channel_s1_probe.json"}
+  note: >-
+    기존 WG별 read-only 전량 MATCH·payload scroll probe를 독립 2회 실행한다.
+    동의율·전량 계수 일치와 측정 전후 원문·scope·DB 신원을 확인하여 기존 CR 소비자가 읽을 입력을 검증 기록과 함께 저장한다.
+    CR 앵커 실행 뒤 재기준은 거절하고 기존 0<round(agree/total,6)<1 및 전량 드리프트 gate를 유지한다.
+- id: email.p3.cr_anchors
+  requires:
+    - email.p3.cr_probe
+  kind: load_kg
+  consumes: ["qdrant:{wg}_email_chunks"]
+  wgs: RAN
+  at: {track: email, phase: 3}
+  run: neo4j/04_generate_cr_anchors.py
+  inputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-3/verification/cr_channel_s1_probe.json"}
+- id: email.p3.coverage
+  requires:
+    - email.p3.cr_anchors
+  kind: gate
+  consumes: ["qdrant:{wg}_ts_sections"]
+  wgs: RAN
+  at: {track: email, wg: common, phase: 3}
+  run: initialize_fresh_contract.py
+  args: [--wg, "{WG}", --phase, coverage]
+  inputs:
+    - {path: "logs/common/bootstrap/email-e3-contracts/{WG}/baseline.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-3/resolution_embed_run.log"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-3/s3_semantic_channel_stats.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-3/s4_theta_derivation.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-3/s4_deterministic_channel_stats.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-3/s4_cr_channel_stats.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-3/verification/cr_channel_s1_probe.json"}
+  outputs:
+    - {path: "logs/common/bootstrap/email-e3-contracts/{WG}/coverage.json"}
+    - {path: "logs/common/bootstrap/email-e3-contracts/{WG}/step3_measured_results.md"}
+- id: email.p3.cq
+  requires:
+    - email.p3.coverage
+  kind: gate
+  consumes: ["qdrant:{wg}_resolution_chunks", "qdrant:{wg}_email_chunks", "qdrant:{wg}_ts_sections"]
+  wgs: RAN
+  at: {track: email, phase: 3}
+  run: validation/01_validate_hard_anchor_cq.py
+  inputs:
+    - {path: "logs/common/bootstrap/email-e3-contracts/{WG}/baseline.json"}
+    - {path: "logs/common/bootstrap/email-e3-contracts/{WG}/coverage.json"}
+    - {path: "logs/common/bootstrap/email-e3-contracts/{WG}/step3_measured_results.md"}
+  outputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-3/cq_test_dataset.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-3/cq_anchor_results.json"}
+
+# 메일 E-4 · E-5. 답변 파이프라인(deliberation_context)이 실행 중에 E-5 매니페스트
+# (logs/.../email/<WG>/phase-5/s3_injection_manifest.json, RAN1 은 s6_direct_channel_manifest.json 도)를
+# 읽는다. 이 파일은 git 밖에 있으므로 clone 한 사람은 아래 사슬로 만들어야 한다.
+# E-6 · E-7 은 logs 에 분석 산출만 남기고 그래프 · 컬렉션 · 답변 경로 어디에도 쓰이지 않아 넣지 않는다.
+- id: email.p4.prepare_contract
+  requires:
+    - email.p3.cq
+  kind: parse
+  wgs: RAN
+  at: {track: email, wg: common, phase: 4}
+  run: initialize_fresh_contract.py
+  args: [--wg, "{WG}", --phase, prepare]
+  inputs:
+    - {path: logs/common/bootstrap/scope.json}
+    - {path: ontology/config/tsg/RAN/email/common/e4_cq_questions.json}
+    - {path: "data/corpus/tsg/RAN/email/{WG}/source", glob: "**/*.json"}
+    - {path: "data/corpus/tsg/RAN/email/{WG}/threads.jsonl"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-3", glob: "*.json"}
+  outputs:
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/plan.json"}
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/ratified_scope_contract.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/cq_test_dataset.json"}
+  note: >-
+    E-3 일곱 단계 완료·선택 WG 원문/산출 SHA·scope/build·DB/collection 신원을 묶고 실제 스코프와
+    기존 시간 술어의 전이 예측 두 절을 최초 생성한다. 과거 docs 수치는 읽지 않는다.
+- id: email.p4.supersession
+  requires:
+    - email.p4.prepare_contract
+  kind: load_kg
+  wgs: RAN
+  at: {track: email, wg: common, phase: 4}
+  run: initialize_fresh_contract.py
+  args: [--wg, "{WG}", --phase, transition]
+  inputs:
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/plan.json"}
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/ratified_scope_contract.json"}
+  outputs:
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/first_transition.json"}
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/attempts", glob: "transition-*.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/s3_release_supersession_si_stats.json"}
+  note: 기존 01_release_supersession_demo.main의 scope·전이·보존·멱등 술어를 실행하고 첫 전이 기록을 불변 보존한다.
+- id: email.p4.verify_supersession
+  requires:
+    - email.p4.supersession
+  kind: gate
+  wgs: RAN
+  at: {track: email, wg: common, phase: 4}
+  run: initialize_fresh_contract.py
+  args: [--wg, "{WG}", --phase, verify]
+  inputs:
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/plan.json"}
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/first_transition.json"}
+  outputs:
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/idempotent_transition.json"}
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/attempts", glob: "verify-*.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/s3_release_supersession_si_stats.json"}
+  note: 기존 01을 다시 실행하여 여섯 감사 계수 전후 동일을 확인한다. 첫 전이의 실행 기록은 보존하고 기존 CQ3가 읽는 통계는 이 멱등 실행 결과다.
+- id: email.p4.seal_contract
+  requires:
+    - email.p4.verify_supersession
+  kind: parse
+  consumes: ["qdrant:{wg}_ts_sections", "qdrant:{wg}_email_chunks"]
+  wgs: RAN
+  at: {track: email, wg: common, phase: 4}
+  run: initialize_fresh_contract.py
+  args: [--wg, "{WG}", --phase, seal]
+  inputs:
+    - {path: ontology/config/tsg/RAN/email/common/e4_cq_questions.json}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/cq_test_dataset.json"}
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/plan.json"}
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/first_transition.json"}
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/idempotent_transition.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/s3_release_supersession_si_stats.json"}
+  outputs:
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/ratified_scope_contract.json"}
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/sealed.json"}
+  note: >-
+    기존 측정 함수의 READ 세션과 payload-only scroll/exact count로 audit/qdrant/tds/sci/ccr 다섯 절을
+    교차검증해 추가하고 전체 일곱 절의 내용·해시를 기록한다. 재실행 시 같은 값인지 확인하며 기준값을 자동으로 변경하지 않는다.
+- id: email.p4.tds
+  requires:
+    - email.p4.seal_contract
+  kind: parse
+  consumes: ["qdrant:{wg}_ts_sections"]
+  wgs: RAN
+  at: {track: email, phase: 4}
+  run: neo4j/02_tds_release_drift.py
+  inputs:
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/sealed.json"}
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/ratified_scope_contract.json"}
+  outputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/s3_tds_stats.json"}
+- id: email.p4.sci
+  requires:
+    - email.p4.seal_contract
+  kind: parse
+  consumes: ["qdrant:{wg}_email_chunks"]
+  wgs: RAN
+  at: {track: email, phase: 4}
+  run: neo4j/03_sci_semantic_cohesion.py
+  inputs:
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/sealed.json"}
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/ratified_scope_contract.json"}
+  outputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/s3_sci_stats.json"}
+- id: email.p4.ccr
+  requires:
+    - email.p4.seal_contract
+  kind: parse
+  consumes: ["qdrant:{wg}_ts_sections"]
+  wgs: RAN
+  at: {track: email, phase: 4}
+  run: neo4j/04_ccr_coverage.py
+  inputs:
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/sealed.json"}
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/ratified_scope_contract.json"}
+  outputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/s3_ccr_stats.json"}
+- id: email.p4.theta
+  requires:
+    - email.p4.tds
+    - email.p4.sci
+  kind: parse
+  wgs: RAN
+  at: {track: email, phase: 4}
+  run: neo4j/05_theta_manifest.py
+  inputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-3/s4_theta_derivation.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/s3_tds_stats.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/s3_sci_stats.json"}
+  outputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/s3_theta_manifest.json"}
+- id: email.p4.cq
+  requires:
+    - email.p4.theta
+    - email.p4.ccr
+  kind: gate
+  consumes: ["qdrant:{wg}_ts_sections", "qdrant:{wg}_email_chunks"]
+  wgs: RAN
+  at: {track: email, phase: 4}
+  run: verification/cq_probe_anchor_health.py
+  inputs:
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/sealed.json"}
+    - {path: "logs/common/bootstrap/email-e4-contracts/{WG}/ratified_scope_contract.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/cq_test_dataset.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/s3_release_supersession_si_stats.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/s3_tds_stats.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/s3_sci_stats.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/s3_ccr_stats.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/s3_theta_manifest.json"}
+  outputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/cq_anchor_results.json"}
+- id: email.p5.inventory
+  requires:
+    - email.p4.cq
+  kind: parse
+  wgs: RAN
+  at: {track: email, phase: 5}
+  run: neo4j/00_anchor_inventory.py
+  inputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/s3_theta_manifest.json"}
+  outputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-5/verification/s2_anchor_inventory.json"}
+- id: email.p5.injection
+  requires:
+    - email.p5.inventory
+  kind: parse
+  wgs: RAN
+  at: {track: email, phase: 5}
+  run: neo4j/01_injection_manifest.py
+  inputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/s3_theta_manifest.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-5/verification/s2_anchor_inventory.json"}
+  outputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-5/s3_injection_manifest.json"}
+  note: 답변 파이프라인이 읽는 s3_injection_manifest.json 을 만든다.
+- id: email.p5.cq
+  requires:
+    - email.p5.injection
+  kind: gate
+  consumes: ["qdrant:{wg}_email_chunks"]
+  wgs: RAN
+  at: {track: email, phase: 5}
+  run: validation/01_validate_injection_cq.py
+  inputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-4/s3_theta_manifest.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-5/s3_injection_manifest.json"}
+  outputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-5/cq_injection_results.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-5/cq_test_dataset.json"}
+- id: email.p5.prepare_probes
+  requires:
+    - email.p2.embed
+    - email.p5.injection
+  kind: parse
+  consumes: ["qdrant:{wg}_email_chunks"]
+  wgs: [RAN1]
+  at: {track: email, wg: common, phase: 5}
+  run: prepare_direct_channel_probes.py
+  args: [--wg, "{WG}", --scope-file, logs/common/bootstrap/scope.json]
+  inputs:
+    - {path: ontology/config/tsg/RAN/email/common/e5_direct_channel_questions.json}
+    - {path: "data/corpus/tsg/RAN/email/{WG}/threads.jsonl"}
+    - {path: "data/corpus/tsg/RAN/email/{WG}/source/messages", glob: "**/*.json"}
+  outputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-5/verification/direct_channel_probes.json"}
+  note: >-
+    자기 PC에서 독립 작성·검토한 authored 질문을 실제 config로 준비한 뒤 첫 전체 구축을 시작한다.
+    배포된 .example은 local_review_pending이며 CQ 완료를 뜻하지 않는다. EX1 marginal/EX2 clean 계약을 유지한다.
+    독립 확인한 원문 SHA와 실제 E-0 정제,
+    현재 E-2 청커로 축자 근거를 모두 담은 유일 청크를 해소하고 Qdrant 본문/신원을 읽기 검증한다.
+    원문 미발견·변조·모호한 청크·미적재는 점수 측정 전에 거절한다.
+- id: email.p5.direct_channel
+  requires:
+    - email.p5.prepare_probes
+    - email.p5.injection
+  kind: parse
+  consumes: ["qdrant:{wg}_email_chunks"]
+  wgs: [RAN1]
+  at: {track: email, phase: 5}
+  run: qdrant/01_direct_channel_theta.py
+  inputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-5/verification/direct_channel_probes.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-5/s3_injection_manifest.json"}
+  outputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-5/s6_direct_channel_manifest.json"}
+  note: 답변 파이프라인이 읽는 s6_direct_channel_manifest.json 을 만든다(Qdrant 읽기만).
+- id: email.p5.direct_channel.cq
+  requires:
+    - email.p5.direct_channel
+  kind: gate
+  consumes: ["qdrant:{wg}_email_chunks"]
+  wgs: [RAN1]
+  at: {track: email, phase: 5}
+  run: validation/02_validate_direct_channel_cq.py
+  inputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-5/verification/direct_channel_probes.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-5/s3_injection_manifest.json"}
+    - {path: "logs/tsg/RAN/email/{WG}/phase-5/s6_direct_channel_manifest.json"}
+  outputs:
+    - {path: "logs/tsg/RAN/email/{WG}/phase-5/cq_direct_channel_results.json"}
+
+# 아래 스크립트는 처음부터 짓는 실행에 넣지 않는다. 검사기는 디스크의 실행 스크립트가
+# stages 아니면 여기 둘 중 한 곳에 반드시 있는지 확인한다. 위치 표기는 stages 와 같다.
+excluded:
+- {wgs: [RAN1], at: {phase: 4}, run: cr-parser/04_validate_cr_jsonld.py, why: p4.jsonld.validate의 공통 validate_formal_structure.py가 RAN1에서 이어 실행하는 상세 검사다. 종료 코드를 그대로 전달하므로 별도 단계로 중복 실행하지 않는다.}
+- {wgs: [RAN1], at: {phase: 5}, run: tr-parser/03_validate_jsonld.py, why: p5.jsonld.validate의 공통 validate_formal_structure.py가 RAN1에서 이어 실행하는 상세 검사다. 종료 코드를 그대로 전달하므로 별도 단계로 중복 실행하지 않는다.}
+- {wgs: [RAN1], at: {phase: 2}, run: neo4j/reconcile_agenda_placements.py, why: 기존 적재 DB의 원문 의제 배치를 명시적으로 보수하는 독립 CLI다. 새 구축은 02_load_roles.py에서 검증과 근거 적재를 한 트랜잭션으로 수행한다.}
+- {wgs: [RAN1], at: {phase: 2}, run: report-parser/reconcile_agendas.py, why: Phase-2 JSON-LD 생산기가 실제 원문 의제 배치 검증 함수를 import한다. 독립 CLI는 기존 산출물 정합화 때 명시적으로 사용한다.}
+- {wgs: [TSG_RAN], at: {phase: 5}, run: tr-parser/test_topical_impact.py, why: 임시 입력으로 topical 후보의 근거 바인딩과 인과 관계 승격 거절을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {at: {phase: 0}, run: meetings/analyze_missing.py, why: 받은 회의 자료에서 빠진 것을 세고 다시 받을 목록(urls_aria2_missing.txt)을 쓰는 수동 실행 보조 도구다. RAN4 · RAN5 에만 있다.}
+- {at: {phase: 2}, run: report-parser/agenda_matcher.py, why: 01_parse_all 이 import 하는 부품이다. __main__ 은 자체 시험용이다.}
+- {at: {phase: 2}, run: report-parser/chart_extractor.py, why: 01_parse_all 이 import 하는 부품이다.}
+- {at: {phase: 2}, run: report-parser/decision_extractor.py, why: 01_parse_all 이 import 하는 부품이다.}
+- {at: {phase: 2}, run: report-parser/figure_extractor.py, why: 01_parse_all 이 import 하는 부품이다.}
+- {at: {phase: 2}, run: report-parser/report_parser.py, why: 01_parse_all 이 import 하는 부품이다.}
+- {at: {phase: 2}, run: report-parser/role_extractor.py, why: 01_parse_all 이 import 하는 부품이다.}
+- {at: {phase: 2}, run: report-parser/table_extractor.py, why: 01_parse_all 이 import 하는 부품이다.}
+- {at: {phase: 2}, run: report-parser/toc_parser.py, why: 01_parse_all 이 import 하는 부품이다.}
+- {at: {phase: 3}, run: entity-loader/01_load_rrc_parameters.py, why: 99_run_all 이 부른다.}
+- {at: {phase: 3}, run: entity-loader/02_load_capability_items.py, why: 99_run_all 이 부른다.}
+- {at: {phase: 3}, run: entity-loader/03_load_procedures.py, why: 99_run_all 이 부른다.}
+- {at: {phase: 3}, run: entity-loader/04_load_performance_requirements.py, why: 99_run_all 이 부른다.}
+- {at: {phase: 3}, run: entity-loader/05_load_conformance_tests.py, why: 99_run_all 이 부른다.}
+- {at: {phase: 3}, run: entity-loader/06_load_features.py, why: 99_run_all 이 부른다.}
+- {at: {phase: 3}, run: neo4j/migrate_to_release_aware.py, why: 이미 적재된 그래프를 release 축으로 옮기는 일회성 이전이다. 처음부터 짓는 그래프는 처음부터 release 축으로 적재된다.}
+- {at: {phase: 6}, run: qdrant/03_update_metadata.py, why: 이미 적재된 점의 payload 만 고치는 갱신기다. 처음 적재 때는 02_load_qdrant 가 같은 payload 를 넣는다.}
+- {at: {phase: 6}, run: run_pipeline.sh, why: Phase 6 묶음 실행기다. 같은 단계를 위 stages 가 하나씩 부른다.}
+- {at: {phase: 10}, run: data-collection/01_download_meeting.py, why: 회의 한 건을 더하는 증분 갱신이다.}
+- {at: {phase: 10}, run: data-collection/02_extract_meeting.py, why: 회의 한 건을 더하는 증분 갱신이다.}
+- {at: {phase: 10}, run: data-collection/03_transform_meeting.py, why: 회의 한 건을 더하는 증분 갱신이다.}
+- {at: {phase: 10}, run: pipelines/meeting_pipeline.py, why: 회의 한 건을 더하는 증분 갱신이다.}
+- {at: {phase: 11}, run: pipelines/cr_pipeline.py, why: 새 판을 더하는 증분 갱신이다.}
+- {at: {phase: 11}, run: pipelines/tr_pipeline.py, why: 새 판을 더하는 증분 갱신이다.}
+- {at: {phase: 11}, run: pipelines/ts_pipeline.py, why: 새 판을 더하는 증분 갱신이다.}
+
+# 파티션 공용 Phase 0
+- {wgs: [common], at: {wg: common, phase: 0}, run: meeting_urls.py, why: WG별 collect_urls 진입점이 호출하는 회의 목록 검증·URL 수집 공용 구현이다. 직접 실행할 때는 --wg를 명시한다.}
+- {wgs: [common], at: {wg: common, phase: 0}, run: cr_download_lists.py, why: WG별 02·04 진입점이 호출하는 CR 목록 생성·검증 공용 구현이다. 직접 실행할 때는 --wg를 명시한다.}
+- {wgs: [common], at: {wg: common, phase: 0}, run: test_cr_download_lists.py, why: 임시 CSV와 모형 HTTP로 WG별 경로·중복 해석·실패 전파를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [TSG_RAN], at: {phase: 5}, run: tr-parser/impact_evidence_contract.py, why: 03~06이 공유하는 fresh parsed TR 범위·팩 SHA·완료 manifest 검사 부품이다. 독립 생산 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 0}, run: crawl_by_spec.py, why: p0.cr.crawl의 prepare_inputs.py가 fetch_release와 완결·키 손실 보호 writer를 재사용한다. 최초 seed는 두 독립 수집의 일치까지 검사한다.}
+- {wgs: [common], at: {wg: common, phase: 0}, run: test_transform_routing.py, why: 01_transform_doc_to_docx 의 판별기 시험이다. 산출물을 만들지 않는다.}
+- {wgs: [common], at: {wg: common, phase: 0}, run: test_cr_download_resume.py, why: CR 받기(change-requests/03_download_with_aria2c.py 다섯 벌)가 이어 받지 않는지 보는 합성 자료 시험이다. 산출물을 만들지 않는다.}
+- {wgs: [common], at: {wg: common, phase: 0}, run: test_cr_extraction.py, why: CR 묶음 추출기의 고르는 범위와 안쪽 zip 배치를 보는 합성 자료 시험이다. 산출물을 만들지 않는다.}
+- {wgs: [common], at: {wg: common, phase: 0}, run: test_extract_paths.py, why: extract/extract_paths.py 의 자리 규칙과 원본 판정을 보는 합성 자료 시험이다. 산출물을 만들지 않는다.}
+- {wgs: [common], at: {wg: common, phase: 0}, run: test_inner_zip_extraction.py, why: 회의 zip 추출기가 안쪽 zip 을 푸는 규칙을 보는 합성 자료 시험이다. 산출물을 만들지 않는다.}
+
+# 파티션 공용 Phase 10
+- {wgs: [common], at: {wg: common, phase: 10}, run: test_meeting_completion_gate.py, why: 임시 상태와 모형 Task·CQ로 사후 검증 실패·완료 판정·자동 탐지 오류·재시작을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+
+# 파티션 공용 Phase 11
+- {wgs: [common], at: {wg: common, phase: 11}, run: test_collection_retry.py, why: 합성 수집 이력으로 동일 원격 버전의 미완료 작업 재시도와 완료 대상 재사용을 검사한다. 구축 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 11}, run: test_completion_cq_gate.py, why: 모형 CQ와 대상별 상태로 실패·빈 결과의 완료 보류와 정상·혼합 대상의 완료 기록을 검사한다. 구축 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 11}, run: test_write_targets.py, why: 실제 WG 기본 설정과 모형 연결로 사전 조회·하위 적재 대상 불일치의 실행 전 차단을 검사한다. 구축 단계가 아니다.}
+
+# 메일 공용 Phase 0
+- {wgs: [common], at: {track: email, wg: common, phase: 0}, run: test_pipeline_entrypoint.py, why: 모형 실행기로 메일 수집 진입점의 선택 옵션과 오류 전파를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 0}, run: 01_crawl_archives.py, why: email.p0.crawl 의 run_pipeline.py 가 1단계로 부른다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 0}, run: 02_crawl_messages.py, why: email.p0.crawl 의 run_pipeline.py 가 2단계로 부른다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 0}, run: 03_crawl_message_detail.py, why: email.p0.crawl 의 run_pipeline.py 가 3단계로 부른다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 0}, run: 04_verify.py, why: email.p0.crawl 의 run_pipeline.py 가 4단계로 부른다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 0}, run: 02b_refresh_message_index.py, why: 이미 색인한 archive 를 다시 훑는 증분 갱신기다. 처음 수집에서는 02 가 모든 archive 를 색인한다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 0}, run: characterize_overmerge.py, why: 스레드 과병합 모집단을 재는 읽기 전용 분석이다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 0}, run: derive_split_cutoff.py, why: 스레드 분리 컷오프의 근거를 재는 읽기 전용 분석이다. 정해진 컷오프는 10_normalize_threads 에 들어 있다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 0}, run: measure_thread_signals.py, why: 정규화 임계값의 근거를 재는 읽기 전용 분석이다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 0}, run: verify_emails_etsi.py, why: 목록 서버의 archive 목록과 받은 것을 대조하는 감사다. 데이터 슬롯에는 쓰지 않고 logs/tsg/RAN/email/audit 에 대조 기록만 남긴다. 빠진 archive 가 있거나 목록을 받지 못하면 1 로 끝난다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 0}, run: daily_etsi_archives.sh, why: 매일 새 archive 를 더하는 운영용 증분 실행이다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 0}, run: retry_attachments.sh, why: 07_download_attachments 를 실패 수가 줄지 않을 때까지 다시 부르는 운영 셸이다. 07 은 이미 받은 첨부를 건너뛰므로 다시 부르면 받지 못한 첨부만 다시 받는다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 0}, run: retry_until_done.sh, why: 03_crawl_message_detail --retry-failed 를 되풀이하는 운영 셸이다.}
+
+# E-1·E-3 최초 기준과 실제 커버리지 부품.
+- {wgs: [common], at: {track: email, wg: common, phase: 3}, run: fresh_contract.py, why: 최초 보존량·실측 커버리지의 검증 기록이 유지되는지 확인하는 부품이다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 3}, run: test_fresh_contract.py, why: 서비스 없는 임시 fixture에서 최초 기준·재개·변조 거절을 검사한다.}
+
+# E-4 최초 계약 부품과 기존 전이 실행기(공통 초기화기가 보존된 검증 기록과 함께 호출).
+- {wgs: [common], at: {track: email, wg: common, phase: 4}, run: scope_contract.py, why: E-4 계약 읽기·추가·측정 모듈 로드 부품이다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 4}, run: test_fresh_contract.py, why: 서비스 없는 임시 설치 fixture에서 최초 기준 기록·재개·변조 거절을 검사한다.}
+- {at: {track: email, phase: 4}, run: neo4j/01_release_supersession_demo.py, why: email.p4.supersession 및 verify_supersession의 초기화기가 기존 main을 호출한다.}
+
+# E-5 원문과 현재 청크 신원의 합성 자료 시험.
+- {wgs: [common], at: {track: email, wg: common, phase: 5}, run: test_direct_channel_probes.py, why: 서비스 없는 임시 원문·payload fixture에서 질문 보존·새 청크 해소·신원 및 내용 변경 거절을 검사한다. 생산 단계가 아니다.}
+
+# 메일 WG 별 — 탐침과 E-6 · E-7 분석. 답변 파이프라인이 읽는 메일 산출은 Phase 5 의 두 manifest 뿐이다.
+- {at: {track: email, phase: 2}, run: qdrant/03_migrate_identity_vectors.py, why: 기존 이메일 컬렉션의 같은 본문 벡터를 새 messageId·chunkId로 재사용하는 신원 이전 도구다. 컬렉션이 없으면 중단하고 새 임베딩은 만들지 않는다. 새 구축은 email.p2.embed의 01_load_email_chunks.py가 현재 신원 키로 직접 임베딩·적재한다.}
+- {wgs: [RAN1], at: {track: email, phase: 4}, run: prestudy/e4_s0_anchor_health_probe.py, why: E-4 착수 전 탐침이다. 산출물을 다른 단계가 읽지 않는다.}
+- {wgs: [RAN1], at: {track: email, phase: 4}, run: verification/e4_s2_probe2_temporal_axis.py, why: 설계 검증용 탐침이다.}
+- {wgs: [RAN1], at: {track: email, phase: 4}, run: verification/e4_s2_probe3_date_axis.py, why: 설계 검증용 탐침이다.}
+- {wgs: [RAN1], at: {track: email, phase: 4}, run: verification/e4_s2_verification_probe.py, why: 설계 검증용 탐침이다.}
+- {wgs: [RAN1], at: {track: email, phase: 5}, run: verification/s2_probe_qdrant_join.py, why: 설계 검증용 탐침이다.}
+- {at: {track: email, phase: 3}, run: prestudy/signal_density_probe.py, why: theta 근거를 재는 읽기 전용 탐침이다. 정해진 theta 는 email.p3.theta_prune 이 만든다.}
+- {at: {track: email, phase: 3}, run: verification/cr_channel_s1_probe.py, why: email.p3.cr_probe의 공용 계약 도구가 subprocess로 실행하는 기존 전량 read-only 측정기다. JSON stdout을 검증하고 해시와 함께 기록해 CR 채널 생성기에 전달한다.}
+- {wgs: [RAN1], at: {track: email, phase: 3}, run: verification/e3_tiebreak_totalorder_probe.py, why: 동점 처리 규칙의 읽기 전용 반증 시험이다.}
+# E-6 · E-7 은 Neo4j · Qdrant 에 쓰지 않고 logs 에만 남기며, 그 산출을 런타임이 읽지 않는다.
+- {at: {track: email, phase: 6}, run: neo4j/00_spec_verification.py, why: E-6 분석이다.}
+- {at: {track: email, phase: 6}, run: neo4j/01_decision_units.py, why: E-6 분석이다.}
+- {at: {track: email, phase: 6}, run: neo4j/03_coalition_participation.py, why: E-6 분석이다.}
+- {at: {track: email, phase: 6}, run: neo4j/04_theta_manifest.py, why: E-6 분석이다.}
+- {at: {track: email, phase: 6}, run: neo4j/05_f_vectors.py, why: E-6 분석이다.}
+- {at: {track: email, phase: 6}, run: neo4j/_f_guards.py, why: E-6 분석의 부품이다.}
+- {at: {track: email, phase: 6}, run: qdrant/02_axis_signals.py, why: E-6 분석이다(Qdrant 읽기만).}
+- {at: {track: email, phase: 6}, run: validation/06_validate_f_cq.py, why: E-6 분석 산출의 CQ 다.}
+- {at: {track: email, phase: 6}, run: s0_cr_thread_denominator.py, why: E-6 착수 전 탐침이다.}
+- {at: {track: email, phase: 7}, run: neo4j/00_spec_verification.py, why: E-7 분석이다.}
+- {at: {track: email, phase: 7}, run: neo4j/01_outcome_labels.py, why: E-7 분석이다.}
+- {at: {track: email, phase: 7}, run: neo4j/02_baseline_features.py, why: E-7 분석이다.}
+- {at: {track: email, phase: 7}, run: model/03_discovery_model.py, why: E-7 분석이다.}
+- {at: {track: email, phase: 7}, run: validation/04_validate_r_cq.py, why: E-7 분석 산출의 CQ 다.}
+- {at: {track: email, phase: 7}, run: s0_join_and_outcome_probe.py, why: E-7 착수 전 탐침이다.}
+- {at: {track: email, phase: 7}, run: _r_guards.py, why: E-7 분석의 부품이다.}
+
+# 도메인 어휘 — bootstrap은 위 단계에서 각 생산자를 직접 실행한다.
+- {wgs: [common], at: {track: domain-vocab}, run: run_pipeline.py, why: 동일한 생산자를 호출하는 별도 수동 운영 실행기다.}
+- {wgs: [common], at: {track: domain-vocab}, run: apply_base_to_ran.py, why: 공통 기반 어휘를 RAN 설정에 반영한 결과가 추적 파일로 들어 있다.}
+- {wgs: [common], at: {track: domain-vocab}, run: audit_capability_mapping_coverage.py, why: 매핑 범위를 재는 감사다.}
+- {wgs: [common], at: {track: domain-vocab}, run: domain_utils.py, why: 다른 스크립트가 import 하는 부품이다.}
+- {wgs: [common], at: {track: domain-vocab}, run: curated_vocabulary.py, why: 수동 설정 로드·원자적 JSON 저장 부품이다.}
+- {wgs: [common], at: {track: domain-vocab}, run: test_fresh_domain_vocabulary.py, why: 수동 설정만 놓인 임시 설치에서 도메인 생산·보존·오류 전파를 검사하는 시험이다.}
+- {wgs: [common], at: {track: domain-vocab}, run: test_apply_base_to_ran.py, why: apply_base_to_ran 의 저장 · 보존 · 모드 · 종료 정책을 보는 합성 자료 시험이다. 산출물을 만들지 않는다.}
+- {wgs: [common], at: {track: domain-vocab}, run: test_audit_capability_mapping_coverage.py, why: audit_capability_mapping_coverage 의 출력과 strict 종료를 보는 합성 자료 시험이다. 산출물을 만들지 않는다.}
+- {wgs: [common], at: {track: domain-vocab}, run: test_domain_utils.py, why: domain_utils 의 검색 패턴과 WG · 키 선택을 보는 합성 자료 시험이다. 산출물을 만들지 않는다.}
+- {wgs: [common], at: {track: domain-vocab}, run: test_extract_section_domains.py, why: 01_extract_section_domains 의 제외 집계 · 매핑 우선순위 · 검증 범위를 보는 합성 자료 시험이다. 산출물을 만들지 않는다.}
+- {wgs: [common], at: {track: domain-vocab}, run: test_merge_wg_synonyms.py, why: 08_merge_wg_synonyms 의 입력 부재와 WG 통합을 보는 합성 자료 시험이다. 산출물을 만들지 않는다.}
+- {wgs: [common], at: {track: domain-vocab}, run: evaluations/second_rater_ran2_full.py, why: 매핑 품질의 2차 평정 실험이다.}
+- {wgs: [common], at: {track: domain-vocab}, run: evaluations/second_rater_ran3_full.py, why: 매핑 품질의 2차 평정 실험이다.}
+- {wgs: [common], at: {track: domain-vocab}, run: evaluations/second_rater_ran5_full.py, why: 매핑 품질의 2차 평정 실험이다.}
+
+- {wgs: [common], at: {track: email, wg: common, phase: 4}, run: test_ratification_history.py, why: 임시 계약 원장에서 동시 비준과 쓰기 실패 시 기존 이력 보존을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+
+# 업무 기능(scripts/capability)
+- {wgs: [common], at: {wg: common, phase: 7}, run: reconcile_ie_description_math.py, why: 과거 적재된 IE 설명 벡터의 수식 누락을 복구하는 유지보수 도구다. 새 구축은 현재 p7.aux 생산자를 사용한다.}
+- {wgs: [common], at: {wg: common, phase: 7}, run: test_embedding_preflight.py, why: 모델 메타데이터와 입력 fixture로 임베딩 사전조건을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 7}, run: test_ie_description_semantics.py, why: 합성 원문으로 IE 설명 추출 의미와 근거를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 7}, run: test_p12_validation.py, why: 합성 청크와 임시 파일로 분할 검증 실패 시 기존 입력 보존을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 7}, run: test_phase7_exclusive_selection.py, why: 실제 단계 등록과 모형 실행기로 상충하는 보조 단계 선택의 실행 전 거절을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 7}, run: p1_1b_extract_ie_descriptions.py, why: p7.aux 의 run_phase7_auxiliary.py 가 RAN2 · RAN5 에 부른다.}
+- {wgs: [common], at: {wg: common, phase: 7}, run: p1_1c_extract_capability_rows.py, why: p7.aux 의 run_phase7_auxiliary.py 가 RAN2 에 부른다.}
+- {wgs: [common], at: {wg: common, phase: 7}, run: reconcile_capability_source_rows.py, why: p7.aux 의 p1_1c_extract_capability_rows.py 가 원문 원장을 준비한 뒤 내부 적재기로 호출한다.}
+
+- {wgs: [common], at: {wg: common, phase: 7}, run: audit_ts_split_foreign_keys.py, why: 검토된 TS 부모 교체 계획의 literal FK를 대조하고 별도 인수 검증 기록을 만드는 유지보수 감사다. 최초 구축 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 7}, run: reconcile_asn1_fragments.py, why: 기존 ASN.1 점의 검토된 fragment 교체를 변경 전 전체 사본과 복구 기록으로 수행하는 유지보수 도구다. 새 구축은 현재 ASN.1 생산자를 사용한다.}
+- {wgs: [common], at: {wg: common, phase: 7}, run: reconcile_ts_chunk_metadata.py, why: 기존 TS 점과 정본의 토큰 수·계층 메타데이터를 검토된 사전상과 writer 동결 아래 정합화하는 유지보수 도구다. 최초 구축 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 7}, run: reconcile_ts_search_presentation.py, why: 기존 TS 검색 본문의 검토된 원문 표현 복구를 별도 계획·변경 전 사본·로컬 임베딩 기록으로 수행하는 유지보수 도구다. 최초 구축 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 7}, run: reconcile_ts_source_context_split.py, why: 검토된 기존 TS 부모 청크를 원문 문맥을 보존한 자식으로 이관하고 같은 절 자리표를 갱신하는 유지보수 도구다. 최초 구축 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 7}, run: reconcile_ts_source_scopes.py, why: 기존 TS 점의 판본·절 원문 범위를 검토된 분리 계획과 정본 overlay에 맞추는 유지보수 도구다. 최초 구축 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 7}, run: test_reconcile_asn1_fragments.py, why: 메모리 fixture로 ASN.1 부분 쓰기 복구·외부 변경 보존·primary 엔터티 종류를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 7}, run: test_reconcile_ts_search_presentation.py, why: 임시 파일과 모형 인코더로 TS 본문 필드·벡터 재사용·정본 보존을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 7}, run: test_reconcile_ts_source_scopes.py, why: 합성 판본 그룹과 임시 파일로 원문 판본·청크 신원·출판 선검사를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 7}, run: test_ts_chunk_metadata.py, why: 메모리 client와 임시 파일로 TS 메타데이터 한정 갱신·사전상 재결합·외부 변경 보존 복구를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 7}, run: test_ts_publication_preflight.py, why: 모형 Qdrant와 임시 파일로 TS 출판 세대·벡터·정본 선검사와 프로세스 writer lock을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 7}, run: test_ts_source_context_reconciliation.py, why: 메모리 저장소와 임시 파일로 TS 부모·자식 이관의 응답 유실 복구와 외부 변경 거절을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+
+# 합성·임시 자료로 실행하는 회귀시험은 구축 단계를 생산하지 않는다.
+- {wgs: [common], at: {track: email, wg: common, phase: 1}, run: test_email_cq.py, why: 임시 CQ와 모형 Neo4j로 입력·판정·오류 기록·연결 회수를 검사하는 합성 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 1}, run: test_email_kg_input.py, why: 임시 메일 입력의 신원·참조·형식 오류가 그래프 쓰기 전에 중단되는지 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 2}, run: test_loader_preflight.py, why: 모형 컬렉션과 임시 입력으로 메일 임베딩 사전검사·쓰기 경계·기존 검증 기록 보존을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 2}, run: test_vdb_verdicts.py, why: 합성 원본 자료·메트릭과 모형 조회로 메일 VDB 커버리지·차원·거리 판정을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 4}, run: test_anchor_health_cq_boundaries.py, why: 격리된 기록과 모형 client로 앵커 CQ의 입력·유한 수치·실패 및 자원 회수 경계를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 4}, run: test_theta_verifier_lifecycle.py, why: 임시 기록과 모형 서비스로 theta·비준 검사기의 입력 경계·연결 회수·기존 보고서 보존을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 5}, run: test_direct_channel_numeric_inputs.py, why: 합성 벡터와 설정으로 직접 채널의 유한 수치·차원·용량 사전검사를 확인하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {track: email, wg: common, phase: 5}, run: test_injection_cq_boundaries.py, why: 모형 그래프·검색 기록으로 직접 채널 주입 CQ의 정확한 관계·원문·검색 점수 조건을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN1], at: {phase: 0}, run: test_archive_execution_boundaries.py, why: 임시 archive 작업과 모형 실행기로 중복 작업·사전검사 실패 시 임시 입력 회수를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN1], at: {phase: 10}, run: test_download_listing_failures.py, why: 모형 원격 목록 응답으로 접근 실패와 미발행·빈 목록의 구분을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN1], at: {phase: 10}, run: test_meeting_discovery_boundaries.py, why: 합성 회의 목록으로 파일 이름 거절·중복 폴더의 고유 문서 보존을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN1], at: {phase: 10}, run: test_post_validation_metadata.py, why: 모형 페이지 조회로 저장된 청크 신원·중복·메타데이터 판정을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN1], at: {phase: 10}, run: test_transform_cleanup.py, why: 임시 원문·변환 폴더와 소형 자식 프로세스로 변환 중단 시 프로세스 회수·원본 보존을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN1], at: {phase: 2}, run: report-parser/test_embedded_part_targets.py, why: 합성 OOXML 묶음으로 차트·그림의 내부 상대 경로와 외부 관계 제외를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN1], at: {phase: 2}, run: report-parser/test_reconciliation_atomic_cleanup.py, why: 임시 파일과 모형 교체 실패로 기존 파일 보존·임시 파일 회수·재시도를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN1], at: {phase: 2}, run: report-parser/test_requested_report_coverage.py, why: 합성 회의 선택으로 요청한 보고서의 전체 존재 여부를 파싱 전에 확인하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN1], at: {phase: 3}, run: ts-parser/test_selected_ts_validation.py, why: 합성 TS 그래프로 소량 선택·빈 입력의 검증 판정을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN1], at: {phase: 4}, run: cr-parser/test_selected_cr_validation.py, why: 합성 CR 원본 자료와 그래프로 선택 범위의 신원·누락·필드 보존 판정을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN1], at: {phase: 5}, run: tr-parser/test_selected_tr_scope.py, why: 임시 TR 원본 자료·영향 매핑으로 선택 범위·누락 입력·부분 파싱의 출력 보존을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN1], at: {phase: 6}, run: metadata/test_enrichment_contract.py, why: 임시 청크와 모형 연결로 확장 메타데이터 보존·WG 선택·CLI 오류 전파를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN1], at: {phase: 6}, run: tdoc-parser/test_postprocess_contracts.py, why: 합성 청크·원문 경로와 모형 worker로 제목 보존·누락 원문·재분할 실패 전파를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN1], at: {phase: 6}, run: validation/test_validation_boundaries.py, why: 모형 검색·그래프 응답과 임시 경로로 WG 선택·근거 판정·청크 신원·물리 수량·원문 경계를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN1], at: {phase: 7}, run: test_selected_plan_contracts.py, why: 합성 TS 계획·청크·임베딩 응답으로 선택 범위·신원·부분 실패의 기존 계획 보존을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN1], at: {phase: 8}, run: test_partial_generation.py, why: 임시 CR 입력과 모형 client로 부분 파싱·청크 신원·교체 전 수지·검증 종료 상태를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN1], at: {phase: 9}, run: test_selected_tr_plan.py, why: 합성 TR 계획과 임시 원문으로 신원·선택 범위·원자적 출력·검색 판정을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN2], at: {phase: 5}, run: neo4j/test_tr_load_transaction.py, why: 모형 트랜잭션으로 TR 필수 관계·검증 실패가 커밋 전에 중단되는지 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN2], at: {phase: 5}, run: tr-parser/test_selected_tr_scope.py, why: 임시 TR 원문·영향 매핑으로 선택 범위·표지 판본·부분 파싱의 출력 보존을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN2], at: {phase: 6}, run: metadata/test_enrichment_boundaries.py, why: 임시 메타데이터와 모형 연결로 직렬화 실패 시 기존 파일 보존·조회 오류·근거 판정을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN2], at: {phase: 6}, run: qdrant/test_chunk_admission.py, why: 합성 청크와 모형 client로 빈 신원·중복 point의 쓰기 전 거절을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN3], at: {phase: 3}, run: ts-parser/test_release_reference_scope.py, why: 합성 TS 원본 자료로 같은 release의 실제 Spec만 참조하는지 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN3], at: {phase: 5}, run: tr-parser/test_cover_release.py, why: 합성 TR 표지로 표지 판본과 release가 파일 이름보다 우선하는지 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN3], at: {phase: 6}, run: tdoc-parser/test_reparse_empty_artifacts.py, why: 임시 추출물로 재파싱 시 이전 선택 메타데이터가 새 빈 결과로 교체되는지 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN3], at: {phase: 9}, run: test_generation_contracts.py, why: 합성 입력과 모형 client로 TR 신원·검색 판정·원자적 출력 및 부분 실패 보존을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN4], at: {phase: 0}, run: test_extract_status.py, why: 임시 회의 선택과 모형 추출 결과로 다운로드·안쪽 묶음·복사 실패의 종료 상태를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN4], at: {phase: 2}, run: test_load_transaction.py, why: 모형 Neo4j 트랜잭션으로 보고서 교체·정리의 단일 커밋과 실패 복구를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN4], at: {phase: 3}, run: test_selected_release_validation.py, why: 합성 TS 원본 자료로 소량 선택의 검증과 빈 입력·잘못된 신원의 거절을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN4], at: {phase: 3}, run: test_structure_transaction.py, why: 모형 트랜잭션으로 TS 필수 연결의 커밋 조건과 선택적 Release 연결을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN4], at: {phase: 4}, run: cr-parser/test_fresh_partial_output.py, why: 임시 새 설치 경로에서 최초 CR 중간 결과 저장이 부모 폴더를 준비하는지 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN4], at: {phase: 6}, run: test_update_boundaries.py, why: 임시 원문과 모형 client로 변경 청크·메타데이터·임베딩 수지·중단 시 보존 및 연결 회수를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN4], at: {phase: 6}, run: validation/test_validation_boundaries.py, why: 모형 검색·그래프 응답과 임시 경로로 검증 범위·근거 판정·연결 회수를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN4], at: {phase: 7}, run: test_replace_boundaries.py, why: 모형 Qdrant로 불완전 TS 세대의 기존 점 보존·client 회수·원래 중단 예외 전파를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN5], at: {phase: 5}, run: tr-parser/test_selected_tr_scope.py, why: 임시 TR 원본 자료·영향 매핑으로 선택 범위와 표지 release의 우선 적용을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [RAN5], at: {phase: 9}, run: test_generation_contracts.py, why: 합성 입력과 모형 client로 TR 신원·검색 판정·원자적 출력 및 부분 실패 보존을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 0}, run: test_cr_download_completion.py, why: 임시 파일과 모형 다운로드로 기대 대상 전체 존재·준비 실패·임시 입력 회수를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 7}, run: test_auxiliary_chunk_inputs.py, why: 합성 보조 청크와 모형 인코더로 본문·신원·point 충돌·WG별 토큰 예산을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 7}, run: test_capability_source_row_boundaries.py, why: 합성 DOCX와 원문 검증 기록으로 판본·물리 행 위치·읽은 바이트의 일치를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+
+# E-4 CQ 내부에서 호출하는 독립 검증기.
+- {at: {track: email, phase: 4}, run: verification/verify_theta_manifest.py, why: email.p4.cq의 cq_probe_anchor_health.py가 CQ-4-8에서 subprocess로 호출하는 읽기 전용 독립 검증기다. 종료 코드와 ALL PASS를 CQ 보고서에 반영하므로 별도 구축 단계로 실행하지 않는다.}
+
+- {wgs: [RAN4], at: {phase: 2}, run: test_report_publication.py, why: 합성 파서 입력과 임시 파일로 보고서 저장 중단 시 기존 파일·권한 보존과 자원 회수를 검사하는 회귀시험이다. 구축 단계가 아니다.}
+- {wgs: [common], at: {wg: common, phase: 0}, run: test_update_tr_transaction.py, why: 모형 응답과 임시 파일로 TR 배치 중단 시 원문·이전 판 이력 보존을 검사하는 회귀시험이다. 구축 단계가 아니다.}
+
+# 지원 운영 조건. 정적 소스 계약과 실제 전체 데이터/CQ 인수는 별도로 검증한다.
+note: >-
+  적재기와 검사기 다수가 Neo4j · Qdrant localhost 주소를 코드에 바로 적는다.
+  --execute는 각자 새로 구축하는 빈 PC 또는 localhost가 새 DB를 가리키는 독립 namespace에서 실행한다.
+  기존 개발 DB가 있는 호스트에서 --execute하지 않는다. 기존 loader의 격리 신규 KG 적재·gate와
+  승인 에이전트의 실제 근거 조회는 확인했으며 전체 WG raw 구축·CSV·CQ 인수는 별도 기록한다.
+open: []
+
+# 실제 파일·그래프·서비스 인계 계약. reads/writes는 아래 정본 경로 별칭을 사용한다.
+# 기존 단계 inputs/outputs와 Qdrant produces/consumes도 같은 순서 검사에 합친다.
+# /**는 해당 생산자가 관리하는 파일 묶음이며 모든 가능한 파일의 존재를 뜻하지 않는다.
+resource_catalog:
+  scope:
+    resource: file:logs/common/bootstrap/scope.json
+    external: prepare_scope.py가 단계 실행 전에 선택 범위를 저장한다.
+  stage_graph:
+    resource: file:scripts/common/bootstrap/stages.yaml
+    external: 저장소에서 제공하는 설정·스키마·실행 소스 정본이다.
+  cq_seeds:
+    resource: file:scripts/common/bootstrap/seeds/formal-cq/**
+    external: 저장소에서 제공하는 설정·스키마·실행 소스 정본이다.
+  spec_mapping:
+    resource: file:data/inventory/RAN/wg_spec_mapping.json
+    external: prepare_scope.py가 배포 seed에서 설치 PC의 inventory를 준비한다.
+  meeting_list:
+    resource: file:data/corpus/tsg/RAN/formal/meetings/{WG}/source/meeting_list.txt
+    external: prepare_scope.py가 선택한 공식 회의 목록 seed를 놓는다.
+  docker_qdrant:
+    resource: file:scripts/common/infra/qdrant/docker-compose.yml
+    external: 저장소에서 제공하는 설정·스키마·실행 소스 정본이다.
+  ontology_schema:
+    resource: file:ontology/schema/tdoc-ontology.ttl
+    external: 저장소에서 제공하는 설정·스키마·실행 소스 정본이다.
+  formal_shapes:
+    resource: file:ontology/schema/tdoc-ontology-shapes.ttl
+    external: 저장소에서 제공하는 설정·스키마·실행 소스 정본이다.
+  email_shapes:
+    resource: file:ontology/schema/email-ontology-shapes.ttl
+    external: 저장소에서 제공하는 설정·스키마·실행 소스 정본이다.
+  domain_keywords:
+    resource: file:ontology/config/tsg/RAN/formal/{WG}/domain_keywords.json
+    external: 저장소에서 제공하는 설정·스키마·실행 소스 정본이다.
+  domain_base:
+    resource: file:ontology/config/tsg/RAN/formal/{WG}/domain_synonyms_base.json
+    external: 저장소에서 제공하는 설정·스키마·실행 소스 정본이다.
+  domain_global_base:
+    resource: file:ontology/config/domain_synonyms_base.json
+    external: 저장소에서 제공하는 설정·스키마·실행 소스 정본이다.
+  docker_config:
+    resource: file:scripts/common/common/axis.py
+    external: 저장소에서 제공하는 설정·스키마·실행 소스 정본이다.
+  ftp:
+    resource: remote:https://www.3gpp.org/ftp/
+    external: 선택한 공식 3GPP 자료는 설치 PC에서 수신한다.
+  portal:
+    resource: remote:https://portal.3gpp.org/
+    external: 선택한 공식 CR 목록은 설치 PC에서 수신한다.
+  mail_archive:
+    resource: remote:https://list.etsi.org/
+    external: 선택한 공식 메일 아카이브는 설치 PC에서 수신한다.
+  e1_questions:
+    resource: file:ontology/config/tsg/RAN/email/common/e1_cq_templates.json
+    external: 저장소에서 제공하는 설정·스키마·실행 소스 정본이다.
+  e2_questions:
+    resource: file:ontology/config/tsg/RAN/email/common/e2_cq_questions.json
+    external: 저장소에서 제공하는 설정·스키마·실행 소스 정본이다.
+  e4_questions:
+    resource: file:ontology/config/tsg/RAN/email/common/e4_cq_questions.json
+    external: 저장소에서 제공하는 설정·스키마·실행 소스 정본이다.
+  e5_questions:
+    resource: file:ontology/config/tsg/RAN/email/common/e5_direct_channel_questions.json
+    external: 사용자가 설치 PC에서 실제 원문을 근거로 작성·독립 검토한 질문 설정이다.
+  qdrant_service:
+    resource: service:qdrant
+  neo4j_service:
+    resource: service:neo4j:{WG}
+  meeting_urls:
+    resource: file:logs/tsg/RAN/formal/{WG}/phase-0/urls/**
+  cr_download_list:
+    resource: file:logs/tsg/RAN/formal/{WG}/phase-0/change-requests/aria2c_input_tsg.txt
+  meeting_source:
+    resource: file:data/corpus/tsg/RAN/formal/meetings/{WG}/source/**
+  meeting_derived:
+    resource: file:data/corpus/tsg/RAN/formal/meetings/{WG}/derived/**
+  cr_metadata:
+    resource: file:data/corpus/tsg/RAN/formal/change-requests/{WG}/source/Rel-*/metadata/cr_list.csv
+  cr_source:
+    resource: file:data/corpus/tsg/RAN/formal/change-requests/{WG}/source/**
+  cr_derived:
+    resource: file:data/corpus/tsg/RAN/formal/change-requests/{WG}/derived/**
+  ts_source:
+    resource: file:data/corpus/tsg/RAN/formal/TS/{WG}/source/**
+  ts_derived:
+    resource: file:data/corpus/tsg/RAN/formal/TS/{WG}/derived/**
+  tr_source:
+    resource: file:data/corpus/tsg/RAN/formal/TR/{WG}/source/**
+  meeting_input:
+    resource: file:ontology/input/tsg/RAN/formal/meetings/{WG}/**
+  tr_input:
+    resource: file:ontology/input/tsg/RAN/formal/TR/{WG}/**
+  titles:
+    resource: file:ontology/input/spec_titles.json
+  company_aliases:
+    resource: file:ontology/intermediate/tsg/RAN/formal/{WG}/phase-1/**
+  phase1_jsonld:
+    resource: file:ontology/output/tsg/RAN/formal/instances/phase-1/{WG}/**
+  phase2_jsonld:
+    resource: file:ontology/output/tsg/RAN/formal/instances/phase-2/{WG}/**
+  phase3_jsonld:
+    resource: file:ontology/output/tsg/RAN/formal/instances/phase-3/{WG}/**
+  phase4_jsonld:
+    resource: file:ontology/output/tsg/RAN/formal/instances/phase-4/{WG}/**
+  phase5_jsonld:
+    resource: file:ontology/output/tsg/RAN/formal/instances/phase-5/{WG}/**
+  parsed_reports:
+    resource: file:ontology/output/tsg/RAN/formal/parsed_reports/{WG}/**
+  parsed_ts:
+    resource: file:ontology/output/tsg/RAN/formal/parsed_ts/{WG}/**
+  parsed_tr:
+    resource: file:ontology/output/tsg/RAN/formal/parsed_tr/{WG}/**
+  tdoc_chunks:
+    resource: file:vectordb/parsed/tdocs/{WG}/*/*/chunks.json
+  ts_chunks:
+    resource: file:vectordb/parsed/ts/{WG}/*/chunks.json
+  ts_release_chunks:
+    resource: file:vectordb/parsed/ts/{WG}/release-aware/release_groups.json
+  cr_chunks:
+    resource: file:vectordb/parsed/cr/{WG}/**
+  tr_chunks:
+    resource: file:vectordb/parsed/tr/{WG}/*/chunks.json
+  tr_release_chunks:
+    resource: file:vectordb/parsed/tr/{WG}/release-aware/release_groups.json
+  email_source:
+    resource: file:data/corpus/tsg/RAN/email/{WG}/source/messages/**
+  email_attachments:
+    resource: file:data/corpus/tsg/RAN/email/{WG}/source/attachments/**
+  email_extracted_attachments:
+    resource: file:data/corpus/tsg/RAN/email/{WG}/derived/attachments/**
+  email_clean_messages:
+    resource: file:data/corpus/tsg/RAN/email/{WG}/derived/messages/**
+  email_draft_threads:
+    resource: file:data/corpus/tsg/RAN/email/{WG}/derived/threads/**
+  email_threads:
+    resource: file:data/corpus/tsg/RAN/email/{WG}/threads.jsonl
+  email_manifest:
+    resource: file:data/corpus/tsg/RAN/email/{WG}/manifest.json
+  s3_semantic:
+    resource: file:logs/tsg/RAN/email/{WG}/phase-3/s3_semantic_channel_stats.json
+  s4_theta:
+    resource: file:logs/tsg/RAN/email/{WG}/phase-3/s4_theta_derivation.json
+  s4_deterministic:
+    resource: file:logs/tsg/RAN/email/{WG}/phase-3/s4_deterministic_channel_stats.json
+  s4_cr:
+    resource: file:logs/tsg/RAN/email/{WG}/phase-3/s4_cr_channel_stats.json
+  domain_sections:
+    resource: file:ontology/config/tsg/RAN/formal/{WG}/section_domain_mapping.json
+  domain_crs:
+    resource: file:ontology/config/tsg/RAN/formal/{WG}/cr_domain_index.json
+  domain_trs:
+    resource: file:ontology/config/tsg/RAN/formal/{WG}/tr_new_domains.json
+  domain_merged:
+    resource: file:ontology/config/tsg/RAN/formal/{WG}/domain_synonyms.json
+  kg_tdoc:
+    resource: neo4j:{WG}:node:Tdoc
+  kg_spec:
+    resource: neo4j:{WG}:node:Spec
+  kg_section:
+    resource: neo4j:{WG}:node:Section
+  kg_crpack:
+    resource: neo4j:{WG}:node:CRPack
+  kg_resolution:
+    resource: neo4j:{WG}:node:Resolution
+  kg_emailthread:
+    resource: neo4j:{WG}:node:EmailThread
+  kg_emailmessage:
+    resource: neo4j:{WG}:node:EmailMessage
+  kg_delegate:
+    resource: neo4j:{WG}:node:Delegate
+  kg_feature:
+    resource: neo4j:{WG}:node:Feature
+  kg_meeting:
+    resource: neo4j:{WG}:node:Meeting
+  kg_agendaitem:
+    resource: neo4j:{WG}:node:AgendaItem
+  kg_workitem:
+    resource: neo4j:{WG}:node:WorkItem
+  kg_company:
+    resource: neo4j:{WG}:node:Company
+  kg_contact:
+    resource: neo4j:{WG}:node:Contact
+  kg_release:
+    resource: neo4j:{WG}:node:Release
+  kg_workinggroup:
+    resource: neo4j:{WG}:node:WorkingGroup
+  kg_technicalreport:
+    resource: neo4j:{WG}:node:TechnicalReport
+  kg_trimpact:
+    resource: neo4j:{WG}:node:TRImpact
+  kg_anchors:
+    resource: neo4j:{WG}:relationship:ANCHORS
+  meeting_source_RAN1:
+    resource: file:data/corpus/tsg/RAN/formal/meetings/RAN1/source/**
+  meeting_derived_RAN1:
+    resource: file:data/corpus/tsg/RAN/formal/meetings/RAN1/derived/**
+  cr_source_RAN1:
+    resource: file:data/corpus/tsg/RAN/formal/change-requests/RAN1/source/**
+  cr_derived_RAN1:
+    resource: file:data/corpus/tsg/RAN/formal/change-requests/RAN1/derived/**
+  ts_source_RAN1:
+    resource: file:data/corpus/tsg/RAN/formal/TS/RAN1/source/**
+  tr_source_RAN1:
+    resource: file:data/corpus/tsg/RAN/formal/TR/RAN1/source/**
+  domain_merged_RAN1:
+    resource: file:ontology/config/tsg/RAN/formal/RAN1/domain_synonyms.json
+  email_attachments_RAN1:
+    resource: file:data/corpus/tsg/RAN/email/RAN1/source/attachments/**
+  email_extracted_attachments_RAN1:
+    resource: file:data/corpus/tsg/RAN/email/RAN1/derived/attachments/**
+  phase1_jsonld_RAN1:
+    resource: file:ontology/output/tsg/RAN/formal/instances/phase-1/RAN1/**
+  meeting_source_RAN2:
+    resource: file:data/corpus/tsg/RAN/formal/meetings/RAN2/source/**
+  meeting_derived_RAN2:
+    resource: file:data/corpus/tsg/RAN/formal/meetings/RAN2/derived/**
+  cr_source_RAN2:
+    resource: file:data/corpus/tsg/RAN/formal/change-requests/RAN2/source/**
+  cr_derived_RAN2:
+    resource: file:data/corpus/tsg/RAN/formal/change-requests/RAN2/derived/**
+  ts_source_RAN2:
+    resource: file:data/corpus/tsg/RAN/formal/TS/RAN2/source/**
+  tr_source_RAN2:
+    resource: file:data/corpus/tsg/RAN/formal/TR/RAN2/source/**
+  domain_merged_RAN2:
+    resource: file:ontology/config/tsg/RAN/formal/RAN2/domain_synonyms.json
+  email_attachments_RAN2:
+    resource: file:data/corpus/tsg/RAN/email/RAN2/source/attachments/**
+  email_extracted_attachments_RAN2:
+    resource: file:data/corpus/tsg/RAN/email/RAN2/derived/attachments/**
+  phase1_jsonld_RAN2:
+    resource: file:ontology/output/tsg/RAN/formal/instances/phase-1/RAN2/**
+  meeting_source_RAN3:
+    resource: file:data/corpus/tsg/RAN/formal/meetings/RAN3/source/**
+  meeting_derived_RAN3:
+    resource: file:data/corpus/tsg/RAN/formal/meetings/RAN3/derived/**
+  cr_source_RAN3:
+    resource: file:data/corpus/tsg/RAN/formal/change-requests/RAN3/source/**
+  cr_derived_RAN3:
+    resource: file:data/corpus/tsg/RAN/formal/change-requests/RAN3/derived/**
+  ts_source_RAN3:
+    resource: file:data/corpus/tsg/RAN/formal/TS/RAN3/source/**
+  tr_source_RAN3:
+    resource: file:data/corpus/tsg/RAN/formal/TR/RAN3/source/**
+  domain_merged_RAN3:
+    resource: file:ontology/config/tsg/RAN/formal/RAN3/domain_synonyms.json
+  email_attachments_RAN3:
+    resource: file:data/corpus/tsg/RAN/email/RAN3/source/attachments/**
+  email_extracted_attachments_RAN3:
+    resource: file:data/corpus/tsg/RAN/email/RAN3/derived/attachments/**
+  phase1_jsonld_RAN3:
+    resource: file:ontology/output/tsg/RAN/formal/instances/phase-1/RAN3/**
+  meeting_source_RAN4:
+    resource: file:data/corpus/tsg/RAN/formal/meetings/RAN4/source/**
+  meeting_derived_RAN4:
+    resource: file:data/corpus/tsg/RAN/formal/meetings/RAN4/derived/**
+  cr_source_RAN4:
+    resource: file:data/corpus/tsg/RAN/formal/change-requests/RAN4/source/**
+  cr_derived_RAN4:
+    resource: file:data/corpus/tsg/RAN/formal/change-requests/RAN4/derived/**
+  ts_source_RAN4:
+    resource: file:data/corpus/tsg/RAN/formal/TS/RAN4/source/**
+  tr_source_RAN4:
+    resource: file:data/corpus/tsg/RAN/formal/TR/RAN4/source/**
+  domain_merged_RAN4:
+    resource: file:ontology/config/tsg/RAN/formal/RAN4/domain_synonyms.json
+  email_attachments_RAN4:
+    resource: file:data/corpus/tsg/RAN/email/RAN4/source/attachments/**
+  email_extracted_attachments_RAN4:
+    resource: file:data/corpus/tsg/RAN/email/RAN4/derived/attachments/**
+  phase1_jsonld_RAN4:
+    resource: file:ontology/output/tsg/RAN/formal/instances/phase-1/RAN4/**
+  meeting_source_RAN5:
+    resource: file:data/corpus/tsg/RAN/formal/meetings/RAN5/source/**
+  meeting_derived_RAN5:
+    resource: file:data/corpus/tsg/RAN/formal/meetings/RAN5/derived/**
+  cr_source_RAN5:
+    resource: file:data/corpus/tsg/RAN/formal/change-requests/RAN5/source/**
+  cr_derived_RAN5:
+    resource: file:data/corpus/tsg/RAN/formal/change-requests/RAN5/derived/**
+  ts_source_RAN5:
+    resource: file:data/corpus/tsg/RAN/formal/TS/RAN5/source/**
+  tr_source_RAN5:
+    resource: file:data/corpus/tsg/RAN/formal/TR/RAN5/source/**
+  domain_merged_RAN5:
+    resource: file:ontology/config/tsg/RAN/formal/RAN5/domain_synonyms.json
+  email_attachments_RAN5:
+    resource: file:data/corpus/tsg/RAN/email/RAN5/source/attachments/**
+  email_extracted_attachments_RAN5:
+    resource: file:data/corpus/tsg/RAN/email/RAN5/derived/attachments/**
+  phase1_jsonld_RAN5:
+    resource: file:ontology/output/tsg/RAN/formal/instances/phase-1/RAN5/**
+  tr_source_TSG_RAN:
+    resource: file:data/corpus/tsg/RAN/formal/TR/TSG_RAN/source/**
+  cr_cq:
+    resource: file:logs/tsg/RAN/formal/{WG}/phase-4/cq_test_dataset.json
+  email_archive_source:
+    resource: file:data/corpus/tsg/RAN/email/{WG}/source/**
+  email_e3_cq:
+    resource: file:logs/tsg/RAN/email/{WG}/phase-3/cq_anchor_results.json
+  cq_phase1:
+    resource: file:logs/tsg/RAN/formal/{WG}/phase-1/cq_test_dataset.json
+  cq_phase2:
+    resource: file:logs/tsg/RAN/formal/{WG}/phase-2/cq_test_dataset.json
+  cq_phase3:
+    resource: file:logs/tsg/RAN/formal/{WG}/phase-3/cq_test_dataset.json
+  cq_phase4:
+    resource: file:logs/tsg/RAN/formal/{WG}/phase-4/cq_test_dataset.json
+  cq_phase5:
+    resource: file:logs/tsg/RAN/formal/{WG}/phase-5/cq_test_dataset.json
+  cq_phase6:
+    resource: file:logs/tsg/RAN/formal/{WG}/phase-6/cq_test_dataset.json
+  cq_phase7:
+    resource: file:logs/tsg/RAN/formal/{WG}/phase-7/cq_test_dataset.json
+  cq_phase8:
+    resource: file:logs/tsg/RAN/formal/{WG}/phase-8/cq_test_dataset.json
+  cq_phase9:
+    resource: file:logs/tsg/RAN/formal/{WG}/phase-9/cq_test_dataset.json
+  cr_cq_definition:
+    resource: file:scripts/tsg/RAN/formal/RAN1/phase-4/validation/01_create_cq_dataset.py
+    external: build_dataset의 authored 질문·판정 정의를 배포된 실행 소스에서 구성한다.
+  tsgran_impact_packs:
+    resource: file:logs/tsg/RAN/formal/TSG_RAN/phase-5/impact-evidence/**
+  cr_cover:
+    resource: file:ontology/output/tsg/RAN/formal/parsed_cr/{WG}/cover_sheets.json
+  cr_documents:
+    resource: file:ontology/output/tsg/RAN/formal/parsed_cr/{WG}/cr_documents.json
+  cr_packs:
+    resource: file:ontology/output/tsg/RAN/formal/parsed_cr/{WG}/crpacks.json
+  tdoc_figures:
+    resource: file:vectordb/parsed/tdocs/{WG}/*/*/figures/index.json
+  tdoc_equations:
+    resource: file:vectordb/parsed/tdocs/{WG}/*/*/equations.json
+stage_io:
+  gate.input_order:
+    reads:
+    - stage_graph
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p0.prepare.cq:
+    reads:
+    - scope
+    - cq_seeds
+    writes:
+    - name: cq_phase1
+      wgs:
+      - RAN1
+      - RAN2
+      - RAN3
+      - RAN4
+      - RAN5
+    - name: cq_phase2
+      wgs:
+      - RAN1
+      - RAN2
+      - RAN3
+      - RAN4
+      - RAN5
+    - name: cq_phase3
+      wgs:
+      - RAN1
+      - RAN2
+      - RAN3
+      - RAN4
+      - RAN5
+    - name: cq_phase4
+      wgs:
+      - RAN2
+      - RAN3
+      - RAN4
+      - RAN5
+    - name: cq_phase5
+      wgs:
+      - RAN1
+      - RAN2
+      - RAN3
+      - RAN4
+      - RAN5
+    - name: cq_phase6
+      wgs:
+      - RAN1
+      - RAN2
+      - RAN3
+      - RAN4
+      - RAN5
+    - name: cq_phase7
+      wgs:
+      - RAN1
+      - RAN2
+      - RAN3
+      - RAN4
+      - RAN5
+    - name: cq_phase8
+      wgs:
+      - RAN1
+      - RAN2
+      - RAN3
+      - RAN4
+      - RAN5
+    - name: cq_phase9
+      wgs:
+      - RAN1
+      - RAN2
+      - RAN3
+      - RAN4
+      - RAN5
+      - TSG_RAN
+  infra.qdrant:
+    reads:
+    - docker_qdrant
+    writes:
+    - qdrant_service
+  p0.meetings.urls:
+    reads:
+    - scope
+    - meeting_list
+    - ftp
+    writes:
+    - meeting_urls
+  p0.meetings.download:
+    reads:
+    - meeting_urls
+    - meeting_list
+    writes:
+    - meeting_source
+  p0.cr.crawl:
+    reads:
+    - scope
+    - spec_mapping
+    - portal
+    writes:
+    - cr_metadata
+  p0.cr.download_list:
+    reads:
+    - cr_metadata
+    writes:
+    - cr_download_list
+  p0.cr.download:
+    reads:
+    - cr_download_list
+    writes:
+    - cr_source
+  p0.cr.verify:
+    reads:
+    - cr_metadata
+    - cr_source
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p0.ts.download:
+    reads:
+    - scope
+    - spec_mapping
+    - ftp
+    writes:
+    - ts_source
+  p0.tr.download_releases:
+    reads:
+    - scope
+    - spec_mapping
+    - ftp
+    writes:
+    - tr_source
+  p0.tr.download_latest:
+    reads:
+    - scope
+    - spec_mapping
+    - ftp
+    writes:
+    - tr_source
+  p0.extract.meetings:
+    reads:
+    - meeting_source
+    writes:
+    - meeting_derived
+  p0.extract.crs:
+    reads:
+    - cr_source
+    writes:
+    - cr_derived
+  p0.extract.crs_ran1:
+    reads:
+    - cr_source
+    writes:
+    - cr_derived
+  p0.extract.mislabeled:
+    reads:
+    - scope
+    - meeting_source_RAN1
+    - meeting_source_RAN2
+    - meeting_source_RAN3
+    - meeting_source_RAN4
+    - meeting_source_RAN5
+    - cr_source_RAN1
+    - cr_source_RAN2
+    - cr_source_RAN3
+    - cr_source_RAN4
+    - cr_source_RAN5
+    writes:
+    - meeting_derived_RAN1
+    - meeting_derived_RAN2
+    - meeting_derived_RAN3
+    - meeting_derived_RAN4
+    - meeting_derived_RAN5
+    - cr_derived_RAN1
+    - cr_derived_RAN2
+    - cr_derived_RAN3
+    - cr_derived_RAN4
+    - cr_derived_RAN5
+  p0.transform.doc_to_docx:
+    reads:
+    - meeting_derived
+    - cr_derived
+    writes:
+    - meeting_derived
+    - cr_derived
+  p0.ts.transform:
+    reads:
+    - ts_source
+    writes:
+    - ts_derived
+  p0.ts.cover_metadata:
+    reads:
+    - ts_source
+    - ts_derived
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p0.prepare.meetings:
+    reads:
+    - meeting_list
+    - meeting_derived
+    writes:
+    - meeting_input
+  p0.prepare.tr:
+    reads:
+    - scope
+    - spec_mapping
+    - tr_source
+    writes:
+    - tr_input
+  p0.prepare.titles:
+    reads:
+    - spec_mapping
+    - ts_source_RAN1
+    - ts_source_RAN2
+    - ts_source_RAN3
+    - ts_source_RAN4
+    - ts_source_RAN5
+    - tr_source_RAN1
+    - tr_source_RAN2
+    - tr_source_RAN3
+    - tr_source_RAN4
+    - tr_source_RAN5
+    - tr_source_TSG_RAN
+    writes: []
+    snapshot_reads:
+      file:data/corpus/tsg/RAN/formal/[T][RS]/*/source/**/*.doc*:
+      - ts_source_RAN1
+      - ts_source_RAN2
+      - ts_source_RAN3
+      - ts_source_RAN4
+      - ts_source_RAN5
+      - tr_source_RAN1
+      - tr_source_RAN2
+      - tr_source_RAN3
+      - tr_source_RAN4
+      - tr_source_RAN5
+      - tr_source_TSG_RAN
+  p1.jsonld.company:
+    reads:
+    - scope
+    - meeting_input
+    writes:
+    - company_aliases
+  p1.prepare.agendas:
+    reads:
+    - meeting_input
+    - company_aliases
+    - titles
+    writes: []
+  p1.prepare.counts:
+    reads:
+    - meeting_input
+    - company_aliases
+    - titles
+    writes: []
+  p1.jsonld.reference:
+    reads:
+    - meeting_input
+    - company_aliases
+    - titles
+    writes:
+    - phase1_jsonld
+  p1.jsonld.tdoc:
+    reads:
+    - meeting_input
+    - company_aliases
+    - phase1_jsonld
+    writes:
+    - phase1_jsonld
+  p1.jsonld.validate:
+    reads:
+    - phase1_jsonld
+    writes: []
+  p1.shacl:
+    reads:
+    - phase1_jsonld
+    - ontology_schema
+    - formal_shapes
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  infra.neo4j:
+    reads:
+    - docker_config
+    - phase1_jsonld
+    writes:
+    - neo4j_service
+  p1.load:
+    reads:
+    - neo4j_service
+    - phase1_jsonld
+    writes:
+    - kg_tdoc
+    - kg_spec
+    - kg_meeting
+    - kg_agendaitem
+    - kg_workitem
+    - kg_company
+    - kg_contact
+    - kg_release
+    - kg_workinggroup
+  p1.cq:
+    reads:
+    - kg_tdoc
+    - kg_spec
+    - kg_meeting
+    - cq_phase1
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p2.parse:
+    reads:
+    - meeting_input
+    writes:
+    - parsed_reports
+  p2.jsonld_ran1:
+    reads:
+    - parsed_reports
+    writes:
+    - phase2_jsonld
+  p2.load:
+    reads:
+    - name: phase2_jsonld
+      wgs:
+      - RAN1
+    - name: parsed_reports
+      wgs:
+      - RAN2
+      - RAN3
+      - RAN4
+      - RAN5
+    - kg_tdoc
+    - kg_meeting
+    writes:
+    - kg_resolution
+  p2.load.roles:
+    reads:
+    - phase2_jsonld
+    - kg_meeting
+    - kg_agendaitem
+    writes:
+    - kg_agendaitem
+  p2.load.embedded:
+    reads:
+    - phase2_jsonld
+    - kg_resolution
+    writes:
+    - kg_resolution
+  p2.cq:
+    reads:
+    - kg_resolution
+    - kg_meeting
+    - cq_phase2
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p3.parse:
+    reads:
+    - ts_source
+    - ts_derived
+    writes:
+    - parsed_ts
+  p3.jsonld:
+    reads:
+    - parsed_ts
+    writes:
+    - phase3_jsonld
+  p3.jsonld.validate:
+    reads:
+    - phase3_jsonld
+    - parsed_ts
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p3.release_integrity:
+    reads:
+    - parsed_ts
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p3.shacl:
+    reads:
+    - name: phase3_jsonld
+      wgs:
+      - RAN1
+      - RAN2
+      - RAN3
+    - name: parsed_ts
+      wgs:
+      - RAN4
+      - RAN5
+    - phase1_jsonld
+    - ontology_schema
+    - formal_shapes
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p3.load:
+    reads:
+    - name: phase3_jsonld
+      wgs:
+      - RAN1
+      - RAN2
+      - RAN3
+    - name: parsed_ts
+      wgs:
+      - RAN4
+      - RAN5
+    - neo4j_service
+    - kg_spec
+    writes:
+    - kg_section
+    - kg_spec
+  p4.cover:
+    reads:
+    - cr_derived
+    writes:
+    - cr_cover
+  p4.parse:
+    reads:
+    - cr_derived
+    - cr_cover
+    writes:
+    - cr_documents
+  p4.parse_ran5:
+    reads:
+    - cr_derived
+    writes:
+    - cr_documents
+    - cr_packs
+  p4.jsonld:
+    reads:
+    - cr_documents
+    - phase1_jsonld
+    - titles
+    - name: phase3_jsonld
+      wgs:
+      - RAN1
+      - RAN2
+      - RAN3
+    - name: kg_section
+      wgs:
+      - RAN4
+    - cr_cover
+    writes:
+    - phase4_jsonld
+  p4.jsonld.validate:
+    reads:
+    - cr_documents
+    - name: phase4_jsonld
+      wgs:
+      - RAN1
+      - RAN2
+      - RAN3
+      - RAN4
+    - name: phase1_jsonld
+      wgs:
+      - RAN1
+      - RAN2
+      - RAN3
+      - RAN4
+    - name: phase3_jsonld
+      wgs:
+      - RAN1
+      - RAN2
+      - RAN3
+    - name: parsed_ts
+      wgs:
+      - RAN4
+    - name: cr_cover
+      wgs:
+      - RAN1
+    - name: cr_packs
+      wgs:
+      - RAN5
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p4.shacl:
+    reads:
+    - name: phase4_jsonld
+      wgs:
+      - RAN1
+      - RAN2
+      - RAN3
+      - RAN4
+    - name: cr_documents
+      wgs:
+      - RAN5
+    - ontology_schema
+    - formal_shapes
+    - name: cr_packs
+      wgs:
+      - RAN5
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p4.load:
+    reads:
+    - name: phase4_jsonld
+      wgs:
+      - RAN1
+      - RAN2
+      - RAN3
+      - RAN4
+    - name: cr_documents
+      wgs:
+      - RAN5
+    - cr_documents
+    - neo4j_service
+    - kg_spec
+    - kg_section
+    - name: cr_packs
+      wgs:
+      - RAN5
+    writes:
+    - kg_crpack
+    - kg_tdoc
+  p4.cq_dataset:
+    reads:
+    - cr_cq_definition
+    writes:
+    - cr_cq
+  p4.cq:
+    reads:
+    - kg_crpack
+    - kg_tdoc
+    - kg_section
+    - cq_phase4
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p4.cq_ran1:
+    reads:
+    - kg_crpack
+    - kg_tdoc
+    - kg_section
+    - cq_phase4
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p4.domain.sections:
+    reads:
+    - parsed_ts
+    - domain_keywords
+    writes: []
+  p4.domain.crs:
+    reads:
+    - name: phase4_jsonld
+      wgs:
+      - RAN1
+      - RAN2
+      - RAN3
+      - RAN4
+    - name: cr_documents
+      wgs:
+      - RAN5
+    - domain_keywords
+    - domain_sections
+    writes: []
+    snapshot_reads:
+      file:ontology/output/tsg/RAN/formal/**/{WG}/cr_*.json*:
+      - name: phase4_jsonld
+        wgs:
+        - RAN1
+        - RAN2
+        - RAN3
+        - RAN4
+      - name: cr_documents
+        wgs:
+        - RAN5
+  p5.prepare.mappings:
+    reads:
+    - tr_input
+    - phase1_jsonld
+    writes: []
+  p5.parse:
+    reads:
+    - tr_input
+    writes:
+    - parsed_tr
+  p5.jsonld:
+    reads:
+    - parsed_tr
+    - tr_input
+    - phase1_jsonld
+    - titles
+    writes:
+    - phase5_jsonld
+  p5.jsonld.validate:
+    reads:
+    - parsed_tr
+    - tr_input
+    - name: phase5_jsonld
+      wgs:
+      - RAN1
+      - RAN2
+      - RAN3
+      - RAN4
+    - name: phase1_jsonld
+      wgs:
+      - RAN1
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p5.shacl:
+    reads:
+    - name: phase5_jsonld
+      wgs:
+      - RAN1
+      - RAN2
+      - RAN3
+      - RAN4
+    - name: parsed_tr
+      wgs:
+      - RAN5
+    - ontology_schema
+    - formal_shapes
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p5.domain.trs:
+    reads:
+    - phase5_jsonld
+    - domain_keywords
+    writes: []
+  p5.domain.trs_ran5:
+    reads:
+    - parsed_tr
+    - domain_keywords
+    writes: []
+  p5.domain.merge:
+    reads:
+    - domain_base
+    - domain_global_base
+    - domain_keywords
+    - domain_sections
+    - domain_crs
+    - domain_trs
+    - parsed_ts
+    writes: []
+  p5.domain.validate:
+    reads:
+    - domain_merged
+    - domain_sections
+    - domain_crs
+    - domain_trs
+    writes: []
+  p5.domain.merge_wgs:
+    reads:
+    - scope
+    - domain_merged_RAN1
+    - domain_merged_RAN2
+    - domain_merged_RAN3
+    - domain_merged_RAN4
+    - domain_merged_RAN5
+    writes: []
+    snapshot_reads:
+      file:ontology/config/tsg/RAN/formal/RAN*/domain_synonyms.json:
+      - domain_merged_RAN1
+      - domain_merged_RAN2
+      - domain_merged_RAN3
+      - domain_merged_RAN4
+      - domain_merged_RAN5
+  p5.load:
+    reads:
+    - name: phase5_jsonld
+      wgs:
+      - RAN1
+      - RAN2
+      - RAN3
+      - RAN4
+    - name: parsed_tr
+      wgs:
+      - RAN5
+    - neo4j_service
+    - kg_spec
+    - kg_workitem
+    writes:
+    - kg_technicalreport
+    - kg_trimpact
+  p5.load.release_specs:
+    reads:
+    - tr_source
+    - kg_technicalreport
+    writes:
+    - kg_spec
+  p5.cq:
+    reads:
+    - kg_technicalreport
+    - kg_trimpact
+    - kg_spec
+    - cq_phase5
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p5.tsgran.parse:
+    reads:
+    - tr_input
+    writes:
+    - parsed_tr
+  p5.tsgran.jsonld:
+    reads:
+    - parsed_tr
+    writes:
+    - phase5_jsonld
+  infra.neo4j.tsgran:
+    reads:
+    - docker_config
+    - phase5_jsonld
+    writes:
+    - neo4j_service
+  p5.tsgran.load:
+    reads:
+    - neo4j_service
+    - phase5_jsonld
+    writes:
+    - kg_technicalreport
+    - kg_trimpact
+  p6.parse:
+    reads:
+    - meeting_derived
+    - kg_tdoc
+    writes:
+    - tdoc_chunks
+    - tdoc_figures
+    - tdoc_equations
+  p6.figures:
+    reads:
+    - tdoc_chunks
+    - meeting_derived
+    - tdoc_figures
+    writes:
+    - tdoc_figures
+  p6.equations:
+    reads:
+    - tdoc_chunks
+    - meeting_derived
+    - tdoc_equations
+    writes:
+    - tdoc_equations
+  p6.update_chunks:
+    reads:
+    - tdoc_chunks
+    - tdoc_figures
+    - tdoc_equations
+    writes:
+    - tdoc_chunks
+  p6.rechunk:
+    reads:
+    - tdoc_chunks
+    writes:
+    - tdoc_chunks
+  p6.metadata:
+    reads:
+    - tdoc_chunks
+    - kg_tdoc
+    - kg_resolution
+    writes:
+    - tdoc_chunks
+  p6.embed:
+    reads:
+    - tdoc_chunks
+    - qdrant_service
+    writes: []
+  p6.check.integrity:
+    reads:
+    - tdoc_chunks
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p6.check.filters:
+    reads:
+    - tdoc_chunks
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p6.check.kg:
+    reads:
+    - kg_tdoc
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p6.check.search:
+    reads:
+    - tdoc_chunks
+    - cq_phase6
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p7.parse:
+    reads:
+    - ts_source
+    - ts_derived
+    - parsed_ts
+    writes:
+    - ts_chunks
+  p7.release_sections:
+    reads:
+    - ts_source
+    - ts_derived
+    - parsed_ts
+    writes:
+    - ts_release_chunks
+  p7.embed:
+    reads:
+    - ts_chunks
+    - qdrant_service
+    writes: []
+  p7.embed.release:
+    reads:
+    - ts_release_chunks
+    writes: []
+  p7.check.search:
+    reads:
+    - ts_chunks
+    - cq_phase7
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p7.check.text:
+    reads:
+    - ts_chunks
+    - ts_source
+    - ts_derived
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p7.check.kg:
+    reads:
+    - ts_chunks
+    - parsed_ts
+    - kg_section
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p7.aux:
+    reads:
+    - ts_chunks
+    - ts_source
+    - ts_derived
+    writes: []
+    no_output: RAN1·RAN4에는 보조 추출 단계가 없으며 다른 WG는 선언된 보조 컬렉션을 만든다.
+  p7.p12:
+    reads:
+    - ts_chunks
+    writes: []
+  p3.entities:
+    reads:
+    - kg_section
+    writes:
+    - kg_feature
+  p3.cq:
+    reads:
+    - kg_section
+    - kg_feature
+    - cq_phase3
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p8.parse:
+    reads:
+    - cr_derived
+    - cr_documents
+    - kg_tdoc
+    writes:
+    - cr_chunks
+  p8.parse_ran2:
+    reads:
+    - cr_derived
+    - cr_documents
+    - kg_tdoc
+    writes:
+    - cr_chunks
+  p8.embed:
+    reads:
+    - cr_chunks
+    - qdrant_service
+    writes: []
+  p8.embed_ran5:
+    reads:
+    - cr_chunks
+    - qdrant_service
+    writes: []
+  p8.check.search:
+    reads:
+    - cr_chunks
+    - cq_phase8
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p8.check.search_ran5:
+    reads:
+    - cr_chunks
+    - cq_phase8
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p9.parse:
+    reads:
+    - tr_input
+    - parsed_tr
+    writes:
+    - tr_chunks
+  p9.parse_ran5:
+    reads:
+    - tr_input
+    - parsed_tr
+    writes:
+    - tr_chunks
+  p9.tsgran.parse:
+    reads:
+    - tr_input
+    - parsed_tr
+    writes:
+    - tr_chunks
+  p9.release_chunks:
+    reads:
+    - tr_source
+    - kg_spec
+    writes:
+    - tr_release_chunks
+  p9.embed:
+    reads:
+    - tr_chunks
+    - qdrant_service
+    writes: []
+  p9.tsgran.embed:
+    reads:
+    - tr_chunks
+    - qdrant_service
+    writes: []
+  p9.embed.release:
+    reads:
+    - tr_release_chunks
+    writes: []
+  p9.check.search:
+    reads:
+    - tr_chunks
+    - cq_phase9
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p9.tsgran.check.search:
+    reads:
+    - tr_chunks
+    - cq_phase9
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p9.tsgran.check.crosscheck:
+    reads:
+    - tr_chunks
+    - kg_technicalreport
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  p5.tsgran.impact_evidence:
+    reads:
+    - parsed_tr
+    writes:
+    - tsgran_impact_packs
+  p5.tsgran.cluster:
+    reads:
+    - tsgran_impact_packs
+    writes: []
+  p5.tsgran.adjudicate:
+    reads:
+    - tsgran_impact_packs
+    writes: []
+  p5.tsgran.grounded_jsonld:
+    reads: []
+    writes: []
+  p5.tsgran.load.impact:
+    reads:
+    - phase5_jsonld
+    - kg_technicalreport
+    writes:
+    - kg_trimpact
+  email.p0.crawl:
+    reads:
+    - scope
+    - mail_archive
+    writes:
+    - email_source
+    - email_archive_source
+  email.p0.strip_quotes:
+    reads:
+    - email_source
+    writes:
+    - email_clean_messages
+  email.p0.attachments:
+    reads:
+    - email_source
+    - mail_archive
+    writes:
+    - email_attachments
+  email.p0.extract_mislabeled:
+    reads:
+    - scope
+    - email_attachments_RAN1
+    - email_attachments_RAN2
+    - email_attachments_RAN3
+    - email_attachments_RAN4
+    - email_attachments_RAN5
+    writes:
+    - email_extracted_attachments_RAN1
+    - email_extracted_attachments_RAN2
+    - email_extracted_attachments_RAN3
+    - email_extracted_attachments_RAN4
+    - email_extracted_attachments_RAN5
+  email.p0.threads:
+    reads:
+    - email_clean_messages
+    - email_source
+    writes:
+    - email_draft_threads
+  email.p0.link_attachments:
+    reads:
+    - email_draft_threads
+    - email_attachments
+    writes:
+    - email_draft_threads
+  email.p0.normalize:
+    reads:
+    - email_draft_threads
+    - spec_mapping
+    writes:
+    - email_threads
+    - email_manifest
+  email.p0.verify_normalization:
+    reads:
+    - email_threads
+    - email_manifest
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  email.p0.shacl:
+    reads:
+    - email_threads
+    - email_shapes
+    writes: []
+    no_output: 후속 단계가 읽는 데이터 산출물은 없으며 검증 결과는 종료 코드와 개별 보고서에 남긴다.
+  email.p0.prepare_cq:
+    reads:
+    - e1_questions
+    - e2_questions
+    - email_archive_source
+    writes: []
+    snapshot_reads:
+      file:data/corpus/tsg/RAN/email/{WG}/source/**/*.json:
+      - email_archive_source
+  email.p1.load:
+    reads:
+    - email_threads
+    - kg_spec
+    - kg_contact
+    - kg_tdoc
+    writes:
+    - kg_emailthread
+    - kg_emailmessage
+    - kg_delegate
+    - kg_anchors
+  email.p1.cq:
+    reads:
+    - kg_emailthread
+    - kg_emailmessage
+    - kg_delegate
+    writes: []
+  email.p1.baseline:
+    reads:
+    - kg_emailthread
+    writes: []
+  email.p2.embed:
+    reads:
+    - email_threads
+    - qdrant_service
+    writes: []
+  email.p2.spec_anchor:
+    reads:
+    - email_threads
+    - kg_spec
+    writes: []
+  email.p2.cq:
+    reads:
+    - email_threads
+    - kg_emailthread
+    writes: []
+  email.p3.reset:
+    reads:
+    - kg_anchors
+    writes:
+    - kg_anchors
+  email.p3.embed:
+    reads:
+    - kg_resolution
+    - qdrant_service
+    writes: []
+  email.p3.hard_anchors:
+    reads:
+    - kg_anchors
+    - kg_tdoc
+    - kg_resolution
+    - kg_section
+    writes:
+    - kg_anchors
+    - s3_semantic
+  email.p3.theta_prune:
+    reads:
+    - kg_anchors
+    - s3_semantic
+    writes:
+    - kg_anchors
+    - s4_theta
+  email.p3.deterministic:
+    reads:
+    - kg_anchors
+    - s3_semantic
+    writes:
+    - kg_anchors
+    - s4_deterministic
+  email.p3.cr_probe:
+    reads:
+    - kg_anchors
+    - kg_crpack
+    writes: []
+  email.p3.cr_anchors:
+    reads:
+    - kg_anchors
+    - kg_crpack
+    writes:
+    - kg_anchors
+    - s4_cr
+  email.p3.coverage:
+    reads:
+    - kg_anchors
+    writes: []
+  email.p3.cq:
+    reads:
+    - kg_anchors
+    writes: []
+  email.p4.prepare_contract:
+    reads:
+    - e4_questions
+    - kg_anchors
+    - email_archive_source
+    - s3_semantic
+    - s4_theta
+    - s4_deterministic
+    - s4_cr
+    - email_e3_cq
+    writes: []
+    snapshot_reads:
+      file:data/corpus/tsg/RAN/email/{WG}/source/**/*.json:
+      - email_archive_source
+      file:logs/tsg/RAN/email/{WG}/phase-3/*.json:
+      - s3_semantic
+      - s4_theta
+      - s4_deterministic
+      - s4_cr
+      - email_e3_cq
+  email.p4.supersession:
+    reads:
+    - kg_anchors
+    writes:
+    - kg_anchors
+  email.p4.verify_supersession:
+    reads:
+    - kg_anchors
+    writes:
+    - kg_anchors
+  email.p4.seal_contract:
+    reads:
+    - kg_anchors
+    writes: []
+  email.p4.tds:
+    reads:
+    - kg_anchors
+    writes: []
+  email.p4.sci:
+    reads:
+    - kg_anchors
+    writes: []
+  email.p4.ccr:
+    reads:
+    - kg_anchors
+    writes: []
+  email.p4.theta:
+    reads:
+    - kg_anchors
+    writes: []
+  email.p4.cq:
+    reads:
+    - kg_anchors
+    writes: []
+  email.p5.inventory:
+    reads:
+    - kg_anchors
+    writes: []
+  email.p5.injection:
+    reads:
+    - kg_anchors
+    writes: []
+  email.p5.cq:
+    reads:
+    - kg_anchors
+    writes: []
+  email.p5.prepare_probes:
+    reads:
+    - e5_questions
+    writes: []
+  email.p5.direct_channel:
+    reads: []
+    writes: []
+  email.p5.direct_channel.cq:
+    reads: []
+    writes: []

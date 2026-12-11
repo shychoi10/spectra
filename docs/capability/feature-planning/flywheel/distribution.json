@@ -1,0 +1,226 @@
+{
+  "excluded_citations": [
+    {
+      "citation_identity_sha256": "7ca4806829191434abf6a03018e45ffb3b023631bc46c07c0ef0916b7d19506b",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_case",
+      "source_path_sha256": "f92d74c562b394efe7a43e6f1e23a06da1d380a8bfd5f592ecef0f22ddd228dd"
+    },
+    {
+      "citation_identity_sha256": "c029d973212e639b765dd04ebe296e57b8ddc8a8c06dbc6e7959913a4fe37841",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_case",
+      "source_path_sha256": "f92d74c562b394efe7a43e6f1e23a06da1d380a8bfd5f592ecef0f22ddd228dd"
+    },
+    {
+      "citation_identity_sha256": "6fab09b8cc38db3d50d837c0d3e87f55131d3be60f276bdb1db021f774465e26",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_case",
+      "source_path_sha256": "f92d74c562b394efe7a43e6f1e23a06da1d380a8bfd5f592ecef0f22ddd228dd"
+    },
+    {
+      "citation_identity_sha256": "922bd2df387744df4cc6326b11877b69d07a71525d92edc5f0ac6ce33e910bfa",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_case",
+      "source_path_sha256": "f92d74c562b394efe7a43e6f1e23a06da1d380a8bfd5f592ecef0f22ddd228dd"
+    },
+    {
+      "citation_identity_sha256": "06d618bdfd8772c746724b77be37e8194032ff3ed556f427ec70ec2a737d021c",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_case",
+      "source_path_sha256": "f92d74c562b394efe7a43e6f1e23a06da1d380a8bfd5f592ecef0f22ddd228dd"
+    },
+    {
+      "citation_identity_sha256": "214a17b11fd7ceae7181b42af2bfc58c1ffc1724f5e476edd1ac70e65ed37337",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_case",
+      "source_path_sha256": "f92d74c562b394efe7a43e6f1e23a06da1d380a8bfd5f592ecef0f22ddd228dd"
+    },
+    {
+      "citation_identity_sha256": "05f9aa3f42ca440a3c3a4878e253e2c55716c5f1a23bc2268bc101a20e750e28",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_case",
+      "source_path_sha256": "f92d74c562b394efe7a43e6f1e23a06da1d380a8bfd5f592ecef0f22ddd228dd"
+    },
+    {
+      "citation_identity_sha256": "bd20aea99a16fb7429aef1844bd5768516ba3aa61eac2d688c9b282ba882e8c7",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_case",
+      "source_path_sha256": "f92d74c562b394efe7a43e6f1e23a06da1d380a8bfd5f592ecef0f22ddd228dd"
+    },
+    {
+      "citation_identity_sha256": "aaa691f3feed480bc89cc6a961637af10df78362c80743e467af72d35ce66ba7",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_case",
+      "source_path_sha256": "f92d74c562b394efe7a43e6f1e23a06da1d380a8bfd5f592ecef0f22ddd228dd"
+    },
+    {
+      "citation_identity_sha256": "4bd39650e35c1671909ca2d1647d944fa9f432be3fa3761d3ccf3d9c74af0305",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_case",
+      "source_path_sha256": "f92d74c562b394efe7a43e6f1e23a06da1d380a8bfd5f592ecef0f22ddd228dd"
+    },
+    {
+      "citation_identity_sha256": "fe33ce38c626acc5ccbc9192f81bae7dc16a6ce8019ac556b777fdf03c2e68a2",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_cycle_body",
+      "source_path_sha256": "0c2e5f3a345ab0eebd3a27d95516e0824b1e1b57161058490c9bac6d530f643c"
+    },
+    {
+      "citation_identity_sha256": "c82d7847cd69feaedf65afd183d9652f051866bc6f5377d70e4e8982694018d7",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_case",
+      "source_path_sha256": "45de1c4b7d53e4a44da999518457c4f8085161f6af529f30f31ce6672120cc1a"
+    },
+    {
+      "citation_identity_sha256": "84e102f6cbe8142f74f084204b644ea4a3dd82575bd1b100fc65e91e1e3c42c9",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_case",
+      "source_path_sha256": "45de1c4b7d53e4a44da999518457c4f8085161f6af529f30f31ce6672120cc1a"
+    },
+    {
+      "citation_identity_sha256": "6ea9824f178ad6c7d15347eb4f05718017994ae85f8d27b28d4b15ab032e230c",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_case",
+      "source_path_sha256": "45de1c4b7d53e4a44da999518457c4f8085161f6af529f30f31ce6672120cc1a"
+    },
+    {
+      "citation_identity_sha256": "c02fe63d605b3d39a92a41b03b1923839f53ecdb559a201122bcce3271e936cc",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_case",
+      "source_path_sha256": "45de1c4b7d53e4a44da999518457c4f8085161f6af529f30f31ce6672120cc1a"
+    },
+    {
+      "citation_identity_sha256": "a10c7d3d0d1faadc521e6a882e95cf9c1ff3404ab7695f595f2851b3e59656e8",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_case",
+      "source_path_sha256": "45de1c4b7d53e4a44da999518457c4f8085161f6af529f30f31ce6672120cc1a"
+    },
+    {
+      "citation_identity_sha256": "c083b131bd1d8adacb8f29e62df193a6dd31f32590f389dd0f17138230432418",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_case",
+      "source_path_sha256": "f92d74c562b394efe7a43e6f1e23a06da1d380a8bfd5f592ecef0f22ddd228dd"
+    },
+    {
+      "citation_identity_sha256": "c9b16d63d16464ab2591798c554c0e5a17d7687111f8522af074401a6c0fb6aa",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_case",
+      "source_path_sha256": "f92d74c562b394efe7a43e6f1e23a06da1d380a8bfd5f592ecef0f22ddd228dd"
+    },
+    {
+      "citation_identity_sha256": "a1debb545dda72f5eeadca43f6e353c7f8a1ac055d18fd8c0fef79b5ea530d08",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_case",
+      "source_path_sha256": "45de1c4b7d53e4a44da999518457c4f8085161f6af529f30f31ce6672120cc1a"
+    },
+    {
+      "citation_identity_sha256": "a4d3ddcce55218d6648f48dad83930a7ead322273da3ac602c16252f3d345a2a",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_cycle_body",
+      "source_path_sha256": "306d2a7a86341801fea32ce4ffe710fb1013d4d131a369d5c4bff28f2ff00478"
+    },
+    {
+      "citation_identity_sha256": "ff8902b8c0cb22a8c69c2d4bfe153772c5a7f748706e1c2694c5795526c9ef9e",
+      "historical_source_metadata": {
+        "availability": "not_supplied"
+      },
+      "reference_kind": "historical_cycle_body",
+      "source_path_sha256": "207dbf8c2e41de438628cdfb06edf53c29c9d6e2ceb7cd88739dc70f46a0d2ae"
+    }
+  ],
+  "git_clone_runtime_creation": "run_case.py invokes planning_common.log_dir before step execution; --prepare-runtime is available for standalone store checks",
+  "historical_cycle_records": {
+    "fp-cycle-00": "5211f0599a72596f76b4f933847e26ac3bce8158b653382c577aba8c37639dfc",
+    "fp-cycle-01": "6c4e8548b405ac9ef7d986abc878d1cee3818dc863a2f5577d6496d3b486473b",
+    "fp-cycle-02": "d953185fc614417099b702c2c560d907ee215522e1aa835576c47532b9ea6b8e",
+    "fp-cycle-03": "5b11ebb3c4a0de2238efec6ee6ca524c2ec40edeb79b159de342dee7f17959df",
+    "fp-cycle-04": "43b6b0b738d694f26860e4fd183a33f0b71acf9d96c08339027832d66d6a5267",
+    "fp-cycle-05": "6b1a0fb6fefd2948c044239fbcd13e768bc95a7fa06f1269f397f97da792efc9",
+    "fp-cycle-06": "3e74a7bd89eaca96b788ab3fbc77ad989d3cd2fdefcfb5b0696fcc567cb445d3",
+    "fp-cycle-07": "7953279ab54c870cbcd2c805e91be8e7f4982ba0e099ec02ef5795a9205e9ea7"
+  },
+  "historical_cycles": [
+    "fp-cycle-00",
+    "fp-cycle-01",
+    "fp-cycle-02",
+    "fp-cycle-03",
+    "fp-cycle-04",
+    "fp-cycle-05",
+    "fp-cycle-06",
+    "fp-cycle-07"
+  ],
+  "initial_local_cycles": 0,
+  "kind": "curated_feature_flywheel_distribution",
+  "meaning": "curated rules plus historical metadata; no new installation execution or quality acceptance",
+  "original_gate_sha256": "8d76a2e289276cd1b1ab9f54db0136f1f12d845e141f8bb900c230d39e0dd3d7",
+  "projected_files": {
+    "docs/capability/feature-planning/flywheel/cycles/fp-cycle-00/historical-provenance.json": "77ecae2638aad3ef612d4448229b9f61f360692280b87be4c263edf68537e61d",
+    "docs/capability/feature-planning/flywheel/cycles/fp-cycle-01/historical-provenance.json": "cebf89dbbd4ebcbb2cec256d2ba43b783d937cf43c6b4032297e723fd9de4ff1",
+    "docs/capability/feature-planning/flywheel/cycles/fp-cycle-02/historical-provenance.json": "111d16ec2c0f0c561a0240444535623fe1ccc7556f86995ceaf4e07f9028c96e",
+    "docs/capability/feature-planning/flywheel/cycles/fp-cycle-03/historical-provenance.json": "7b06a62cc518ddff87215d068b64641206fe7a8c24d3e00ea2526ff81af175c2",
+    "docs/capability/feature-planning/flywheel/cycles/fp-cycle-04/historical-provenance.json": "211fbaed53114f1ac1261ba34be6e7d7a92e910c903c5453a1f6b3cc5a933185",
+    "docs/capability/feature-planning/flywheel/cycles/fp-cycle-05/historical-provenance.json": "3c9848c76a4faa24eda10e24b48e71f1576bc4b9de66a092c30d9662e8644e33",
+    "docs/capability/feature-planning/flywheel/cycles/fp-cycle-06/historical-provenance.json": "0735e168a4464b596145dcb263a42961a0fc7a0f13f0d506367718dfdc724adb",
+    "docs/capability/feature-planning/flywheel/cycles/fp-cycle-07/historical-provenance.json": "11acf1a99777a0d36ed047d69e5c97bc2a9190070db96b56ff7f1fb842647ca8",
+    "docs/capability/feature-planning/flywheel/lessons/antipatterns.yaml": "5b2f363965a682b215c6c3d3a465685efdf01e7308e831020de2a732b33e0a85",
+    "docs/capability/feature-planning/flywheel/lessons/fix_recipes.yaml": "f189efd398d121cb3e8e1597bbddea8eb4950b7492d7fe7187a39ec489919fbc",
+    "docs/capability/feature-planning/flywheel/lessons/patterns.yaml": "5ea7eb49376755840167e4b3b16e848267bdbb238847a5d0a6e27b4297d266e6",
+    "docs/capability/feature-planning/flywheel/lessons/rule_registry.yaml": "325fcdbcc29618f8e8830cc73224c20f52f169a2873c7059dd3ed1e5a5e08233",
+    "docs/capability/feature-planning/flywheel/lessons/stats.yaml": "ecd532e2012ae9a6d03b5714654467f8a96b1a30be9b00c5ddb5f380a666c998",
+    "docs/capability/feature-planning/flywheel/lessons/taxonomy.yaml": "cad52913886881c98c091b942c3a86a25a67ded4b695d7219faaf64916d9fc15"
+  },
+  "runtime_directory": "logs/capability/feature-planning",
+  "schema": 2,
+  "source_files": {
+    "docs/capability/feature-planning/flywheel/lessons/antipatterns.yaml": "5b2f363965a682b215c6c3d3a465685efdf01e7308e831020de2a732b33e0a85",
+    "docs/capability/feature-planning/flywheel/lessons/fix_recipes.yaml": "ef762cd37c56f0227ddc64b27be9bee4b9be2b2d4222f517906b82c44ce8af12",
+    "docs/capability/feature-planning/flywheel/lessons/patterns.yaml": "4137832ae46bee2bc5aea322e19b953537882a930a6ee2acf81e837c4b7a4d12",
+    "docs/capability/feature-planning/flywheel/lessons/rule_registry.yaml": "325fcdbcc29618f8e8830cc73224c20f52f169a2873c7059dd3ed1e5a5e08233",
+    "docs/capability/feature-planning/flywheel/lessons/stats.yaml": "a33ed0526740a56994cd28d49155ed0683a6ae24a8db918438eddf6a11f2b1bf",
+    "docs/capability/feature-planning/flywheel/lessons/taxonomy.yaml": "cad52913886881c98c091b942c3a86a25a67ded4b695d7219faaf64916d9fc15"
+  },
+  "source_identity_kind": "exporter_file_inventory",
+  "source_inventory_sha256": "fa3c7858e1865b8c51425f1a12d0c7c4cb58a03fb7d7e14376f155f0cea4a8cc",
+  "source_manifest_sha256": null
+}

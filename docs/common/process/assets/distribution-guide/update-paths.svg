@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="790" viewBox="0 0 1500 790" role="img" aria-labelledby="title desc">
+  <title id="title">구축 방식에 맞는 유지보수 경로</title>
+  <desc id="desc">공유 코드는 개인 변경을 보존하며 갱신합니다. 선택 TDoc는 전용 회의 추가 실행기를, 다른 선택 자료는 새 소스·데이터와 독립 DB를 사용합니다. 전체 업무 구축본은 Phase-10 회의 및 Phase-11 TS·CR·TR 갱신을 사용합니다. 모델은 새 컬렉션에서 비교하고 검색과 신규 적재를 함께 연결합니다.</desc>
+  <defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10Z" fill="#087f82"/></marker></defs>
+  <g font-family="Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+    <rect width="1500" height="790" fill="#ffffff"/>
+    <text x="48" y="65" font-size="40" font-weight="700" fill="#17364a">구축 방식에 맞는 경로로 유지보수합니다</text>
+    <text x="48" y="106" font-size="23" fill="#506875">개인 변경과 원문 근거를 보존하고, 새 자료의 검색·업무 결과까지 다시 확인합니다</text>
+
+    <rect x="48" y="148" width="448" height="432" rx="18" fill="#f1f6ff" stroke="#cbd9f0" stroke-width="2"/>
+    <text x="77" y="198" font-size="29" font-weight="700" fill="#285ec7">코드·가이드 갱신</text>
+    <line x1="77" y1="222" x2="467" y2="222" stroke="#cbd9f0" stroke-width="2"/>
+    <text x="77" y="274" font-size="25" font-weight="700" fill="#17364a">개인 변경과 백업 보존</text>
+    <text x="77" y="311" font-size="23" fill="#344e61">같은 시점의 코드·설정·자료 확인</text>
+    <text x="77" y="371" font-size="25" font-weight="700" fill="#17364a">새 배포 소스 반영</text>
+    <text x="77" y="408" font-size="23" fill="#344e61">변경 내용·의존성·충돌 검토</text>
+    <text x="77" y="468" font-size="25" font-weight="700" fill="#17364a">작은 기존 사례로 재확인</text>
+    <text x="77" y="505" font-size="23" fill="#344e61">검색·근거 대조·검사 결과 확인</text>
+    <text x="77" y="549" font-size="21" fill="#506875">개인 원문·DB·업무 결과는 로컬 관리</text>
+
+    <rect x="526" y="148" width="448" height="432" rx="18" fill="#eef9f6" stroke="#c5e1d9" stroke-width="2"/>
+    <text x="555" y="198" font-size="29" font-weight="700" fill="#007f7a">자료 추가·갱신</text>
+    <line x1="555" y1="222" x2="945" y2="222" stroke="#c5e1d9" stroke-width="2"/>
+    <text x="555" y="264" font-size="24" font-weight="700" fill="#007f7a">선택 자료 구축</text>
+    <text x="555" y="303" font-size="23" fill="#344e61">TDoc: 전용 실행기로 회의 추가</text>
+    <text x="555" y="340" font-size="23" fill="#344e61">그 외: 새 소스·데이터·독립 DB</text>
+    <text x="555" y="391" font-size="24" font-weight="700" fill="#007f7a">전체 업무 구축</text>
+    <text x="555" y="430" font-size="23" fill="#344e61">새 회의: Phase-10</text>
+    <text x="555" y="467" font-size="23" fill="#344e61">TS·CR·TR 판본: Phase-11</text>
+    <text x="555" y="513" font-size="22" fill="#506875">메일 전체 갱신: 별도 수집·재구축</text>
+    <text x="555" y="549" font-size="21" fill="#506875">범위별 선행 조건과 검증 절차 유지</text>
+
+    <rect x="1004" y="148" width="448" height="432" rx="18" fill="#fff8ed" stroke="#ebd9bc" stroke-width="2"/>
+    <text x="1033" y="198" font-size="29" font-weight="700" fill="#a86510">로컬 모델 전환</text>
+    <line x1="1033" y1="222" x2="1423" y2="222" stroke="#ebd9bc" stroke-width="2"/>
+    <text x="1033" y="274" font-size="25" font-weight="700" fill="#17364a">고정 모델과 처리 설정 등록</text>
+    <text x="1033" y="311" font-size="23" fill="#344e61">판본·파일·문서/질의 입력 검증</text>
+    <text x="1033" y="371" font-size="25" font-weight="700" fill="#17364a">새 컬렉션 생성·비교</text>
+    <text x="1033" y="408" font-size="23" fill="#344e61">원문 연결·벡터·업무 검색 확인</text>
+    <text x="1033" y="468" font-size="25" font-weight="700" fill="#17364a">검색과 신규 적재 함께 연결</text>
+    <text x="1033" y="505" font-size="23" fill="#344e61">새 문서 한 건으로 재확인</text>
+    <text x="1033" y="549" font-size="21" fill="#506875">이전 모델·컬렉션·설정 보존</text>
+
+    <path d="M272 584 V617 H1228 V584 M750 584 V651" fill="none" stroke="#087f82" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <rect x="172" y="660" width="1156" height="100" rx="16" fill="#17364a"/>
+    <text x="750" y="701" text-anchor="middle" font-size="28" font-weight="700" fill="#ffffff">실제 검색·원문·첫 업무 결과와 복구 경로를 확인</text>
+    <text x="750" y="737" text-anchor="middle" font-size="23" fill="#d9e9f2">코드 · 설정 · 원문 · DB · 처리 이력을 같은 시점으로 보관</text>
+  </g>
+</svg>

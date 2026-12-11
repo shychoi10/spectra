@@ -1,0 +1,76 @@
+{
+  "metadata": {
+    "version": "1.0",
+    "created": "2026-04-14",
+    "description": "Phase-7 CQ — RAN4 TS Section 시맨틱 검색 검증 (Neo4j 기반 독립 설계)"
+  },
+  "questions": [
+    {
+      "id": "RAN4-TS-CQ-001",
+      "category": "기술키워드검색",
+      "question": "NR FR1 operating bands and channel arrangement",
+      "search_query": "NR FR1 operating bands channel arrangement bandwidth frequency range",
+      "expected_sections": [
+        "38.101-1-5",
+        "38.104-5"
+      ],
+      "selection_method": "Neo4j: MATCH (sec:Section) WHERE sec.sectionTitle CONTAINS 'Operating bands' AND sec.sectionId STARTS WITH '38.101-1' OR sec.sectionId STARTS WITH '38.104'",
+      "match_mode": "prefix",
+      "recall_at": 10
+    },
+    {
+      "id": "RAN4-TS-CQ-002",
+      "category": "기술키워드검색",
+      "question": "RRM measurement procedure requirements for NR",
+      "search_query": "RRM measurement procedure timing requirements NR connected idle",
+      "expected_sections": [
+        "38.133-9"
+      ],
+      "selection_method": "Neo4j: MATCH (sec:Section)<-[:HAS_SECTION]-(sp:Spec {specNumber:'38.133'}) WHERE sec.sectionTitle CONTAINS 'Measurement Procedure'",
+      "match_mode": "prefix",
+      "recall_at": 10
+    },
+    {
+      "id": "RAN4-TS-CQ-003",
+      "category": "기술키워드검색",
+      "question": "BS conducted transmitter characteristics test",
+      "search_query": "BS base station conducted transmitter characteristics output power EVM ACLR",
+      "expected_sections": [
+        "38.141-1",
+        "38.104-",
+        "38.141-2"
+      ],
+      "selection_method": "Neo4j: BS conducted transmitter test specs (38.141-1, 38.104 requirements, 38.141-2 radiated) — v2.1 2026-04-15",
+      "match_mode": "prefix",
+      "recall_at": 10
+    },
+    {
+      "id": "RAN4-TS-CQ-004",
+      "category": "기술키워드검색",
+      "question": "OTA test methods for FR2 extreme conditions",
+      "search_query": "OTA over-the-air extreme test methods FR2 vibration temperature power supply",
+      "expected_sections": [
+        "38.176-",
+        "38.151-",
+        "38.101-2-E",
+        "38.115-",
+        "38.141-2"
+      ],
+      "selection_method": "Neo4j: OTA extreme conditions test specs — v2.1 2026-04-15",
+      "match_mode": "prefix",
+      "recall_at": 10
+    },
+    {
+      "id": "RAN4-TS-CQ-005",
+      "category": "기술키워드검색",
+      "question": "NR timing requirements synchronization",
+      "search_query": "NR timing requirements synchronization UE timer cell reselection handover",
+      "expected_sections": [
+        "38.133-7"
+      ],
+      "selection_method": "Neo4j: MATCH (sec:Section)<-[:HAS_SECTION]-(sp:Spec {specNumber:'38.133'}) WHERE sec.sectionTitle = 'Timing'",
+      "match_mode": "prefix",
+      "recall_at": 10
+    }
+  ]
+}

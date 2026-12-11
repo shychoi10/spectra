@@ -1,0 +1,3259 @@
+# 과번역·생산자 어휘 단어집
+#
+# 목적: 산출물 본문의 한국어 표현을 추출하고, 각 표현의 사용 여부와 대체어를 기록한다.
+#
+# 왜 있나: 금지 조어 목록만 두면 목록에 없는 말은 후보로 뽑히지도 않는다.
+#   '결박' 은 금지어로 등재돼 있었고 대체어까지 적혀 있었는데, 대조 규칙이
+#   금지어가 어절 첫머리에 있는 경우만 대조해 '미결박' 60건을 여섯 버전에서 검출하지 못했다.
+#   후보 누락을 줄이기 위해 본문에서 후보를 자동 추출하고 검토자가 문맥을 확인해 판정한다.
+#
+# 🔴 판정 없는 어간이 하나라도 남으면 발행 불가다. 기본값을 두지 않는 이유는,
+#   기본값이 '일반어'이면 새 표현이 검토 없이 통과할 수 있기 때문이다.
+#   새 표기는 이 목록에 판정을 기록한 뒤 사용한다.
+#
+# 어간을 뽑는 규칙: `plan_doc.body_stems` 한 자리에만 있다. 어미 원자는
+#   layer_axis_map.yaml `audience_vocabulary.match_rule.allowed_suffixes` 에서
+#   읽고, 뒤쪽이 그 원자들의 이어 붙임으로 쪼개지는 가장 짧은 어간을 고른다.
+#   제거 순서가 목록 순서에 좌우되면 목록 변경 시 추출 결과도 달라질 수 있다.
+#   단어집 후보 생성과 검사가 같은 함수를 사용해 추출 결과를 일치시킨다.
+#
+# verdict
+#   생산자어휘 — 우리 파이프라인 말. 본문에 나오면 안 된다.
+#   과번역     — 이 프로젝트의 독자·문맥에 맞춰 replacement 표기로 통일한다.
+#   병기필요   — 한국어로 옮기되 첫 등장에 원어를 함께 적는다.
+#   원어유지   — 옮기지 않는다.
+#   일반어     — 그대로 둔다.
+#   추출오류   — 어미 제거기가 잘못 자른 조각. 낱말이 아니므로 추출기를 고친다.
+# 자동 게이트는 미판정 어간, 생산자어휘·과번역 잔존, 금지 조어와 선언 계수를 검사한다.
+# 병기필요·원어유지의 문맥과 첫 등장 표기는 작성·검토 단계에서 확인한다.
+# 구획 이름은 편집 이력을 유지한 분류다. 현재 판정은 각 행의 verdict를 기준으로 한다.
+#
+# seen 은 아래 source 가 가리키는 산출물에서 센 출현 수다. 0 은 그 산출물에는
+#   없으나 앞선 버전에서 판정을 얻어 둔 표기라는 뜻이다 — 지우지 않는다.
+# 공유 어휘 판정은 모든 케이스에 적용한다. 이후 케이스의 실제 어간 수는
+#   case_measurements.<case_id>.{documents,stems_in_body} 에 따로 기록하며,
+#   source 와 seen 의 원래 측정 대상을 덮어쓰지 않는다.
+
+source:
+  case: minimal_pusch_mapping
+  documents:
+  - 00_feature_scope.md
+  - 01_feature_plan.md
+  - 02_evidence_ledger.md
+  stems_in_body: 832
+  terms_recorded: 2040
+
+case_measurements:
+  LTM_probe:
+    documents:
+    - 00_feature_scope.md
+    - 01_feature_plan.md
+    - 02_evidence_ledger.md
+    stems_in_body: 1702
+
+terms:
+
+  # ── 현행_추가판정 (25종) ──
+  # 아래 판정은 현행 LTM 문맥을 대조했다. 원 source의 seen 빈도는 추정하지 않는다.
+  - {term: "대문자", verdict: 일반어,
+     reason: "표준 본문에 쓰인 문자 형태를 뜻하며, 그 형태만으로 메시지 종류를 확정하지 않는다는 설명이다."}
+  - {term: "대조해", verdict: 일반어,
+     reason: "TS 규범 본문과 관련 CR의 실제 내용을 비교하는 대조하다의 활용형이다."}
+  - {term: "명명", verdict: 일반어,
+     reason: "본문이 해당 표현을 message라고 부른 문자열 근거를 뜻하며 노드 간 교환 방향의 판정과 구별한다."}
+  - {term: "미분류", verdict: 일반어,
+     reason: "대문자 표현의 메시지 종류를 확인하지 못한 상태이며 확정 조인으로 사용하지 않는다는 분류 설명이다."}
+  - {term: "새로운", verdict: 일반어,
+     reason: "추가 원문 대조로 규정이 확인될 경우를 설명하는 새롭다의 관형형이다."}
+  - {term: "일반화", verdict: 일반어,
+     reason: "CLTM 후보 셀 타이머의 적용 범위를 전체 후보 셀의 타이머 부재로 확대하는 판단과 구분하는 일반 표현이다."}
+  - {term: "재시작", verdict: 일반어,
+     reason: "TS 38.321 §5.2b의 ltm-TimeAlignmentTimer restart 동작을 뜻한다."}
+  - {term: "중지", verdict: 일반어,
+     reason: "TS 38.321 §5.2b의 ltm-TimeAlignmentTimer stop 동작을 뜻한다."}
+  - {term: "폭이나", verdict: 일반어,
+     reason: "DCI 필드의 현재 비트 폭과 설정 조건을 병렬로 설명하는 폭의 조사 결합형이다."}
+  - {term: "확인되면", verdict: 일반어,
+     reason: "추가 근거 확인이 이루어질 때 문서를 갱신한다는 조건을 나타낸다."}
+  - {term: "확인했으며", verdict: 일반어,
+     reason: "현재 규정의 폭과 조건은 읽었고 이전·이후 버전의 비교는 별도라는 확인하다의 연결형이다."}
+  - {term: "나갈", verdict: 일반어,
+     reason: "MAC NOTE의 상위 계층 통지가 HARQ 확인 전에 나갈 수도 있다는 나가다의 관형형이며, 시점을 의무로 정하지 않는다."}
+  - {term: "공존율", verdict: 일반어,
+     reason: "동일 CR 키에 revised·agreed 상태가 함께 기록된 비율이며 실제 승인 순서와 구분한다."}
+  - {term: "관측했으며", verdict: 일반어,
+     reason: "이름에 기록된 release 접미사를 읽었다는 관측하다의 연결형이며 도입 시점의 확정과 구분한다."}
+  - {term: "나왔", verdict: 일반어,
+     reason: "검색 결과가 특정 문서 종류에서 나왔다는 나오다의 활용형이다."}
+  - {term: "보완", verdict: 일반어,
+     reason: "미결 사항의 다음 행동을 입력 보완으로 분류하는 일반 표현이다."}
+  - {term: "분류", verdict: 일반어,
+     reason: "검색 결과를 대상 spec 및 문서 종류별로 구분한 사실을 나타낸다."}
+  - {term: "상태값", verdict: 일반어,
+     reason: "CR 원문 기록의 agreed·revised 상태 필드 값을 뜻한다."}
+  - {term: "잔여", verdict: 일반어,
+     reason: "대응하는 agreed 기록이 함께 없는 revised 키의 남은 건수를 뜻한다."}
+  - {term: "참고", verdict: 일반어,
+     reason: "값 도입 비교에 사용하는 원문과 이름 표기를 참고한다는 일반 표현이다."}
+  - {term: "판정하려면", verdict: 일반어,
+     reason: "도입 시점을 판정하는 데 필요한 비교 근거를 설명하는 조건형이다."}
+  - {term: "해당하", verdict: 추출오류,
+     reason: "경로에 해당하지 않는다는 해당하다 활용형에서 어간 추출기가 남긴 일부다."}
+  - {term: "확인하", verdict: 추출오류,
+     reason: "원문을 확인한다·확인하지 못했다의 활용형에서 어간 추출기가 남긴 일부다."}
+  - {term: "이중", verdict: 일반어,
+     reason: "MR-DC·NR-DC 정의에서 Dual Connectivity의 두 연결을 뜻하는 일반 한국어다."}
+  - {term: "맡아", verdict: 일반어,
+     reason: "하나의 gNB가 MN과 SN 역할을 함께 맡는다는 맡다의 연결형이다."}
+
+  # ── 생산자어휘 (114종) ──
+  - term: "합성"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "우리 파이프라인 단계 이름. 원장 머리글의 '합성 단계에서는 다시 찾지 않는다' 는
+      읽는 사람에게 뜻이 없어 '다시 찾으면 된다' 로 바꿨다"
+  - term: "미확보"
+    verdict: 생산자어휘
+    seen: 0
+    surface_from: absence_vocabulary
+    replacement: {axis: not_found}
+    reason: "검색이 근거를 못 찾았다는 내부 상태"
+  - term: "어휘"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "검색어"
+    reason: "'feature 어휘로 근거가 선' 은 검색 과정을 말한다"
+  - term: "미결박"
+    verdict: 생산자어휘
+    seen: 0
+    surface_from: absence_vocabulary
+    replacement: {axis: not_applicable}
+    reason: "특정 절차 단계에 묶이지 않았다는 내부 상태. 국어의 '결박'은 밧줄로 묶는 일이라 뜻이 닿지 않는다"
+  - term: "성립"
+    verdict: 일반어
+    seen: 20
+    reason: "'조건이 성립한다' 는 규격 해설에서 쓰는 말"
+  - term: "전량"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "우리가 어떻게 검사했는지는 산출물 밖 이야기"
+  - term: "미적재"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "현재 수집 범위에 해당 표준 자료가 포함되지 않음"
+    reason: "자료의 수집 범위를 명시한다. 표준 자체의 미규정 여부와 구분한다."
+  - term: "채택"
+    verdict: 일반어
+    seen: 1
+    reason: "일반 국어"
+  - term: "전수"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "우리가 어떻게 검사했는지는 산출물 밖 이야기"
+  - term: "대응"
+    verdict: 일반어
+    seen: 29
+    reason: "'대응 관계' 는 쓰는 말"
+  - term: "대조했는데"
+    verdict: 일반어
+    seen: 0
+    reason: "같음"
+  - term: "적재"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "이 문서에서 사용하는 표준 자료의 수집 범위"
+    reason: "내부 저장 용어 대신 현재 사용하는 자료 범위를 설명한다."
+  - term: "질"
+    verdict: 추출오류
+    seen: 2
+    reason: "'질의' 에서 잘린 조각"
+  - term: "문장"
+    verdict: 일반어
+    seen: 1
+    reason: "일반 국어"
+  - term: "낱말"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "문서가 자기 자신을 설명하는 자리"
+  - term: "불성립"
+    verdict: 일반어
+    seen: 1
+    reason: "'조건 불성립' 은 쓰는 말"
+  - term: "아티팩트"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "우리 도구 내부 구조"
+  - term: "독자"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "문서가 자기 자신을 설명하는 자리"
+  - term: "원장"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "근거 목록"
+    reason: "ledger. 회계 용어라 오독된다"
+  - term: "챕터"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "문서가 자기 자신을 설명하는 자리"
+  - term: "표기"
+    verdict: 일반어
+    seen: 23
+    reason: "'규격 표기' 는 쓰는 말"
+  - term: "서술"
+    verdict: 일반어
+    seen: 4
+    reason: "일반 국어"
+  - term: "컬렉션"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "우리 도구 내부 구조"
+  - term: "관측점"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "내부 은유"
+  - term: "모듈"
+    verdict: 일반어
+    seen: 5
+    reason: "'사내 모듈' 은 쓰는 말"
+  - term: "부재"
+    verdict: 일반어
+    seen: 1
+    reason: "일반 국어"
+  - term: "산출물"
+    verdict: 일반어
+    seen: 2
+    reason: "일반 국어"
+  - term: "선언"
+    verdict: 일반어
+    seen: 0
+    reason: "'지원 선언' 은 테스트 문맥에서 쓰는 말"
+  - term: "승계"
+    verdict: 일반어
+    seen: 3
+    reason: "일반 국어"
+  - term: "코드"
+    verdict: 일반어
+    seen: 7
+    reason: "'코드' 는 쓰는 말"
+  - term: "기록형"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "버전 관리 어휘"
+  - term: "임팩트"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "영향"
+  - term: "입"
+    verdict: 추출오류
+    seen: 0
+    reason: "'입도' 에서 잘린 조각"
+  - term: "케이스"
+    verdict: 일반어
+    seen: 1
+    reason: "'테스트 케이스' 는 쓰는 말"
+  - term: "트리"
+    verdict: 일반어
+    seen: 0
+    reason: "'설정 트리' 는 쓰는 말"
+  - term: "개정본"
+    verdict: 일반어
+    seen: 1
+    reason: "'개정본' 은 쓰는 말"
+  - term: "공수"
+    verdict: 일반어
+    seen: 3
+    reason: "'공수 산정' 은 쓰는 말"
+  - term: "대조"
+    verdict: 일반어
+    seen: 56
+    reason: "비교 관계를 설명하는 표현을 '대조'로 통일한다."
+  - term: "되짚어"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "우리가 어떻게 검사했는지는 산출물 밖 이야기"
+  - term: "되짚었"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "우리가 어떻게 검사했는지는 산출물 밖 이야기"
+  - term: "미회수"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "표준 근거를 찾지 못함"
+    reason: "'회수'는 이미 금지 조어인데 접두사가 붙어 검사를 빠져나갔다"
+  - term: "불충족"
+    verdict: 일반어
+    seen: 0
+    reason: "'충족/불충족' 은 테스트 판정에서 쓰는 말"
+  - term: "불확정"
+    verdict: 일반어
+    seen: 0
+    reason: "'확정/불확정' 은 쓰는 말"
+  - term: "뼈대"
+    verdict: 일반어
+    seen: 0
+    reason: "일반 국어"
+  - term: "뿌리"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "내부 은유"
+  - term: "성립하기"
+    verdict: 일반어
+    seen: 0
+    reason: "같음"
+  - term: "적재돼"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "현재 수집 범위에 해당 표준 자료가 포함되어"
+    reason: "자료가 포함된 상태를 설명하며 수집 여부의 의미를 유지한다."
+  - term: "접사"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "문서가 자기 자신을 설명하는 자리"
+  - term: "초벌"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "버전 관리 어휘"
+  - term: "통념"
+    verdict: 일반어
+    seen: 1
+    reason: "일반 국어"
+  - term: "검사"
+    verdict: 일반어
+    seen: 0
+    reason: "'유효성 검사' 는 쓰는 말"
+  - term: "검증"
+    verdict: 일반어
+    seen: 40
+    reason: "'검증' 은 쓰는 말"
+  - term: "경계"
+    verdict: 일반어
+    seen: 13
+    reason: "일반 국어"
+  - term: "국면"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "내부 은유"
+  - term: "그래프"
+    verdict: 일반어
+    seen: 4
+    reason: "일반 국어"
+  - term: "나무"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "내부 은유"
+  - term: "덩어리"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "내부 은유"
+  - term: "되짚"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "우리가 어떻게 검사했는지는 산출물 밖 이야기"
+  - term: "되짚었고"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "우리가 어떻게 검사했는지는 산출물 밖 이야기"
+  - term: "뭉치"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "내부 은유"
+  - term: "미결"
+    verdict: 일반어
+    seen: 10
+    reason: "'미결 쟁점' 은 표준화 논의에서 쓰는 말"
+  - term: "미설정이면"
+    verdict: 일반어
+    seen: 0
+    reason: "'미설정' 은 설정 논의에서 쓰는 말"
+  - term: "미적재라"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "현재 수집 범위에 해당 표준 자료가 포함되지 않아"
+    reason: "자료의 수집 범위를 명시한다. 표준 자체의 미규정 여부와 구분한다."
+  - term: "미지원"
+    verdict: 일반어
+    seen: 0
+    reason: "'미지원' 은 capability 논의에서 쓰는 말"
+  - term: "미충족"
+    verdict: 일반어
+    seen: 0
+    reason: "같음"
+  - term: "부록"
+    verdict: 일반어
+    seen: 6
+    reason: "일반 국어"
+  - term: "분모"
+    verdict: 일반어
+    seen: 2
+    reason: "일반 국어"
+  - term: "비결정적"
+    verdict: 일반어
+    seen: 0
+    reason: "'비결정적 동작' 은 쓰는 말"
+  - term: "색인"
+    verdict: 일반어
+    seen: 0
+    reason: "'인덱스' 의 국어 표기로 쓰는 말"
+  - term: "승계본"
+    verdict: 일반어
+    seen: 1
+    reason: "같음"
+  - term: "실측"
+    verdict: 일반어
+    seen: 0
+    reason: "'실측값' 은 쓰는 말"
+  - term: "실측해"
+    verdict: 일반어
+    seen: 1
+    reason: "같음"
+  - term: "실패분"
+    verdict: 일반어
+    seen: 0
+    reason: "'실패분 재전송' 은 쓰는 말"
+  - term: "알맹"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "내부 은유"
+  - term: "어절"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "문서가 자기 자신을 설명하는 자리"
+  - term: "예시"
+    verdict: 일반어
+    seen: 0
+    reason: "일반 국어"
+  - term: "용어"
+    verdict: 일반어
+    seen: 2
+    reason: "일반 국어"
+  - term: "절편"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "내부 은유"
+  - term: "접두어"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "문서가 자기 자신을 설명하는 자리"
+  - term: "좁힘"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "내부 은유"
+  - term: "진입점"
+    verdict: 일반어
+    seen: 0
+    reason: "'진입점' 은 쓰는 말"
+  - term: "축"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "갈래"
+    reason: "선언된 금지 조어"
+  - term: "축약본"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "버전 관리 어휘"
+  - term: "축약본조차"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "버전 관리 어휘"
+  - term: "파싱"
+    verdict: 일반어
+    seen: 0
+    reason: "'IE 파싱' 은 쓰는 말"
+  - term: "표기법"
+    verdict: 일반어
+    seen: 0
+    reason: "'ASN.1 표기법' 은 쓰는 말"
+  - term: "헤딩"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "문서가 자기 자신을 설명하는 자리"
+  - term: "형제"
+    verdict: 생산자어휘
+    seen: 0
+    replacement: "(삭제)"
+    reason: "내부 은유"
+  - term: "확정본"
+    verdict: 일반어
+    seen: 0
+    reason: "'TS 확정본' 은 쓰는 말"
+  - term: "소절"
+    verdict: 과번역
+    seen: 0
+    replacement: "절 (subclause)"
+    reason: "이 프로젝트의 생성 문서에서는 subclause를 '절'로 통일한다."
+  - term: "서지"
+    verdict: 과번역
+    seen: 0
+    replacement: "출처 표기"
+    reason: "이 문맥은 문헌 목록의 학술 용어보다 출처 표시 방법을 직접 설명하는 편이 명확하다."
+  - term: "제약값"
+    verdict: 과번역
+    seen: 0
+    replacement: "규정 범위 / 상·하한"
+    reason: "bounds"
+  - term: "계수"
+    verdict: 일반어
+    seen: 11
+    reason: "'타이머(T)와 계수(N)' 는 규격 용어"
+  - term: "하달"
+    verdict: 과번역
+    seen: 0
+    replacement: "전달 / 내려보냄"
+    reason: "군·관 말투"
+  - term: "무초기화"
+    verdict: 과번역
+    seen: 0
+    replacement: "초기화 없이(보안 키 변경 여부는 원문에서 별도로 확인)"
+    reason: "'무-' 접두 조어는 읽히지 않는다"
+  - term: "문턱"
+    verdict: 일반어
+    seen: 0
+    reason: "'문턱값' 은 신호 처리에서 쓰는 말"
+  - term: "재수립"
+    verdict: 과번역
+    seen: 0
+    replacement: "재확립"
+    reason: >-
+      re-establishment 하나를 한국어 둘로 옮긴 자리다. 같은 장에서 RLC 를 두고 "재수립"
+      과 "재확립" 이 반반으로 갈려, 독자가 서로 다른 절차인지 묻게 된다. 대상이 RLC 든
+      PDCP 든 RRC 든 원어가 하나이므로 표기도 하나로 한다 — 우세한 "재확립" 으로 모은다.
+  - term: "무보안변경"
+    verdict: 과번역
+    seen: 0
+    replacement: "보안 키 변경 없이(초기화 여부는 원문에서 별도로 확인)"
+    reason: "'무-' 접두 조어는 읽히지 않는다"
+  - term: "문턱값"
+    verdict: 일반어
+    seen: 0
+    reason: "같음"
+  - term: "소절인지"
+    verdict: 과번역
+    seen: 0
+    replacement: "절 (subclause)"
+    reason: "이 프로젝트의 생성 문서에서는 subclause를 '절'로 통일한다."
+  - term: "요구치"
+    verdict: 과번역
+    seen: 0
+    replacement: "요구 조건"
+    reason: "'치'로 끝내면 수치로 읽힌다"
+  - term: "존치"
+    verdict: 과번역
+    seen: 0
+    replacement: "유지"
+  - term: "평면부"
+    verdict: 과번역
+    seen: 0
+    replacement: "평면 (plane)"
+    reason: "user plane = 사용자 평면"
+  - term: "후보안"
+    verdict: 일반어
+    seen: 2
+    reason: "'후보안' 은 표준화 논의에서 쓰는 말"
+  - term: "계수값"
+    verdict: 일반어
+    seen: 0
+    reason: "같음"
+  - term: "되먹"
+    verdict: 과번역
+    seen: 0
+    replacement: "다시 올라온 / 피드백"
+  - term: "되올라온"
+    verdict: 과번역
+    seen: 0
+    replacement: "다시 올라온 / 피드백"
+  - term: "어드밴스"
+    verdict: 일반어
+    seen: 0
+    reason: "'타이밍 어드밴스' 는 현장 표기"
+  - term: "전환"
+    verdict: 병기필요
+    seen: 0
+    replacement: "전환(실제 대상과 원문의 용어를 첫 등장에 병기)"
+    reason: "첫 등장에 원어 병기"
+  - term: "재확립"
+    verdict: 병기필요
+    seen: 0
+    replacement: "재확립(re-establishment; RRC·RLC·PDCP 등 실제 대상 명시)"
+  - term: "갱신"
+    verdict: 병기필요
+    seen: 0
+    replacement: "갱신(해당 원문의 용어 병기)"
+  - term: "재확립하"
+    verdict: 병기필요
+    seen: 0
+    replacement: "재확립(re-establishment; RRC·RLC·PDCP 등 실제 대상 명시)"
+  - term: "재확립했는데"
+    verdict: 병기필요
+    seen: 0
+    replacement: "재확립(re-establishment; RRC·RLC·PDCP 등 실제 대상 명시)"
+  - term: "무작위"
+    verdict: 병기필요
+    seen: 0
+    replacement: "Random Access 는 원어 유지"
+    reason: "절차 이름을 번역하면 못 찾는다"
+
+  # ── 추출오류 (89종) ──
+  - term: "감소일"
+    verdict: 추출오류
+    seen: 0
+    reason: "'감소일 수도'에서 잘린 조각"
+  - term: "것이므"
+    verdict: 추출오류
+    seen: 0
+    reason: "'것이므로'에서 잘린 조각"
+  - term: "경계일"
+    verdict: 추출오류
+    seen: 1
+    reason: "'경계일 수도'에서 잘린 조각"
+  - term: "계수라"
+    verdict: 추출오류
+    seen: 0
+    reason: "'계수라'에서 잘린 조각"
+  - term: "끊으므"
+    verdict: 추출오류
+    seen: 1
+    reason: "'끊으므로'에서 잘린 조각"
+  - term: "냈"
+    verdict: 추출오류
+    seen: 1
+    reason: "'냈다'에서 잘린 조각"
+  - term: "단위라"
+    verdict: 추출오류
+    seen: 1
+    reason: "'단위라'에서 잘린 조각"
+  - term: "들었으므"
+    verdict: 추출오류
+    seen: 0
+    reason: "'들었으므로'에서 잘린 조각"
+  - term: "따서"
+    verdict: 추출오류
+    seen: 1
+    reason: "'따서'에서 어미 '서'를 떼지 못했다 — 어간은 '따'"
+  - term: "떠왔"
+    verdict: 추출오류
+    seen: 0
+    reason: "'떠왔다'에서 잘린 조각"
+  - term: "멀티라벨이므"
+    verdict: 추출오류
+    seen: 0
+    reason: "'멀티라벨이므로'에서 잘린 조각"
+  - term: "뭉개지므"
+    verdict: 추출오류
+    seen: 0
+    reason: "'뭉개지므로'에서 잘린 조각"
+  - term: "불"
+    verdict: 추출오류
+    seen: 0
+    reason: "'불가'에서 잘린 조각"
+  - term: "사람이나"
+    verdict: 추출오류
+    seen: 1
+    reason: "'사람이나'에서 조사 '이나'를 떼지 못했다 — 어간은 '사람'"
+  - term: "상한일"
+    verdict: 추출오류
+    seen: 0
+    reason: "'상한일 가능성'에서 잘린 조각"
+  - term: "심"
+    verdict: 추출오류
+    seen: 5
+    reason: "'심의'에서 잘린 조각"
+  - term: "유도하"
+    verdict: 추출오류
+    seen: 0
+    reason: "'유도하는지가'에서 잘린 조각"
+  - term: "접었"
+    verdict: 추출오류
+    seen: 1
+    reason: "'접었다'에서 잘린 조각"
+  - term: "정리하"
+    verdict: 추출오류
+    seen: 0
+    reason: "'정리하는지가'에서 잘린 조각"
+  - term: "찾았"
+    verdict: 추출오류
+    seen: 1
+    reason: "'찾았지만'에서 잘린 조각"
+  - term: "안"
+    verdict: 추출오류
+    seen: 67
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "처럼"
+    verdict: 추출오류
+    seen: 2
+    reason: "앞말이 인용부호로 끝나 조사가 홑 어절로 섰다 — 어간이 남지 않은 조각"
+  - term: "평"
+    verdict: 추출오류
+    seen: 4
+    reason: "'평가'에서 잘린 조각"
+  - term: "스스"
+    verdict: 추출오류
+    seen: 7
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "그대"
+    verdict: 추출오류
+    seen: 69
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "결"
+    verdict: 추출오류
+    seen: 4
+    reason: "'결과·결정'에서 잘린 조각"
+  - term: "되풀"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "온"
+    verdict: 추출오류
+    seen: 34
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "서"
+    verdict: 추출오류
+    seen: 3
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "쓰지"
+    verdict: 추출오류
+    seen: 6
+    reason: "어미가 덜 떨어진 조각"
+  - term: "준"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "대지"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "않아"
+    verdict: 추출오류
+    seen: 11
+    reason: "어미가 덜 떨어진 조각"
+  - term: "몫"
+    verdict: 추출오류
+    seen: 5
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "정해진"
+    verdict: 추출오류
+    seen: 3
+    reason: "어미가 덜 떨어진 조각"
+  - term: "않으므"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "없으므"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "선"
+    verdict: 추출오류
+    seen: 2
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "까"
+    verdict: 추출오류
+    seen: 1
+    reason: "조각"
+  - term: "난"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "이므"
+    verdict: 추출오류
+    seen: 1
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "라"
+    verdict: 추출오류
+    seen: 1
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "부"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "연"
+    verdict: 추출오류
+    seen: 1
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "확인됐으나"
+    verdict: 추출오류
+    seen: 1
+    reason: "어미가 덜 떨어진 조각"
+  - term: "곱"
+    verdict: 추출오류
+    seen: 17
+    reason: "조각"
+  - term: "도달하"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미가 덜 떨어진 조각"
+  - term: "라서"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "순"
+    verdict: 추출오류
+    seen: 1
+    reason: "조각"
+  - term: "적고"
+    verdict: 추출오류
+    seen: 1
+    reason: "어미가 덜 떨어진 조각"
+  - term: "진"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "추"
+    verdict: 추출오류
+    seen: 23
+    reason: "조각"
+  - term: "취"
+    verdict: 추출오류
+    seen: 0
+    reason: "조각"
+  - term: "하므"
+    verdict: 추출오류
+    seen: 1
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "값으"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "개까"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "것으"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "그보"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "도달하는지까"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "뜻으"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "밖으"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "범위까"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "순으"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "용으"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "쪽으"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+  - term: "합으"
+    verdict: 추출오류
+    seen: 0
+    reason: "어미 제거기가 잘못 자른 조각. 추출기 보완 대상"
+
+  - {term: "넣", verdict: 추출오류, seen: 1}
+  - {term: "넣지", verdict: 추출오류, seen: 1}
+  - {term: "옮겼", verdict: 추출오류, seen: 0}
+  - {term: "인용했으므", verdict: 추출오류, seen: 1}
+
+  - term: "값인"
+    verdict: 추출오류
+    seen: 7
+    reason: "'값인가'에서 잘린 조각"
+  - term: "갔"
+    verdict: 추출오류
+    seen: 0
+    reason: "'갔는지'·'갔는가'에서 잘린 조각"
+  - term: "것인"
+    verdict: 추출오류
+    seen: 7
+    reason: "'것인지'에서 잘린 조각"
+  - term: "고정이면"
+    verdict: 추출오류
+    seen: 0
+    reason: "'고정'에 서술격이 붙은 꼴에서 잘린 조각"
+  - term: "골랐"
+    verdict: 추출오류
+    seen: 0
+    reason: "'골랐을'에서 잘린 조각"
+  - term: "나갔"
+    verdict: 추출오류
+    seen: 0
+    reason: "'나갔을'에서 잘린 조각"
+  - term: "돌려주었"
+    verdict: 추출오류
+    seen: 0
+    reason: "'돌려주었을'에서 잘린 조각"
+  - term: "뒤일"
+    verdict: 추출오류
+    seen: 0
+    reason: "'뒤일 것'에서 잘린 조각"
+  - term: "맡았"
+    verdict: 추출오류
+    seen: 0
+    reason: "'맡았을'에서 잘린 조각"
+  - term: "무엇인"
+    verdict: 추출오류
+    seen: 7
+    reason: "'무엇인가'에서 잘린 조각"
+  - term: "물"
+    verdict: 추출오류
+    seen: 0
+    reason: "'물음은'에서 잘린 조각"
+  - term: "생겼"
+    verdict: 추출오류
+    seen: 0
+    reason: "'생겼는가'에서 잘린 조각"
+  - term: "생겼고"
+    verdict: 추출오류
+    seen: 14
+    reason: "'생겼고'에서 잘린 조각"
+  - term: "셀일"
+    verdict: 추출오류
+    seen: 0
+    reason: "'셀일 것'에서 잘린 조각"
+  - term: "실렸고"
+    verdict: 추출오류
+    seen: 1
+    reason: "'실렸고'에서 잘린 조각"
+  - term: "실었"
+    verdict: 추출오류
+    seen: 1
+    reason: "'실었다'에서 잘린 조각"
+  - term: "알렸"
+    verdict: 추출오류
+    seen: 0
+    reason: "'알렸을'에서 잘린 조각"
+  - term: "이루어졌"
+    verdict: 추출오류
+    seen: 0
+    reason: "'이루어졌을'에서 잘린 조각"
+  - term: "이름이므"
+    verdict: 추출오류
+    seen: 1
+    reason: "'이름이므로'에서 잘린 조각"
+  # ── 일반어 (1661종) ──
+  - {term: "무관", verdict: 일반어, seen: 0}
+  - {term: "단말", verdict: 일반어, seen: 32}
+  - {term: "를", verdict: 일반어, seen: 112}
+  - {term: "가", verdict: 일반어, seen: 42}
+  - {term: "묻", verdict: 일반어, seen: 0}
+  - {term: "이", verdict: 일반어, seen: 476}
+  - {term: "셀", verdict: 일반어, seen: 1}
+  - {term: "근거", verdict: 일반어, seen: 694}
+  - {term: "설정", verdict: 일반어, seen: 9}
+  - {term: "정해져", verdict: 일반어, seen: 1}
+  - {term: "후보", verdict: 일반어, seen: 2}
+  - {term: "그", verdict: 일반어, seen: 77}
+  - {term: "에", verdict: 일반어, seen: 46}
+  - {term: "로", verdict: 일반어, seen: 36}
+  - {term: "검색", verdict: 일반어, seen: 19}
+  - {term: "없", verdict: 일반어, seen: 504}
+  - {term: "의", verdict: 일반어, seen: 213}
+  - {term: "절차", verdict: 일반어, seen: 148}
+  - {term: "보고", verdict: 일반어, seen: 4}
+  - {term: "의미", verdict: 일반어, seen: 6}
+  - {term: "있", verdict: 일반어, seen: 44}
+  - {term: "것", verdict: 일반어, seen: 130}
+  - {term: "조건", verdict: 일반어, seen: 155}
+  - {term: "수", verdict: 일반어, seen: 147}
+  - {term: "레이어", verdict: 일반어, seen: 280}
+  - {term: "에서", verdict: 일반어, seen: 15}
+  - {term: "을", verdict: 일반어, seen: 34}
+  - {term: "메시지", verdict: 일반어, seen: 0}
+  - {term: "않", verdict: 일반어, seen: 134}
+  - {term: "노드", verdict: 일반어, seen: 7}
+  - {term: "실행", verdict: 일반어, seen: 0}
+  - {term: "판정", verdict: 일반어, seen: 103}
+  - {term: "필드", verdict: 일반어, seen: 0}
+  - {term: "한", verdict: 일반어, seen: 41}
+  - {term: "확인", verdict: 일반어, seen: 259}
+  - {term: "값", verdict: 일반어, seen: 122}
+  - {term: "간", verdict: 일반어, seen: 29}
+  - {term: "실패", verdict: 일반어, seen: 107}
+  - {term: "구현", verdict: 일반어, seen: 227}
+  - {term: "측정", verdict: 일반어, seen: 0}
+  - {term: "는", verdict: 일반어, seen: 24}
+  - {term: "성공", verdict: 일반어, seen: 102}
+  - {term: "같", verdict: 일반어, seen: 104}
+  - {term: "계층", verdict: 일반어, seen: 0}
+  - {term: "기반", verdict: 일반어, seen: 0}
+  - {term: "절", verdict: 일반어, seen: 171}
+  - {term: "정", verdict: 일반어, seen: 60}
+  - {term: "표준", verdict: 일반어, seen: 530}
+  - {term: "상태", verdict: 일반어, seen: 50}
+  - {term: "경우", verdict: 일반어, seen: 7}
+  - {term: "망", verdict: 일반어, seen: 6}
+  - {term: "일치", verdict: 일반어, seen: 21}
+  - {term: "처리", verdict: 일반어, seen: 20}
+  - {term: "상위", verdict: 일반어, seen: 42}
+  - {term: "건", verdict: 일반어, seen: 26}
+  - {term: "두", verdict: 일반어, seen: 17}
+  - {term: "때", verdict: 일반어, seen: 8}
+  - {term: "대상", verdict: 일반어, seen: 355}
+  - {term: "적", verdict: 일반어, seen: 33}
+  - {term: "기본", verdict: 일반어, seen: 22}
+  - {term: "시점", verdict: 일반어, seen: 3}
+  - {term: "식", verdict: 일반어, seen: 0}
+  - {term: "지시", verdict: 일반어, seen: 1}
+  - {term: "단계", verdict: 일반어, seen: 85}
+  - {term: "규정", verdict: 일반어, seen: 66}
+  - {term: "은", verdict: 일반어, seen: 45}
+  - {term: "항목", verdict: 일반어, seen: 21}
+  - {term: "목록", verdict: 일반어, seen: 475}
+  - {term: "개", verdict: 일반어, seen: 10}
+  - {term: "와", verdict: 일반어, seen: 42}
+  - {term: "뒤", verdict: 일반어, seen: 13}
+  - {term: "하위", verdict: 일반어, seen: 11}
+  - {term: "범위", verdict: 일반어, seen: 261}
+  - {term: "해당", verdict: 일반어, seen: 176}
+  - {term: "수행", verdict: 일반어, seen: 13}
+  - {term: "연결", verdict: 일반어, seen: 57}
+  - {term: "요청", verdict: 일반어, seen: 0}
+  - {term: "관점", verdict: 일반어, seen: 0}
+  - {term: "종", verdict: 일반어, seen: 2}
+  - {term: "하", verdict: 일반어, seen: 69}
+  - {term: "하나", verdict: 일반어, seen: 9}
+  - {term: "자원", verdict: 일반어, seen: 14}
+  - {term: "다", verdict: 일반어, seen: 19}
+  - {term: "상향", verdict: 일반어, seen: 9}
+  - {term: "함께", verdict: 일반어, seen: 23}
+  - {term: "교환", verdict: 일반어, seen: 4}
+  - {term: "복구", verdict: 일반어, seen: 0}
+  - {term: "시간", verdict: 일반어, seen: 1}
+  - {term: "본문", verdict: 일반어, seen: 136}
+  - {term: "데이터", verdict: 일반어, seen: 39}
+  - {term: "경", verdict: 일반어, seen: 125}
+  - {term: "아니라", verdict: 일반어, seen: 5}
+  - {term: "쪽", verdict: 일반어, seen: 0}
+  - {term: "동작", verdict: 일반어, seen: 16}
+  - {term: "식별자", verdict: 일반어, seen: 1}
+  - {term: "이벤트", verdict: 일반어, seen: 0}
+  - {term: "받", verdict: 일반어, seen: 3}
+  - {term: "자리", verdict: 일반어, seen: 52}
+  - {term: "준비", verdict: 일반어, seen: 2}
+  - {term: "정보", verdict: 일반어, seen: 18}
+  - {term: "알린", verdict: 일반어, seen: 0}
+  - {term: "다른", verdict: 일반어, seen: 89}
+  - {term: "둔", verdict: 일반어, seen: 6}
+  - {term: "또", verdict: 일반어, seen: 30}
+  - {term: "수신", verdict: 일반어, seen: 0}
+  - {term: "신호", verdict: 일반어, seen: 3}
+  - {term: "보내", verdict: 일반어, seen: 0}
+  - {term: "않고", verdict: 일반어, seen: 2}
+  - {term: "여부", verdict: 일반어, seen: 131}
+  - {term: "문서", verdict: 일반어, seen: 101}
+  - {term: "사", verdict: 일반어, seen: 29}
+  - {term: "어느", verdict: 일반어, seen: 42}
+  - {term: "자기", verdict: 일반어, seen: 6}
+  - {term: "과", verdict: 일반어, seen: 14}
+  - {term: "그룹", verdict: 일반어, seen: 3}
+  - {term: "배치", verdict: 일반어, seen: 29}
+  - {term: "완료", verdict: 일반어, seen: 57}
+  - {term: "있으면", verdict: 일반어, seen: 6}
+  - {term: "으", verdict: 일반어, seen: 0}
+  - {term: "저장", verdict: 일반어, seen: 0}
+  - {term: "유지", verdict: 일반어, seen: 0}
+  - {term: "상", verdict: 일반어, seen: 0}
+  - {term: "있고", verdict: 일반어, seen: 14}
+  - {term: "주파수", verdict: 일반어, seen: 1}
+  - {term: "지원", verdict: 일반어, seen: 2}
+  - {term: "빔", verdict: 일반어, seen: 0}
+  - {term: "중", verdict: 일반어, seen: 6}
+  - {term: "확장", verdict: 일반어, seen: 0}
+  - {term: "담", verdict: 일반어, seen: 3}
+  - {term: "선택", verdict: 일반어, seen: 13}
+  - {term: "넘", verdict: 일반어, seen: 1}
+  - {term: "무엇", verdict: 일반어, seen: 3}
+  - {term: "보낸", verdict: 일반어, seen: 0}
+  - {term: "수집", verdict: 일반어, seen: 613}
+  - {term: "인", verdict: 일반어, seen: 151}
+  - {term: "기능", verdict: 일반어, seen: 5}
+  - {term: "못", verdict: 일반어, seen: 265}
+  - {term: "예", verdict: 일반어, seen: 0}
+  - {term: "요구", verdict: 일반어, seen: 9}
+  - {term: "활성", verdict: 일반어, seen: 140}
+  - {term: "가지", verdict: 일반어, seen: 2}
+  - {term: "따라", verdict: 일반어, seen: 2}
+  - {term: "쓰", verdict: 일반어, seen: 0}
+  - {term: "올린", verdict: 일반어, seen: 0}
+  - {term: "참조", verdict: 일반어, seen: 24}
+  - {term: "대", verdict: 일반어, seen: 0}
+  - {term: "모두", verdict: 일반어, seen: 13}
+  - {term: "시작", verdict: 일반어, seen: 2}
+  - {term: "시험", verdict: 과번역, seen: 0, replacement: "테스트",
+     reason: "이 프로젝트의 생성 문서에서는 같은 담당·절차를 '테스트'로 통일한다"}
+  - {term: "않으면", verdict: 일반어, seen: 0}
+  - {term: "전", verdict: 일반어, seen: 18}
+  - {term: "접속", verdict: 일반어, seen: 0}
+  - {term: "개시", verdict: 일반어, seen: 2}
+  - {term: "응답", verdict: 일반어, seen: 0}
+  - {term: "능력", verdict: 일반어, seen: 0}
+  - {term: "새", verdict: 일반어, seen: 15}
+  - {term: "방식", verdict: 일반어, seen: 2}
+  - {term: "아래", verdict: 일반어, seen: 39}
+  - {term: "용", verdict: 일반어, seen: 0}
+  - {term: "해야", verdict: 일반어, seen: 18}
+  - {term: "각각", verdict: 일반어, seen: 8}
+  - {term: "규격", verdict: 일반어, seen: 4}
+  - {term: "다시", verdict: 일반어, seen: 2}
+  - {term: "도", verdict: 일반어, seen: 14}
+  - {term: "전제", verdict: 일반어, seen: 16}
+  - {term: "주기", verdict: 일반어, seen: 0}
+  - {term: "지점", verdict: 일반어, seen: 12}
+  - {term: "필요", verdict: 일반어, seen: 52}
+  - {term: "갈리", verdict: 일반어, seen: 0}
+  - {term: "밖", verdict: 일반어, seen: 66}
+  - {term: "위", verdict: 일반어, seen: 8}
+  - {term: "최대", verdict: 일반어, seen: 20}
+  - {term: "단위", verdict: 일반어, seen: 5}
+  - {term: "둘", verdict: 일반어, seen: 4}
+  - {term: "묶", verdict: 일반어, seen: 1}
+  - {term: "실어", verdict: 일반어, seen: 0}
+  - {term: "잇", verdict: 일반어, seen: 1}
+  - {term: "전달", verdict: 일반어, seen: 6}
+  - {term: "주고받", verdict: 일반어, seen: 16}
+  - {term: "지연", verdict: 일반어, seen: 2}
+  - {term: "고른", verdict: 일반어, seen: 0}
+  - {term: "된", verdict: 일반어, seen: 3}
+  - {term: "받아", verdict: 일반어, seen: 5}
+  - {term: "앞", verdict: 일반어, seen: 2}
+  - {term: "키", verdict: 일반어, seen: 1}
+  - {term: "하향", verdict: 일반어, seen: 0}
+  - {term: "해제", verdict: 일반어, seen: 0}
+  - {term: "더", verdict: 일반어, seen: 3}
+  - {term: "아니오", verdict: 일반어, seen: 2}
+  - {term: "이름", verdict: 일반어, seen: 40}
+  - {term: "자체", verdict: 일반어, seen: 1}
+  - {term: "첫", verdict: 일반어, seen: 9}
+  - {term: "확보", verdict: 일반어, seen: 2}
+  - {term: "가리키", verdict: 일반어, seen: 1}
+  - {term: "가리킬", verdict: 일반어, seen: 1}
+  - {term: "곧", verdict: 일반어, seen: 1}
+  - {term: "구간", verdict: 일반어, seen: 34}
+  - {term: "동기", verdict: 일반어, seen: 0}
+  - {term: "보안", verdict: 일반어, seen: 0}
+  - {term: "수단", verdict: 일반어, seen: 2}
+  - {term: "쓴", verdict: 일반어, seen: 3}
+  - {term: "주체", verdict: 일반어, seen: 38}
+  - {term: "조직", verdict: 일반어, seen: 1}
+  - {term: "통지", verdict: 일반어, seen: 0}
+  - {term: "기준", verdict: 일반어, seen: 3}
+  - {term: "따", verdict: 일반어, seen: 3}
+  - {term: "마친", verdict: 일반어, seen: 0}
+  - {term: "문맥", verdict: 일반어, seen: 0}
+  - {term: "미리", verdict: 일반어, seen: 0}
+  - {term: "소스", verdict: 일반어, seen: 0}
+  - {term: "실려", verdict: 일반어, seen: 0}
+  - {term: "없으면", verdict: 일반어, seen: 5}
+  - {term: "이고", verdict: 일반어, seen: 5}
+  - {term: "전송", verdict: 일반어, seen: 6}
+  - {term: "전체", verdict: 일반어, seen: 33}
+  - {term: "가진", verdict: 일반어, seen: 1}
+  - {term: "각", verdict: 일반어, seen: 14}
+  - {term: "방향", verdict: 일반어, seen: 6}
+  - {term: "별", verdict: 일반어, seen: 46}
+  - {term: "실제", verdict: 일반어, seen: 93}
+  - {term: "쓰고", verdict: 일반어, seen: 0}
+  - {term: "알리고", verdict: 일반어, seen: 0}
+  - {term: "어떤", verdict: 일반어, seen: 0}
+  - {term: "제어", verdict: 일반어, seen: 2}
+  - {term: "관련", verdict: 일반어, seen: 2}
+  - {term: "때문", verdict: 일반어, seen: 24}
+  - {term: "붙", verdict: 일반어, seen: 0}
+  - {term: "세", verdict: 일반어, seen: 7}
+  - {term: "순서", verdict: 일반어, seen: 20}
+  - {term: "아니", verdict: 일반어, seen: 40}
+  - {term: "알려진", verdict: 일반어, seen: 0}
+  - {term: "유효", verdict: 일반어, seen: 5}
+  - {term: "이면", verdict: 일반어, seen: 6}
+  - {term: "표현", verdict: 일반어, seen: 5}
+  - {term: "활성화", verdict: 일반어, seen: 0}
+  - {term: "갈린", verdict: 일반어, seen: 1}
+  - {term: "비활성", verdict: 일반어, seen: 137}
+  - {term: "설정돼", verdict: 일반어, seen: 0}
+  - {term: "실", verdict: 일반어, seen: 3}
+  - {term: "실린", verdict: 일반어, seen: 4}
+  - {term: "않았", verdict: 추출오류, seen: 14}
+  - {term: "여기", verdict: 일반어, seen: 3}
+  - {term: "종류", verdict: 일반어, seen: 10}
+  - {term: "직접", verdict: 일반어, seen: 9}
+  - {term: "타이머", verdict: 일반어, seen: 0}
+  - {term: "할", verdict: 일반어, seen: 2}
+  - {term: "행", verdict: 일반어, seen: 83}
+  - {term: "개수", verdict: 일반어, seen: 8}
+  - {term: "결정", verdict: 일반어, seen: 19}
+  - {term: "길", verdict: 일반어, seen: 11}
+  - {term: "대비", verdict: 일반어, seen: 1}
+  - {term: "대해", verdict: 일반어, seen: 4}
+  - {term: "마", verdict: 일반어, seen: 0}
+  - {term: "무선", verdict: 일반어, seen: 56}
+  - {term: "물리", verdict: 일반어, seen: 6}
+  - {term: "변수", verdict: 일반어, seen: 0}
+  - {term: "아니면", verdict: 일반어, seen: 0}
+  - {term: "예산", verdict: 일반어, seen: 0}
+  - {term: "유사", verdict: 일반어, seen: 1}
+  - {term: "최소", verdict: 일반어, seen: 1}
+  - {term: "태워", verdict: 일반어, seen: 0}
+  - {term: "판단", verdict: 일반어, seen: 8}
+  - {term: "하지", verdict: 일반어, seen: 0}
+  - {term: "후", verdict: 일반어, seen: 0}
+  - {term: "거", verdict: 일반어, seen: 0}
+  - {term: "그래서", verdict: 일반어, seen: 10}
+  - {term: "나온", verdict: 일반어, seen: 2}
+  - {term: "답", verdict: 일반어, seen: 12}
+  - {term: "동안", verdict: 일반어, seen: 0}
+  - {term: "뜻", verdict: 일반어, seen: 10}
+  - {term: "번호", verdict: 일반어, seen: 174}
+  - {term: "상대", verdict: 일반어, seen: 2}
+  - {term: "시스템", verdict: 일반어, seen: 2}
+  - {term: "알리", verdict: 일반어, seen: 24}
+  - {term: "인터페이스", verdict: 일반어, seen: 7}
+  - {term: "일부", verdict: 일반어, seen: 0}
+  - {term: "장", verdict: 일반어, seen: 63}
+  - {term: "중단", verdict: 일반어, seen: 0}
+  - {term: "진행", verdict: 일반어, seen: 1}
+  - {term: "폭", verdict: 일반어, seen: 2}
+  - {term: "표", verdict: 일반어, seen: 126}
+  - {term: "골라", verdict: 일반어, seen: 0}
+  - {term: "규범", verdict: 일반어, seen: 2}
+  - {term: "규칙", verdict: 일반어, seen: 15}
+  - {term: "그리고", verdict: 일반어, seen: 0}
+  - {term: "나머지", verdict: 일반어, seen: 4}
+  - {term: "남", verdict: 일반어, seen: 5}
+  - {term: "내린", verdict: 일반어, seen: 1}
+  - {term: "너무", verdict: 일반어, seen: 0}
+  - {term: "달리", verdict: 일반어, seen: 0}
+  - {term: "맞춘", verdict: 일반어, seen: 0}
+  - {term: "바뀌", verdict: 일반어, seen: 3}
+  - {term: "비트", verdict: 일반어, seen: 9}
+  - {term: "역", verdict: 일반어, seen: 0}
+  - {term: "올리고", verdict: 일반어, seen: 0}
+  - {term: "이미", verdict: 일반어, seen: 2}
+  - {term: "있지", verdict: 일반어, seen: 0}
+  - {term: "잰", verdict: 일반어, seen: 0}
+  - {term: "조건부", verdict: 일반어, seen: 2}
+  - {term: "준비해", verdict: 일반어, seen: 0}
+  - {term: "직후", verdict: 일반어, seen: 0}
+  - {term: "채널", verdict: 일반어, seen: 4}
+  - {term: "측정량", verdict: 일반어, seen: 6}
+  - {term: "하고", verdict: 일반어, seen: 0}
+  - {term: "남긴", verdict: 일반어, seen: 2}
+  - {term: "더해진", verdict: 일반어, seen: 0}
+  - {term: "든", verdict: 일반어, seen: 16}
+  - {term: "들어", verdict: 일반어, seen: 4}
+  - {term: "받지", verdict: 일반어, seen: 0}
+  - {term: "변경", verdict: 일반어, seen: 4}
+  - {term: "본", verdict: 일반어, seen: 1}
+  - {term: "시", verdict: 일반어, seen: 0}
+  - {term: "시각", verdict: 일반어, seen: 0}
+  - {term: "시그널링", verdict: 일반어, seen: 6}
+  - {term: "쓸", verdict: 일반어, seen: 0}
+  - {term: "열거", verdict: 일반어, seen: 0}
+  - {term: "인덱스", verdict: 일반어, seen: 3}
+  - {term: "재설정", verdict: 일반어, seen: 0}
+  - {term: "전력", verdict: 일반어, seen: 3}
+  - {term: "충족되면", verdict: 일반어, seen: 0}
+  - {term: "현재", verdict: 일반어, seen: 12}
+  - {term: "겹침", verdict: 일반어, seen: 4}
+  - {term: "그것", verdict: 일반어, seen: 0}
+  - {term: "그렇게", verdict: 일반어, seen: 1}
+  - {term: "끝난", verdict: 일반어, seen: 0}
+  - {term: "내", verdict: 일반어, seen: 1}
+  - {term: "내부", verdict: 일반어, seen: 0}
+  - {term: "담긴", verdict: 일반어, seen: 0}
+  - {term: "대신", verdict: 일반어, seen: 1}
+  - {term: "되", verdict: 일반어, seen: 1}
+  - {term: "되어", verdict: 일반어, seen: 0}
+  - {term: "들", verdict: 일반어, seen: 0}
+  - {term: "딸린", verdict: 일반어, seen: 0}
+  - {term: "만", verdict: 일반어, seen: 4}
+  - {term: "만족", verdict: 일반어, seen: 4}
+  - {term: "말", verdict: 일반어, seen: 8}
+  - {term: "보내고", verdict: 일반어, seen: 0}
+  - {term: "분석", verdict: 일반어, seen: 0}
+  - {term: "빠른", verdict: 일반어, seen: 0}
+  - {term: "사실", verdict: 일반어, seen: 2}
+  - {term: "약속", verdict: 일반어, seen: 0}
+  - {term: "얻어", verdict: 일반어, seen: 0}
+  - {term: "이유", verdict: 일반어, seen: 10}
+  - {term: "있어야", verdict: 일반어, seen: 1}
+  - {term: "저장해", verdict: 일반어, seen: 0}
+  - {term: "제목", verdict: 일반어, seen: 41}
+  - {term: "초", verdict: 일반어, seen: 0}
+  - {term: "트리거", verdict: 일반어, seen: 0}
+  - {term: "획득", verdict: 일반어, seen: 0}
+  - {term: "후속", verdict: 일반어, seen: 0}
+  - {term: "간격", verdict: 일반어, seen: 5}
+  - {term: "구성", verdict: 일반어, seen: 7}
+  - {term: "넘어간", verdict: 일반어, seen: 0}
+  - {term: "돌려준", verdict: 일반어, seen: 0}
+  - {term: "등", verdict: 일반어, seen: 1}
+  - {term: "마지막", verdict: 일반어, seen: 3}
+  - {term: "명령", verdict: 일반어, seen: 0}
+  - {term: "모든", verdict: 일반어, seen: 50}
+  - {term: "반송파", verdict: 일반어, seen: 0}
+  - {term: "밴드", verdict: 일반어, seen: 0}
+  - {term: "번", verdict: 일반어, seen: 70}
+  - {term: "아", verdict: 일반어, seen: 1}
+  - {term: "여러", verdict: 일반어, seen: 16}
+  - {term: "이동", verdict: 일반어, seen: 0}
+  - {term: "있어", verdict: 일반어, seen: 1}
+  - {term: "적었", verdict: 추출오류, seen: 120}
+  - {term: "정해", verdict: 일반어, seen: 2}
+  - {term: "지수", verdict: 일반어, seen: 6}
+  - {term: "진입", verdict: 일반어, seen: 0}
+  - {term: "찾지", verdict: 일반어, seen: 1}
+  - {term: "표시", verdict: 일반어, seen: 3}
+  - {term: "해석", verdict: 일반어, seen: 1}
+  - {term: "갭", verdict: 일반어, seen: 0}
+  - {term: "거쳐", verdict: 일반어, seen: 0}
+  - {term: "걸린", verdict: 일반어, seen: 0}
+  - {term: "검토", verdict: 일반어, seen: 3}
+  - {term: "검토했는데", verdict: 일반어, seen: 0}
+  - {term: "구분", verdict: 일반어, seen: 14}
+  - {term: "나", verdict: 일반어, seen: 4}
+  - {term: "나르", verdict: 일반어, seen: 0}
+  - {term: "나중", verdict: 일반어, seen: 0}
+  - {term: "동시", verdict: 일반어, seen: 5}
+  - {term: "두었", verdict: 추출오류, seen: 2}
+  - {term: "만들어", verdict: 일반어, seen: 0}
+  - {term: "만료", verdict: 일반어, seen: 0}
+  - {term: "맡", verdict: 일반어, seen: 1}
+  - {term: "무조건", verdict: 일반어, seen: 0}
+  - {term: "받았", verdict: 추출오류, seen: 0}
+  - {term: "배분", verdict: 일반어, seen: 0}
+  - {term: "보조", verdict: 일반어, seen: 0}
+  - {term: "부른", verdict: 일반어, seen: 0}
+  - {term: "비교", verdict: 일반어, seen: 14}
+  - {term: "사건", verdict: 일반어, seen: 56}
+  - {term: "선행", verdict: 일반어, seen: 10}
+  - {term: "실으면", verdict: 일반어, seen: 2}
+  - {term: "않으며", verdict: 일반어, seen: 0}
+  - {term: "얻", verdict: 일반어, seen: 0}
+  - {term: "오프셋", verdict: 일반어, seen: 10}
+  - {term: "옮겨", verdict: 일반어, seen: 0}
+  - {term: "이탈", verdict: 일반어, seen: 0}
+  - {term: "재", verdict: 일반어, seen: 0}
+  - {term: "정상", verdict: 일반어, seen: 9}
+  - {term: "조합", verdict: 일반어, seen: 0}
+  - {term: "준비하기", verdict: 일반어, seen: 0}
+  - {term: "지목", verdict: 일반어, seen: 9}
+  - {term: "집합", verdict: 일반어, seen: 17}
+  - {term: "차", verdict: 일반어, seen: 4}
+  - {term: "총량", verdict: 일반어, seen: 0}
+  - {term: "충족", verdict: 일반어, seen: 0}
+  - {term: "취소", verdict: 일반어, seen: 0}
+  - {term: "칸", verdict: 일반어, seen: 3}
+  - {term: "코어망", verdict: 일반어, seen: 0}
+  - {term: "포", verdict: 일반어, seen: 11}
+  - {term: "푸", verdict: 일반어, seen: 0}
+  - {term: "합", verdict: 일반어, seen: 5}
+  - {term: "회", verdict: 일반어, seen: 3}
+  - {term: "간주", verdict: 일반어, seen: 0}
+  - {term: "감지하면", verdict: 일반어, seen: 0}
+  - {term: "것인지", verdict: 일반어, seen: 0}
+  - {term: "경쟁", verdict: 일반어, seen: 2}
+  - {term: "구현하면", verdict: 일반어, seen: 0}
+  - {term: "기본값", verdict: 일반어, seen: 1}
+  - {term: "나타난", verdict: 일반어, seen: 0}
+  - {term: "남기", verdict: 일반어, seen: 0}
+  - {term: "남아", verdict: 일반어, seen: 1}
+  - {term: "논리채널", verdict: 일반어, seen: 0}
+  - {term: "늦", verdict: 일반어, seen: 0}
+  - {term: "다르", verdict: 일반어, seen: 4}
+  - {term: "단", verdict: 일반어, seen: 0}
+  - {term: "달려", verdict: 일반어, seen: 0}
+  - {term: "되돌아간", verdict: 일반어, seen: 0}
+  - {term: "들어온", verdict: 일반어, seen: 1}
+  - {term: "만드", verdict: 일반어, seen: 2}
+  - {term: "무선링크", verdict: 일반어, seen: 0}
+  - {term: "무시", verdict: 일반어, seen: 2}
+  - {term: "받아들이면", verdict: 일반어, seen: 0}
+  - {term: "받아들인", verdict: 일반어, seen: 0}
+  - {term: "부분", verdict: 일반어, seen: 1}
+  - {term: "빼면", verdict: 일반어, seen: 1}
+  - {term: "뺀", verdict: 일반어, seen: 2}
+  - {term: "사전", verdict: 일반어, seen: 0}
+  - {term: "상수", verdict: 일반어, seen: 0}
+  - {term: "송신", verdict: 일반어, seen: 2}
+  - {term: "수신했다고", verdict: 일반어, seen: 0}
+  - {term: "싣", verdict: 일반어, seen: 4}
+  - {term: "실패해", verdict: 일반어, seen: 0}
+  - {term: "언제", verdict: 일반어, seen: 0}
+  - {term: "얹", verdict: 일반어, seen: 0}
+  - {term: "없어", verdict: 일반어, seen: 33}
+  - {term: "오지", verdict: 일반어, seen: 0}
+  - {term: "올리", verdict: 일반어, seen: 0}
+  - {term: "의무", verdict: 일반어, seen: 12}
+  - {term: "이것", verdict: 일반어, seen: 0}
+  - {term: "이른", verdict: 일반어, seen: 0}
+  - {term: "이어진", verdict: 일반어, seen: 0}
+  - {term: "일반", verdict: 일반어, seen: 4}
+  - {term: "자신", verdict: 일반어, seen: 30}
+  - {term: "잘못", verdict: 일반어, seen: 4}
+  - {term: "재어", verdict: 일반어, seen: 0}
+  - {term: "저장값", verdict: 일반어, seen: 0}
+  - {term: "주", verdict: 일반어, seen: 3}
+  - {term: "지우지", verdict: 일반어, seen: 1}
+  - {term: "지운", verdict: 일반어, seen: 0}
+  - {term: "짝", verdict: 일반어, seen: 1}
+  - {term: "초기화", verdict: 일반어, seen: 0}
+  - {term: "통보", verdict: 일반어, seen: 0}
+  - {term: "판정이어야", verdict: 일반어, seen: 0}
+  - {term: "포트", verdict: 일반어, seen: 89}
+  - {term: "하기", verdict: 일반어, seen: 0}
+  - {term: "훑", verdict: 일반어, seen: 1}
+  - {term: "흐름", verdict: 일반어, seen: 0}
+  - {term: "가른", verdict: 일반어, seen: 0}
+  - {term: "가리킨", verdict: 일반어, seen: 2}
+  - {term: "갈리고", verdict: 일반어, seen: 0}
+  - {term: "갖", verdict: 일반어, seen: 1}
+  - {term: "갖고", verdict: 일반어, seen: 0}
+  - {term: "건너뛰", verdict: 일반어, seen: 0}
+  - {term: "건너뛰고", verdict: 일반어, seen: 0}
+  - {term: "계기", verdict: 일반어, seen: 0}
+  - {term: "계속", verdict: 일반어, seen: 0}
+  - {term: "공통", verdict: 일반어, seen: 5}
+  - {term: "구현해", verdict: 일반어, seen: 0}
+  - {term: "규정한다고", verdict: 일반어, seen: 0}
+  - {term: "그런", verdict: 일반어, seen: 1}
+  - {term: "그중", verdict: 일반어, seen: 0}
+  - {term: "기다리지", verdict: 일반어, seen: 0}
+  - {term: "기존", verdict: 일반어, seen: 1}
+  - {term: "까지", verdict: 일반어, seen: 2}
+  - {term: "나눠", verdict: 일반어, seen: 0}
+  - {term: "나뉘어", verdict: 일반어, seen: 9}
+  - {term: "나뉜", verdict: 일반어, seen: 0}
+  - {term: "나란히", verdict: 일반어, seen: 0}
+  - {term: "내려온", verdict: 일반어, seen: 0}
+  - {term: "넘기고", verdict: 일반어, seen: 0}
+  - {term: "넘긴", verdict: 일반어, seen: 1}
+  - {term: "넘어", verdict: 일반어, seen: 1}
+  - {term: "넘으면", verdict: 일반어, seen: 0}
+  - {term: "넣고", verdict: 일반어, seen: 0}
+  - {term: "논", verdict: 일반어, seen: 2}
+  - {term: "누", verdict: 일반어, seen: 3}
+  - {term: "더해", verdict: 일반어, seen: 0}
+  - {term: "더해지", verdict: 일반어, seen: 8}
+  - {term: "독립", verdict: 일반어, seen: 2}
+  - {term: "돌고", verdict: 일반어, seen: 0}
+  - {term: "되고", verdict: 일반어, seen: 0}
+  - {term: "되었", verdict: 추출오류, seen: 0}
+  - {term: "두고", verdict: 일반어, seen: 5}
+  - {term: "드", verdict: 일반어, seen: 0}
+  - {term: "들고", verdict: 일반어, seen: 1}
+  - {term: "들어간", verdict: 일반어, seen: 8}
+  - {term: "따른", verdict: 일반어, seen: 10}
+  - {term: "만료되면", verdict: 일반어, seen: 0}
+  - {term: "맞", verdict: 일반어, seen: 9}
+  - {term: "맞지", verdict: 일반어, seen: 4}
+  - {term: "맡긴", verdict: 일반어, seen: 0}
+  - {term: "멈춘", verdict: 일반어, seen: 0}
+  - {term: "멈춰야", verdict: 일반어, seen: 0}
+  - {term: "모", verdict: 일반어, seen: 7}
+  - {term: "받기", verdict: 일반어, seen: 0}
+  - {term: "받아들여진", verdict: 일반어, seen: 0}
+  - {term: "받으면", verdict: 일반어, seen: 0}
+  - {term: "받을지", verdict: 일반어, seen: 0}
+  - {term: "배경", verdict: 일반어, seen: 3}
+  - {term: "배수", verdict: 일반어, seen: 0}
+  - {term: "버퍼", verdict: 일반어, seen: 2}
+  - {term: "베어러", verdict: 일반어, seen: 0}
+  - {term: "보기", verdict: 일반어, seen: 1}
+  - {term: "보낼", verdict: 일반어, seen: 0}
+  - {term: "블록", verdict: 일반어, seen: 15}
+  - {term: "비활성화", verdict: 일반어, seen: 0}
+  - {term: "빠진", verdict: 일반어, seen: 3}
+  - {term: "사내", verdict: 일반어, seen: 7}
+  - {term: "사용자", verdict: 일반어, seen: 1}
+  - {term: "서빙", verdict: 일반어, seen: 0}
+  - {term: "성격", verdict: 일반어, seen: 5}
+  - {term: "세운", verdict: 일반어, seen: 1}
+  - {term: "수행되었으면", verdict: 일반어, seen: 0}
+  - {term: "쓰인", verdict: 일반어, seen: 1}
+  - {term: "아니었던", verdict: 일반어, seen: 0}
+  - {term: "아직", verdict: 일반어, seen: 8}
+  - {term: "앞서", verdict: 일반어, seen: 0}
+  - {term: "없고", verdict: 일반어, seen: 1}
+  - {term: "여기서", verdict: 일반어, seen: 2}
+  - {term: "오", verdict: 일반어, seen: 0}
+  - {term: "올라가고", verdict: 일반어, seen: 0}
+  - {term: "우선순위", verdict: 일반어, seen: 0}
+  - {term: "이루어질", verdict: 일반어, seen: 0}
+  - {term: "이어간", verdict: 일반어, seen: 0}
+  - {term: "이어서", verdict: 일반어, seen: 0}
+  - {term: "이어지고", verdict: 일반어, seen: 0}
+  - {term: "일", verdict: 일반어, seen: 4}
+  - {term: "읽힌", verdict: 일반어, seen: 0}
+  - {term: "잡", verdict: 일반어, seen: 0}
+  - {term: "적어", verdict: 일반어, seen: 2}
+  - {term: "적지", verdict: 일반어, seen: 2}
+  - {term: "전환이면", verdict: 일반어, seen: 0}
+  - {term: "제출", verdict: 일반어, seen: 2}
+  - {term: "종료", verdict: 일반어, seen: 1}
+  - {term: "지우", verdict: 일반어, seen: 1}
+  - {term: "직전", verdict: 일반어, seen: 0}
+  - {term: "참조신호", verdict: 일반어, seen: 0}
+  - {term: "채", verdict: 일반어, seen: 1}
+  - {term: "특정", verdict: 일반어, seen: 10}
+  - {term: "파라미터", verdict: 일반어, seen: 1}
+  - {term: "평면", verdict: 일반어, seen: 0}
+  - {term: "푼", verdict: 일반어, seen: 0}
+  - {term: "풀지", verdict: 일반어, seen: 0}
+  - {term: "하느냐", verdict: 일반어, seen: 0}
+  - {term: "하며", verdict: 일반어, seen: 5}
+  - {term: "한쪽", verdict: 일반어, seen: 0}
+  - {term: "허", verdict: 일반어, seen: 13}
+  - {term: "형태", verdict: 일반어, seen: 1}
+  - {term: "가능", verdict: 일반어, seen: 0}
+  - {term: "가르", verdict: 일반어, seen: 0}
+  - {term: "가정", verdict: 일반어, seen: 5}
+  - {term: "건드리", verdict: 일반어, seen: 0}
+  - {term: "건수", verdict: 일반어, seen: 10}
+  - {term: "걸쳐", verdict: 일반어, seen: 0}
+  - {term: "고를지", verdict: 일반어, seen: 0}
+  - {term: "고정", verdict: 일반어, seen: 0}
+  - {term: "구조", verdict: 일반어, seen: 0}
+  - {term: "구현하", verdict: 일반어, seen: 1}
+  - {term: "그때", verdict: 일반어, seen: 0}
+  - {term: "그렇지", verdict: 일반어, seen: 0}
+  - {term: "기고", verdict: 일반어, seen: 0}
+  - {term: "기다리", verdict: 일반어, seen: 0}
+  - {term: "끊김", verdict: 일반어, seen: 0}
+  - {term: "끝나", verdict: 일반어, seen: 0}
+  - {term: "나눈", verdict: 일반어, seen: 0}
+  - {term: "남고", verdict: 일반어, seen: 0}
+  - {term: "남기고", verdict: 일반어, seen: 0}
+  - {term: "내려", verdict: 일반어, seen: 0}
+  - {term: "다르면", verdict: 일반어, seen: 4}
+  - {term: "대역", verdict: 일반어, seen: 0}
+  - {term: "대응표", verdict: 일반어, seen: 0}
+  - {term: "더하기", verdict: 일반어, seen: 0}
+  - {term: "되돌려", verdict: 일반어, seen: 0}
+  - {term: "되돌리", verdict: 일반어, seen: 0}
+  - {term: "두면", verdict: 일반어, seen: 0}
+  - {term: "뒤집히", verdict: 일반어, seen: 0}
+  - {term: "들어가고", verdict: 일반어, seen: 0}
+  - {term: "리셋", verdict: 일반어, seen: 0}
+  - {term: "릴리스", verdict: 일반어, seen: 0}
+  - {term: "마찬가지", verdict: 일반어, seen: 0}
+  - {term: "목적", verdict: 일반어, seen: 0}
+  - {term: "묶여", verdict: 일반어, seen: 0}
+  - {term: "물릴", verdict: 일반어, seen: 0}
+  - {term: "바꾸", verdict: 일반어, seen: 0}
+  - {term: "바뀌면", verdict: 일반어, seen: 0}
+  - {term: "배", verdict: 일반어, seen: 0}
+  - {term: "번째", verdict: 일반어, seen: 0}
+  - {term: "보장", verdict: 일반어, seen: 0}
+  - {term: "부르", verdict: 일반어, seen: 1}
+  - {term: "분포", verdict: 일반어, seen: 5}
+  - {term: "붙였", verdict: 추출오류, seen: 1}
+  - {term: "붙지", verdict: 일반어, seen: 0}
+  - {term: "비로소", verdict: 일반어, seen: 0}
+  - {term: "비운", verdict: 일반어, seen: 0}
+  - {term: "비율", verdict: 일반어, seen: 5}
+  - {term: "빈", verdict: 일반어, seen: 6}
+  - {term: "빨리", verdict: 일반어, seen: 0}
+  - {term: "뿐", verdict: 일반어, seen: 0}
+  - {term: "생긴", verdict: 일반어, seen: 14}
+  - {term: "생성", verdict: 일반어, seen: 5}
+  - {term: "성공적", verdict: 일반어, seen: 0}
+  - {term: "셀이면", verdict: 일반어, seen: 0}
+  - {term: "수정", verdict: 일반어, seen: 1}
+  - {term: "수준", verdict: 일반어, seen: 4}
+  - {term: "수치", verdict: 일반어, seen: 6}
+  - {term: "슬롯", verdict: 일반어, seen: 0}
+  - {term: "시나리오", verdict: 일반어, seen: 3}
+  - {term: "시작하기", verdict: 일반어, seen: 7}
+  - {term: "실리", verdict: 일반어, seen: 0}
+  - {term: "쌍", verdict: 일반어, seen: 0}
+  - {term: "아니므", verdict: 일반어, seen: 1}
+  - {term: "아닌", verdict: 일반어, seen: 4}
+  - {term: "알려지지", verdict: 일반어, seen: 0}
+  - {term: "알리지", verdict: 일반어, seen: 0}
+  - {term: "약어", verdict: 일반어, seen: 3}
+  - {term: "어긋난", verdict: 일반어, seen: 1}
+  - {term: "어디서", verdict: 일반어, seen: 0}
+  - {term: "언제나", verdict: 일반어, seen: 0}
+  - {term: "여", verdict: 일반어, seen: 0}
+  - {term: "여덟", verdict: 일반어, seen: 0}
+  - {term: "열거값", verdict: 일반어, seen: 0}
+  - {term: "열쇠", verdict: 과번역, seen: 0, replacement: "Security Key", reason: "'보안 열쇠' 의 조각 — 표준이 정해 둔 이름은 Security Key 다"}
+  - {term: "예외", verdict: 일반어, seen: 5}
+  - {term: "올라", verdict: 일반어, seen: 0}
+  - {term: "올라간", verdict: 일반어, seen: 0}
+  - {term: "와야", verdict: 일반어, seen: 0}
+  - {term: "왜", verdict: 일반어, seen: 3}
+  - {term: "위해", verdict: 일반어, seen: 0}
+  - {term: "유효성", verdict: 일반어, seen: 0}
+  - {term: "유휴", verdict: 일반어, seen: 0}
+  - {term: "이력", verdict: 일반어, seen: 0}
+  - {term: "이루어진", verdict: 일반어, seen: 0}
+  - {term: "이어지", verdict: 일반어, seen: 1}
+  - {term: "일관되게", verdict: 일반어, seen: 0}
+  - {term: "있던", verdict: 일반어, seen: 28}
+  - {term: "있었다면", verdict: 일반어, seen: 0}
+  - {term: "있으며", verdict: 일반어, seen: 0}
+  - {term: "잡지", verdict: 일반어, seen: 0}
+  - {term: "잡히지", verdict: 일반어, seen: 2}
+  - {term: "잡힌", verdict: 일반어, seen: 0}
+  - {term: "장치", verdict: 일반어, seen: 1}
+  - {term: "적용해", verdict: 일반어, seen: 0}
+  - {term: "적합", verdict: 일반어, seen: 0}
+  - {term: "적합성", verdict: 일반어, seen: 2}
+  - {term: "적혀", verdict: 일반어, seen: 0}
+  - {term: "주면", verdict: 일반어, seen: 0}
+  - {term: "즉", verdict: 일반어, seen: 0}
+  - {term: "지시받", verdict: 일반어, seen: 0}
+  - {term: "지원한다고", verdict: 일반어, seen: 0}
+  - {term: "지정", verdict: 일반어, seen: 16}
+  - {term: "찾", verdict: 일반어, seen: 291}
+  - {term: "초기값", verdict: 일반어, seen: 0}
+  - {term: "측정값", verdict: 일반어, seen: 0}
+  - {term: "필요하", verdict: 일반어, seen: 36}
+  - {term: "하나라", verdict: 일반어, seen: 0}
+  - {term: "항", verdict: 일반어, seen: 0}
+  - {term: "가로지르", verdict: 일반어, seen: 1}
+  - {term: "가리지", verdict: 일반어, seen: 0}
+  - {term: "갈림", verdict: 일반어, seen: 0}
+  - {term: "감당", verdict: 일반어, seen: 0}
+  - {term: "같고", verdict: 일반어, seen: 3}
+  - {term: "같아진", verdict: 일반어, seen: 0}
+  - {term: "거치지", verdict: 일반어, seen: 0}
+  - {term: "거친", verdict: 일반어, seen: 1}
+  - {term: "걸", verdict: 일반어, seen: 0}
+  - {term: "걸리", verdict: 일반어, seen: 17}
+  - {term: "걸어", verdict: 일반어, seen: 0}
+  - {term: "검출", verdict: 일반어, seen: 0}
+  - {term: "것이면", verdict: 일반어, seen: 0}
+  - {term: "계산해", verdict: 일반어, seen: 0}
+  - {term: "계열", verdict: 일반어, seen: 61}
+  - {term: "계층당", verdict: 일반어, seen: 0}
+  - {term: "계층인", verdict: 일반어, seen: 0}
+  - {term: "고정값", verdict: 일반어, seen: 0}
+  - {term: "고정해", verdict: 일반어, seen: 0}
+  - {term: "고치", verdict: 일반어, seen: 0}
+  - {term: "골라졌", verdict: 일반어, seen: 2}
+  - {term: "곳", verdict: 일반어, seen: 2}
+  - {term: "공", verdict: 일반어, seen: 0}
+  - {term: "공백", verdict: 일반어, seen: 1}
+  - {term: "관", verdict: 일반어, seen: 0}
+  - {term: "관계", verdict: 일반어, seen: 9}
+  - {term: "관여", verdict: 일반어, seen: 0}
+  - {term: "귀속", verdict: 일반어, seen: 2}
+  - {term: "규정값", verdict: 일반어, seen: 3}
+  - {term: "그만큼", verdict: 일반어, seen: 1}
+  - {term: "그쪽", verdict: 일반어, seen: 0}
+  - {term: "기록해", verdict: 일반어, seen: 0}
+  - {term: "기반이면", verdict: 일반어, seen: 0}
+  - {term: "기술", verdict: 일반어, seen: 0}
+  - {term: "기지국", verdict: 일반어, seen: 0}
+  - {term: "기회", verdict: 일반어, seen: 0}
+  - {term: "깨졌", verdict: 일반어, seen: 0}
+  - {term: "깨진", verdict: 일반어, seen: 0}
+  - {term: "끄도록", verdict: 일반어, seen: 0}
+  - {term: "끊긴", verdict: 일반어, seen: 1}
+  - {term: "나가고", verdict: 일반어, seen: 0}
+  - {term: "나른", verdict: 일반어, seen: 0}
+  - {term: "나오", verdict: 일반어, seen: 0}
+  - {term: "낭비", verdict: 일반어, seen: 0}
+  - {term: "낮", verdict: 일반어, seen: 1}
+  - {term: "내려주고", verdict: 일반어, seen: 0}
+  - {term: "내려준", verdict: 일반어, seen: 0}
+  - {term: "내리고", verdict: 일반어, seen: 0}
+  - {term: "넘기면", verdict: 일반어, seen: 0}
+  - {term: "넘길", verdict: 일반어, seen: 0}
+  - {term: "넣으며", verdict: 일반어, seen: 0}
+  - {term: "놓인", verdict: 일반어, seen: 0}
+  - {term: "놓", verdict: 일반어, seen: 1}
+  - {term: "다루", verdict: 일반어, seen: 3}
+  - {term: "다룰", verdict: 일반어, seen: 0}
+  - {term: "다름", verdict: 일반어, seen: 0}
+  - {term: "단독", verdict: 일반어, seen: 0}
+  - {term: "단말에게서", verdict: 일반어, seen: 0}
+  - {term: "단일", verdict: 일반어, seen: 13}
+  - {term: "단축값", verdict: 일반어, seen: 0}
+  - {term: "닫혀", verdict: 일반어, seen: 0}
+  - {term: "닫힌", verdict: 일반어, seen: 0}
+  - {term: "달", verdict: 일반어, seen: 0}
+  - {term: "달라지", verdict: 일반어, seen: 0}
+  - {term: "담길", verdict: 일반어, seen: 0}
+  - {term: "담아", verdict: 일반어, seen: 0}
+  - {term: "닿아", verdict: 일반어, seen: 0}
+  - {term: "도출", verdict: 일반어, seen: 9}
+  - {term: "독립적", verdict: 일반어, seen: 0}
+  - {term: "돈", verdict: 일반어, seen: 0}
+  - {term: "돌려", verdict: 일반어, seen: 0}
+  - {term: "돌리", verdict: 일반어, seen: 0}
+  - {term: "동기화", verdict: 일반어, seen: 0}
+  - {term: "동작하", verdict: 일반어, seen: 0}
+  - {term: "되돌리게", verdict: 일반어, seen: 0}
+  - {term: "되돌린", verdict: 일반어, seen: 0}
+  - {term: "되돌림", verdict: 일반어, seen: 0}
+  - {term: "되돌아", verdict: 일반어, seen: 0}
+  - {term: "되지", verdict: 일반어, seen: 0}
+  - {term: "두어", verdict: 일반어, seen: 0}
+  - {term: "뒤처리", verdict: 일반어, seen: 0}
+  - {term: "들어오", verdict: 일반어, seen: 0}
+  - {term: "들어오고", verdict: 일반어, seen: 0}
+  - {term: "따르고", verdict: 일반어, seen: 0}
+  - {term: "딸려", verdict: 일반어, seen: 0}
+  - {term: "떨어졌", verdict: 일반어, seen: 0}
+  - {term: "똑같", verdict: 일반어, seen: 0}
+  - {term: "링크", verdict: 일반어, seen: 0}
+  - {term: "마스터", verdict: 일반어, seen: 0}
+  - {term: "만들도록", verdict: 일반어, seen: 0}
+  - {term: "만족한다고", verdict: 일반어, seen: 0}
+  - {term: "맞닿", verdict: 일반어, seen: 0}
+  - {term: "맞추면", verdict: 일반어, seen: 0}
+  - {term: "맞춰", verdict: 일반어, seen: 0}
+  - {term: "맡겨", verdict: 일반어, seen: 0}
+  - {term: "맡겨져", verdict: 일반어, seen: 0}
+  - {term: "매칭", verdict: 일반어, seen: 1}
+  - {term: "매핑", verdict: 일반어, seen: 40}
+  - {term: "맵", verdict: 일반어, seen: 3}
+  - {term: "머문", verdict: 일반어, seen: 0}
+  - {term: "먼저", verdict: 일반어, seen: 12}
+  - {term: "명시", verdict: 일반어, seen: 4}
+  - {term: "몇", verdict: 일반어, seen: 3}
+  - {term: "못하", verdict: 일반어, seen: 0}
+  - {term: "못하기", verdict: 일반어, seen: 0}
+  - {term: "못해", verdict: 일반어, seen: 0}
+  - {term: "무결성", verdict: 일반어, seen: 0}
+  - {term: "무관하게", verdict: 일반어, seen: 0}
+  - {term: "무너지", verdict: 일반어, seen: 0}
+  - {term: "묶인", verdict: 일반어, seen: 0}
+  - {term: "물리계층", verdict: 일반어, seen: 9}
+  - {term: "미루", verdict: 일반어, seen: 0}
+  - {term: "미확정", verdict: 일반어, seen: 1}
+  - {term: "바꾸기", verdict: 일반어, seen: 0}
+  - {term: "바꾼", verdict: 일반어, seen: 0}
+  - {term: "바꿔", verdict: 일반어, seen: 0}
+  - {term: "바뀌고", verdict: 일반어, seen: 0}
+  - {term: "바뀐", verdict: 일반어, seen: 0}
+  - {term: "박아", verdict: 일반어, seen: 0}
+  - {term: "반면", verdict: 일반어, seen: 0}
+  - {term: "받고", verdict: 일반어, seen: 0}
+  - {term: "배율", verdict: 일반어, seen: 0}
+  - {term: "버리지", verdict: 일반어, seen: 0}
+  - {term: "벗어난", verdict: 일반어, seen: 0}
+  - {term: "변경요청", verdict: 일반어, seen: 0}
+  - {term: "보고하", verdict: 일반어, seen: 0}
+  - {term: "보고하면", verdict: 일반어, seen: 0}
+  - {term: "보고했고", verdict: 일반어, seen: 0}
+  - {term: "보고했다면", verdict: 일반어, seen: 0}
+  - {term: "보내며", verdict: 일반어, seen: 0}
+  - {term: "보내야", verdict: 일반어, seen: 0}
+  - {term: "보내지", verdict: 일반어, seen: 0}
+  - {term: "보안키", verdict: 일반어, seen: 0}
+  - {term: "보유", verdict: 일반어, seen: 4}
+  - {term: "부르느냐", verdict: 일반어, seen: 0}
+  - {term: "분", verdict: 일반어, seen: 0}
+  - {term: "분기", verdict: 일반어, seen: 8}
+  - {term: "불확실성", verdict: 일반어, seen: 0}
+  - {term: "비주기", verdict: 일반어, seen: 0}
+  - {term: "비활성인", verdict: 일반어, seen: 0}
+  - {term: "빠지고", verdict: 일반어, seen: 0}
+  - {term: "빼", verdict: 일반어, seen: 0}
+  - {term: "빼고", verdict: 일반어, seen: 0}
+  - {term: "뺐", verdict: 일반어, seen: 2}
+  - {term: "사유", verdict: 일반어, seen: 5}
+  - {term: "산출", verdict: 일반어, seen: 0}
+  - {term: "살아나", verdict: 일반어, seen: 0}
+  - {term: "살아나지", verdict: 일반어, seen: 0}
+  - {term: "삼", verdict: 일반어, seen: 0}
+  - {term: "상정", verdict: 일반어, seen: 0}
+  - {term: "상황", verdict: 일반어, seen: 0}
+  - {term: "생략", verdict: 일반어, seen: 3}
+  - {term: "서브레이어", verdict: 일반어, seen: 6}
+  - {term: "서브헤더", verdict: 일반어, seen: 0}
+  - {term: "섞지", verdict: 일반어, seen: 0}
+  - {term: "설계", verdict: 일반어, seen: 2}
+  - {term: "설계했는데", verdict: 일반어, seen: 0}
+  - {term: "설정값", verdict: 일반어, seen: 0}
+  - {term: "설정대", verdict: 일반어, seen: 0}
+  - {term: "설정해", verdict: 일반어, seen: 0}
+  - {term: "세우지", verdict: 일반어, seen: 0}
+  - {term: "셀이면서", verdict: 일반어, seen: 0}
+  - {term: "셀인지", verdict: 일반어, seen: 0}
+  - {term: "손실", verdict: 일반어, seen: 0}
+  - {term: "수신되었다고", verdict: 일반어, seen: 0}
+  - {term: "수행해", verdict: 일반어, seen: 0}
+  - {term: "시작할지", verdict: 일반어, seen: 0}
+  - {term: "신고", verdict: 일반어, seen: 0}
+  - {term: "실패하", verdict: 일반어, seen: 0}
+  - {term: "실패하면", verdict: 일반어, seen: 0}
+  - {term: "실행하", verdict: 일반어, seen: 0}
+  - {term: "심볼", verdict: 일반어, seen: 91}
+  - {term: "쓰던", verdict: 일반어, seen: 0}
+  - {term: "쓰며", verdict: 일반어, seen: 0}
+  - {term: "쓰면", verdict: 일반어, seen: 0}
+  - {term: "쓸지", verdict: 일반어, seen: 0}
+  - {term: "아래이면", verdict: 일반어, seen: 0}
+  - {term: "아무것", verdict: 일반어, seen: 0}
+  - {term: "않았는데", verdict: 추출오류, seen: 0}
+  - {term: "알고리즘", verdict: 일반어, seen: 0}
+  - {term: "알려", verdict: 일반어, seen: 0}
+  - {term: "알릴", verdict: 일반어, seen: 0}
+  - {term: "알림", verdict: 일반어, seen: 0}
+  - {term: "앞뒤", verdict: 일반어, seen: 0}
+  - {term: "앞서야", verdict: 일반어, seen: 0}
+  - {term: "양쪽", verdict: 일반어, seen: 0}
+  - {term: "어긋나", verdict: 일반어, seen: 0}
+  - {term: "어디", verdict: 일반어, seen: 2}
+  - {term: "여유", verdict: 일반어, seen: 0}
+  - {term: "연관", verdict: 일반어, seen: 0}
+  - {term: "열리고", verdict: 일반어, seen: 0}
+  - {term: "올려", verdict: 일반어, seen: 0}
+  - {term: "올리면", verdict: 일반어, seen: 0}
+  - {term: "완전", verdict: 일반어, seen: 0}
+  - {term: "왕복", verdict: 일반어, seen: 0}
+  - {term: "요청대", verdict: 일반어, seen: 0}
+  - {term: "움직", verdict: 일반어, seen: 0}
+  - {term: "원문", verdict: 일반어, seen: 120}
+  - {term: "위해서", verdict: 일반어, seen: 0}
+  - {term: "유", verdict: 일반어, seen: 0}
+  - {term: "유형", verdict: 일반어, seen: 23}
+  - {term: "이나", verdict: 일반어, seen: 0}
+  - {term: "이동성", verdict: 일반어, seen: 0}
+  - {term: "이루어지고", verdict: 일반어, seen: 0}
+  - {term: "이뤄진", verdict: 일반어, seen: 0}
+  - {term: "이상일", verdict: 일반어, seen: 0}
+  - {term: "이전", verdict: 일반어, seen: 4}
+  - {term: "인정", verdict: 일반어, seen: 28}
+  - {term: "일어나", verdict: 일반어, seen: 0}
+  - {term: "일어난", verdict: 일반어, seen: 0}
+  - {term: "일어날", verdict: 일반어, seen: 0}
+  - {term: "일으키느냐", verdict: 일반어, seen: 0}
+  - {term: "읽", verdict: 일반어, seen: 8}
+  - {term: "읽었", verdict: 추출오류, seen: 1}
+  - {term: "임", verdict: 일반어, seen: 5}
+  - {term: "있게", verdict: 일반어, seen: 0}
+  - {term: "있다고", verdict: 일반어, seen: 0}
+  - {term: "있으므", verdict: 일반어, seen: 0}
+  - {term: "작", verdict: 일반어, seen: 0}
+  - {term: "작으면", verdict: 일반어, seen: 0}
+  - {term: "잡음비", verdict: 일반어, seen: 0}
+  - {term: "재시", verdict: 일반어, seen: 0}
+  - {term: "재전송", verdict: 일반어, seen: 0}
+  - {term: "전파", verdict: 일반어, seen: 0}
+  - {term: "전환해", verdict: 일반어, seen: 0}
+  - {term: "점", verdict: 일반어, seen: 0}
+  - {term: "접속망", verdict: 일반어, seen: 0}
+  - {term: "정규", verdict: 일반어, seen: 0}
+  - {term: "정리", verdict: 일반어, seen: 0}
+  - {term: "정작", verdict: 일반어, seen: 0}
+  - {term: "정하", verdict: 일반어, seen: 0}
+  - {term: "정하므", verdict: 일반어, seen: 0}
+  - {term: "제안", verdict: 일반어, seen: 59}
+  - {term: "조", verdict: 일반어, seen: 0}
+  - {term: "종단", verdict: 일반어, seen: 0}
+  - {term: "주기적", verdict: 일반어, seen: 0}
+  - {term: "주지", verdict: 일반어, seen: 0}
+  - {term: "준비인지", verdict: 일반어, seen: 0}
+  - {term: "줄여", verdict: 일반어, seen: 0}
+  - {term: "중계", verdict: 일반어, seen: 0}
+  - {term: "지금", verdict: 일반어, seen: 0}
+  - {term: "지우고", verdict: 일반어, seen: 0}
+  - {term: "지워지", verdict: 일반어, seen: 0}
+  - {term: "집계", verdict: 일반어, seen: 8}
+  - {term: "짚어", verdict: 일반어, seen: 0}
+  - {term: "짚지", verdict: 일반어, seen: 0}
+  - {term: "짝지어지고", verdict: 일반어, seen: 0}
+  - {term: "짝짓지", verdict: 일반어, seen: 0}
+  - {term: "쪽뿐", verdict: 일반어, seen: 0}
+  - {term: "쪽이든", verdict: 일반어, seen: 0}
+  - {term: "착각해", verdict: 일반어, seen: 0}
+  - {term: "찾고", verdict: 일반어, seen: 1}
+  - {term: "찾으면", verdict: 일반어, seen: 1}
+  - {term: "채우", verdict: 일반어, seen: 0}
+  - {term: "채우고", verdict: 일반어, seen: 0}
+  - {term: "채운", verdict: 일반어, seen: 0}
+  - {term: "책", verdict: 일반어, seen: 0}
+  - {term: "처리량", verdict: 일반어, seen: 0}
+  - {term: "처리이지", verdict: 일반어, seen: 0}
+  - {term: "총수", verdict: 일반어, seen: 1}
+  - {term: "켜", verdict: 일반어, seen: 0}
+  - {term: "키냐", verdict: 일반어, seen: 0}
+  - {term: "타", verdict: 일반어, seen: 0}
+  - {term: "타이밍", verdict: 일반어, seen: 0}
+  - {term: "태그", verdict: 일반어, seen: 10}
+  - {term: "통과하", verdict: 일반어, seen: 0}
+  - {term: "통과하려", verdict: 일반어, seen: 0}
+  - {term: "통과하면", verdict: 일반어, seen: 0}
+  - {term: "통째", verdict: 일반어, seen: 1}
+  - {term: "통틀어", verdict: 일반어, seen: 0}
+  - {term: "통틀어서", verdict: 일반어, seen: 0}
+  - {term: "통해", verdict: 일반어, seen: 0}
+  - {term: "트리거되면", verdict: 일반어, seen: 0}
+  - {term: "특성", verdict: 일반어, seen: 0}
+  - {term: "틀리면", verdict: 일반어, seen: 0}
+  - {term: "판", verdict: 일반어, seen: 0}
+  - {term: "판정하느냐", verdict: 일반어, seen: 0}
+  - {term: "편", verdict: 일반어, seen: 1}
+  - {term: "풀고", verdict: 일반어, seen: 0}
+  - {term: "풀되", verdict: 일반어, seen: 0}
+  - {term: "풀리면", verdict: 일반어, seen: 0}
+  - {term: "품질", verdict: 일반어, seen: 0}
+  - {term: "필요해지", verdict: 일반어, seen: 0}
+  - {term: "필터", verdict: 일반어, seen: 0}
+  - {term: "필터링", verdict: 일반어, seen: 0}
+  - {term: "하나하나", verdict: 일반어, seen: 0}
+  - {term: "하도록", verdict: 일반어, seen: 0}
+  - {term: "한정", verdict: 일반어, seen: 0}
+  - {term: "한해", verdict: 일반어, seen: 0}
+  - {term: "합쳐", verdict: 일반어, seen: 0}
+  - {term: "형식", verdict: 일반어, seen: 15}
+  - {term: "홀", verdict: 일반어, seen: 0}
+  - {term: "확인됐고", verdict: 일반어, seen: 3}
+  - {term: "확인해", verdict: 일반어, seen: 0}
+  - {term: "횟수", verdict: 일반어, seen: 0}
+  - {term: "후보이면", verdict: 일반어, seen: 0}
+  - {term: "히스테리시스", verdict: 일반어, seen: 0}
+  - {term: "가기", verdict: 일반어, seen: 0}
+  - {term: "가르지", verdict: 일반어, seen: 1}
+  - {term: "가면", verdict: 일반어, seen: 0}
+  - {term: "가운데", verdict: 일반어, seen: 34}
+  - {term: "가져가면", verdict: 일반어, seen: 0}
+  - {term: "가져갈", verdict: 일반어, seen: 0}
+  - {term: "간섭", verdict: 일반어, seen: 0}
+  - {term: "갈", verdict: 일반어, seen: 0}
+  - {term: "갈라져", verdict: 일반어, seen: 0}
+  - {term: "갈려", verdict: 일반어, seen: 0}
+  - {term: "갈지", verdict: 일반어, seen: 0}
+  - {term: "감싸", verdict: 일반어, seen: 0}
+  - {term: "값만큼", verdict: 일반어, seen: 0}
+  - {term: "값이면", verdict: 일반어, seen: 0}
+  - {term: "갖는다고", verdict: 일반어, seen: 0}
+  - {term: "갖지", verdict: 일반어, seen: 0}
+  - {term: "같아", verdict: 일반어, seen: 0}
+  - {term: "같으면", verdict: 일반어, seen: 0}
+  - {term: "개체", verdict: 일반어, seen: 0}
+  - {term: "거기", verdict: 일반어, seen: 0}
+  - {term: "거두", verdict: 일반어, seen: 0}
+  - {term: "거둘지", verdict: 일반어, seen: 0}
+  - {term: "건너뛸", verdict: 일반어, seen: 0}
+  - {term: "건너야", verdict: 일반어, seen: 0}
+  - {term: "걸게", verdict: 일반어, seen: 0}
+  - {term: "걸려", verdict: 일반어, seen: 0}
+  - {term: "검출되어야", verdict: 일반어, seen: 0}
+  - {term: "결과이므", verdict: 일반어, seen: 0}
+  - {term: "결합", verdict: 일반어, seen: 0}
+  - {term: "겹치", verdict: 일반어, seen: 1}
+  - {term: "고", verdict: 일반어, seen: 0}
+  - {term: "고르", verdict: 일반어, seen: 4}
+  - {term: "고르고", verdict: 일반어, seen: 0}
+  - {term: "고르면", verdict: 일반어, seen: 0}
+  - {term: "고정돼", verdict: 일반어, seen: 0}
+  - {term: "고쳐야", verdict: 일반어, seen: 0}
+  - {term: "고쳤", verdict: 일반어, seen: 0}
+  - {term: "고치지", verdict: 일반어, seen: 1}
+  - {term: "고친", verdict: 일반어, seen: 0}
+  - {term: "곱해", verdict: 일반어, seen: 0}
+  - {term: "공간", verdict: 일반어, seen: 0}
+  - {term: "공식", verdict: 일반어, seen: 1}
+  - {term: "공유", verdict: 일반어, seen: 25}
+  - {term: "관계인", verdict: 일반어, seen: 0}
+  - {term: "관리", verdict: 일반어, seen: 0}
+  - {term: "관찰되어야", verdict: 일반어, seen: 0}
+  - {term: "구분하기", verdict: 일반어, seen: 0}
+  - {term: "구현자", verdict: 일반어, seen: 1}
+  - {term: "권고", verdict: 일반어, seen: 0}
+  - {term: "규격상", verdict: 일반어, seen: 0}
+  - {term: "규약", verdict: 과번역, seen: 0, replacement: "프로토콜", reason: "표준이 정해 둔 이름은 Protocol 이다"}
+  - {term: "규정하", verdict: 일반어, seen: 0}
+  - {term: "규정하기", verdict: 일반어, seen: 9}
+  - {term: "그러나", verdict: 일반어, seen: 0}
+  - {term: "그전", verdict: 일반어, seen: 0}
+  - {term: "금지", verdict: 일반어, seen: 30}
+  - {term: "기간", verdict: 일반어, seen: 0}
+  - {term: "기다리면", verdict: 일반어, seen: 0}
+  - {term: "기록", verdict: 일반어, seen: 30}
+  - {term: "기획", verdict: 일반어, seen: 5}
+  - {term: "끄", verdict: 일반어, seen: 0}
+  - {term: "끝", verdict: 일반어, seen: 0}
+  - {term: "끝나면", verdict: 일반어, seen: 0}
+  - {term: "끝나지", verdict: 일반어, seen: 0}
+  - {term: "끝인", verdict: 일반어, seen: 0}
+  - {term: "나간", verdict: 일반어, seen: 1}
+  - {term: "나뉘고", verdict: 일반어, seen: 8}
+  - {term: "나란", verdict: 일반어, seen: 0}
+  - {term: "나면", verdict: 일반어, seen: 0}
+  - {term: "나열", verdict: 일반어, seen: 0}
+  - {term: "나오면", verdict: 일반어, seen: 0}
+  - {term: "나타나", verdict: 일반어, seen: 9}
+  - {term: "나타낸", verdict: 일반어, seen: 1}
+  - {term: "남길지", verdict: 일반어, seen: 0}
+  - {term: "남으면", verdict: 일반어, seen: 1}
+  - {term: "내려가며", verdict: 일반어, seen: 0}
+  - {term: "내려주면", verdict: 일반어, seen: 0}
+  - {term: "내보내", verdict: 일반어, seen: 0}
+  - {term: "넓", verdict: 일반어, seen: 1}
+  - {term: "넓어지", verdict: 일반어, seen: 0}
+  - {term: "넓어진", verdict: 일반어, seen: 0}
+  - {term: "넘겨", verdict: 일반어, seen: 0}
+  - {term: "넘지", verdict: 일반어, seen: 0}
+  - {term: "네트워크", verdict: 일반어, seen: 0}
+  - {term: "노드끼리", verdict: 일반어, seen: 0}
+  - {term: "느려진", verdict: 일반어, seen: 0}
+  - {term: "늘", verdict: 일반어, seen: 0}
+  - {term: "늘리", verdict: 일반어, seen: 0}
+  - {term: "다루지", verdict: 일반어, seen: 1}
+  - {term: "다섯", verdict: 일반어, seen: 0}
+  - {term: "다중", verdict: 일반어, seen: 0}
+  - {term: "다중화", verdict: 일반어, seen: 0}
+  - {term: "단말에게", verdict: 일반어, seen: 0}
+  - {term: "달라", verdict: 일반어, seen: 1}
+  - {term: "달라지고", verdict: 일반어, seen: 0}
+  - {term: "담기", verdict: 일반어, seen: 0}
+  - {term: "담당", verdict: 일반어, seen: 138}
+  - {term: "담당자", verdict: 일반어, seen: 3}
+  - {term: "담당자인지", verdict: 일반어, seen: 1}
+  - {term: "담당인지", verdict: 일반어, seen: 0}
+  - {term: "담았", verdict: 추출오류, seen: 0}
+  - {term: "담지", verdict: 일반어, seen: 1}
+  - {term: "대부분", verdict: 일반어, seen: 0}
+  - {term: "대체", verdict: 일반어, seen: 30}
+  - {term: "더해지고", verdict: 일반어, seen: 0}
+  - {term: "덧붙", verdict: 일반어, seen: 0}
+  - {term: "덧붙여", verdict: 일반어, seen: 0}
+  - {term: "데", verdict: 일반어, seen: 0}
+  - {term: "돌", verdict: 일반어, seen: 0}
+  - {term: "돌려주", verdict: 일반어, seen: 0}
+  - {term: "돌려주지", verdict: 일반어, seen: 0}
+  - {term: "돌릴지", verdict: 일반어, seen: 0}
+  - {term: "동반", verdict: 일반어, seen: 0}
+  - {term: "되돌리도록", verdict: 일반어, seen: 0}
+  - {term: "되돌아갈", verdict: 일반어, seen: 0}
+  - {term: "되돌아오", verdict: 일반어, seen: 0}
+  - {term: "되돌아온", verdict: 일반어, seen: 0}
+  - {term: "되풀이할지", verdict: 일반어, seen: 0}
+  - {term: "될", verdict: 일반어, seen: 0}
+  - {term: "됨", verdict: 일반어, seen: 0}
+  - {term: "두려", verdict: 일반어, seen: 0}
+  - {term: "두어야", verdict: 일반어, seen: 0}
+  - {term: "두었고", verdict: 추출오류, seen: 0}
+  - {term: "두었으면", verdict: 일반어, seen: 0}
+  - {term: "뒤따르", verdict: 일반어, seen: 0}
+  - {term: "뒤지면", verdict: 일반어, seen: 0}
+  - {term: "뒤진", verdict: 일반어, seen: 0}
+  - {term: "뒤집힌", verdict: 일반어, seen: 0}
+  - {term: "뒤쪽", verdict: 일반어, seen: 1}
+  - {term: "들어가야", verdict: 일반어, seen: 0}
+  - {term: "들어갔", verdict: 일반어, seen: 0}
+  - {term: "들어오지", verdict: 일반어, seen: 0}
+  - {term: "들어올지", verdict: 일반어, seen: 0}
+  - {term: "들어왔", verdict: 추출오류, seen: 0}
+  - {term: "따라서", verdict: 일반어, seen: 1}
+  - {term: "떨어지", verdict: 일반어, seen: 0}
+  - {term: "라고", verdict: 일반어, seen: 0}
+  - {term: "류", verdict: 일반어, seen: 0}
+  - {term: "마치면", verdict: 일반어, seen: 0}
+  - {term: "만든", verdict: 일반어, seen: 10}
+  - {term: "만들어진", verdict: 일반어, seen: 0}
+  - {term: "만들지", verdict: 일반어, seen: 0}
+  - {term: "만족되면", verdict: 일반어, seen: 0}
+  - {term: "만족하면", verdict: 일반어, seen: 4}
+  - {term: "만족해", verdict: 일반어, seen: 0}
+  - {term: "만큼", verdict: 일반어, seen: 0}
+  - {term: "많", verdict: 일반어, seen: 1}
+  - {term: "말고", verdict: 일반어, seen: 0}
+  - {term: "맞아", verdict: 일반어, seen: 0}
+  - {term: "맞아야", verdict: 일반어, seen: 0}
+  - {term: "맞으면", verdict: 일반어, seen: 0}
+  - {term: "맡기지", verdict: 일반어, seen: 0}
+  - {term: "맡길", verdict: 일반어, seen: 0}
+  - {term: "매달린", verdict: 일반어, seen: 0}
+  - {term: "매여", verdict: 일반어, seen: 0}
+  - {term: "멈추고", verdict: 일반어, seen: 0}
+  - {term: "멈춰", verdict: 일반어, seen: 0}
+  - {term: "메시지나", verdict: 일반어, seen: 0}
+  - {term: "메우지", verdict: 일반어, seen: 1}
+  - {term: "명시해", verdict: 일반어, seen: 0}
+  - {term: "모드", verdict: 일반어, seen: 30}
+  - {term: "모르", verdict: 일반어, seen: 1}
+  - {term: "모자라면", verdict: 일반어, seen: 0}
+  - {term: "무관하", verdict: 일반어, seen: 0}
+  - {term: "무시하면", verdict: 일반어, seen: 0}
+  - {term: "무엇이냐", verdict: 일반어, seen: 0}
+  - {term: "묶어", verdict: 일반어, seen: 0}
+  - {term: "문제", verdict: 일반어, seen: 0}
+  - {term: "물고", verdict: 일반어, seen: 0}
+  - {term: "물리량", verdict: 일반어, seen: 0}
+  - {term: "물리채널", verdict: 일반어, seen: 0}
+  - {term: "물어볼", verdict: 일반어, seen: 0}
+  - {term: "뭉뚱그릴", verdict: 일반어, seen: 0}
+  - {term: "밀리미터파", verdict: 일반어, seen: 0}
+  - {term: "밀리초", verdict: 일반어, seen: 0}
+  - {term: "및", verdict: 일반어, seen: 3}
+  - {term: "바꾸지", verdict: 일반어, seen: 0}
+  - {term: "바뀔", verdict: 일반어, seen: 0}
+  - {term: "바이트열", verdict: 일반어, seen: 0}
+  - {term: "반대쪽", verdict: 일반어, seen: 0}
+  - {term: "반복", verdict: 일반어, seen: 0}
+  - {term: "반영", verdict: 일반어, seen: 3}
+  - {term: "반영하", verdict: 일반어, seen: 0}
+  - {term: "반영하려면", verdict: 일반어, seen: 0}
+  - {term: "반정적", verdict: 일반어, seen: 0}
+  - {term: "받아야", verdict: 일반어, seen: 0}
+  - {term: "받으므", verdict: 일반어, seen: 0}
+  - {term: "받친", verdict: 일반어, seen: 1}
+  - {term: "밝힌", verdict: 일반어, seen: 0}
+  - {term: "방법", verdict: 일반어, seen: 0}
+  - {term: "방송", verdict: 일반어, seen: 0}
+  - {term: "배치든", verdict: 일반어, seen: 0}
+  - {term: "백홀", verdict: 일반어, seen: 0}
+  - {term: "버리", verdict: 일반어, seen: 0}
+  - {term: "버린", verdict: 일반어, seen: 0}
+  - {term: "변", verdict: 일반어, seen: 0}
+  - {term: "별개", verdict: 일반어, seen: 2}
+  - {term: "보", verdict: 일반어, seen: 1}
+  - {term: "보게", verdict: 일반어, seen: 0}
+  - {term: "보고량", verdict: 일반어, seen: 0}
+  - {term: "보고하게", verdict: 일반어, seen: 0}
+  - {term: "보고할지", verdict: 일반어, seen: 0}
+  - {term: "보관", verdict: 일반어, seen: 0}
+  - {term: "보내기", verdict: 일반어, seen: 0}
+  - {term: "보냈", verdict: 일반어, seen: 0}
+  - {term: "보냈고", verdict: 일반어, seen: 0}
+  - {term: "보인", verdict: 일반어, seen: 2}
+  - {term: "보통", verdict: 일반어, seen: 1}
+  - {term: "보호", verdict: 일반어, seen: 0}
+  - {term: "복조", verdict: 일반어, seen: 1}
+  - {term: "볼", verdict: 일반어, seen: 0}
+  - {term: "볼지", verdict: 일반어, seen: 0}
+  - {term: "부대역", verdict: 일반어, seen: 0}
+  - {term: "부른다고", verdict: 일반어, seen: 0}
+  - {term: "부터", verdict: 일반어, seen: 1}
+  - {term: "분담", verdict: 일반어, seen: 0}
+  - {term: "분산", verdict: 일반어, seen: 0}
+  - {term: "붙어", verdict: 일반어, seen: 0}
+  - {term: "비", verdict: 일반어, seen: 0}
+  - {term: "비롯", verdict: 일반어, seen: 0}
+  - {term: "비어", verdict: 일반어, seen: 4}
+  - {term: "비워", verdict: 일반어, seen: 0}
+  - {term: "비주기적", verdict: 일반어, seen: 0}
+  - {term: "빌려", verdict: 일반어, seen: 0}
+  - {term: "빠지", verdict: 일반어, seen: 0}
+  - {term: "뽑지", verdict: 일반어, seen: 0}
+  - {term: "사라진", verdict: 일반어, seen: 0}
+  - {term: "사항", verdict: 일반어, seen: 0}
+  - {term: "살려", verdict: 일반어, seen: 0}
+  - {term: "살아", verdict: 일반어, seen: 0}
+  - {term: "삼아", verdict: 일반어, seen: 0}
+  - {term: "상대편인", verdict: 일반어, seen: 0}
+  - {term: "상수값", verdict: 일반어, seen: 0}
+  - {term: "생략하기", verdict: 일반어, seen: 0}
+  - {term: "서든", verdict: 일반어, seen: 0}
+  - {term: "서비스", verdict: 일반어, seen: 0}
+  - {term: "서비스하던", verdict: 일반어, seen: 0}
+  - {term: "섞어", verdict: 일반어, seen: 0}
+  - {term: "섞이면", verdict: 일반어, seen: 0}
+  - {term: "선택이나", verdict: 일반어, seen: 0}
+  - {term: "선후", verdict: 일반어, seen: 0}
+  - {term: "설정되면", verdict: 일반어, seen: 0}
+  - {term: "설정하면", verdict: 일반어, seen: 0}
+  - {term: "성공하면", verdict: 일반어, seen: 0}
+  - {term: "세고", verdict: 일반어, seen: 1}
+  - {term: "세기", verdict: 일반어, seen: 0}
+  - {term: "세우고", verdict: 일반어, seen: 1}
+  - {term: "세울", verdict: 일반어, seen: 0}
+  - {term: "세워", verdict: 일반어, seen: 0}
+  - {term: "세워야", verdict: 일반어, seen: 0}
+  - {term: "셀당", verdict: 일반어, seen: 0}
+  - {term: "셀이려면", verdict: 일반어, seen: 0}
+  - {term: "소속", verdict: 일반어, seen: 8}
+  - {term: "수만큼", verdict: 일반어, seen: 0}
+  - {term: "수식", verdict: 일반어, seen: 0}
+  - {term: "수행되었고", verdict: 추출오류, seen: 0}
+  - {term: "수행하므", verdict: 일반어, seen: 0}
+  - {term: "수행할지", verdict: 일반어, seen: 0}
+  - {term: "순위", verdict: 일반어, seen: 2}
+  - {term: "숫자", verdict: 일반어, seen: 0}
+  - {term: "스케줄링", verdict: 일반어, seen: 0}
+  - {term: "시도할지", verdict: 일반어, seen: 0}
+  - {term: "시키", verdict: 일반어, seen: 0}
+  - {term: "싣고", verdict: 일반어, seen: 0}
+  - {term: "싣지", verdict: 일반어, seen: 1}
+  - {term: "실렸", verdict: 일반어, seen: 1}
+  - {term: "실리고", verdict: 일반어, seen: 0}
+  - {term: "실시간", verdict: 일반어, seen: 0}
+  - {term: "실패나", verdict: 일반어, seen: 0}
+  - {term: "실행하면", verdict: 일반어, seen: 0}
+  - {term: "실행할지", verdict: 일반어, seen: 0}
+  - {term: "써서", verdict: 일반어, seen: 0}
+  - {term: "쓰려면", verdict: 일반어, seen: 0}
+  - {term: "쓰므", verdict: 일반어, seen: 0}
+  - {term: "아끼면", verdict: 일반어, seen: 0}
+  - {term: "아니고", verdict: 일반어, seen: 0}
+  - {term: "아니어서", verdict: 일반어, seen: 0}
+  - {term: "아키텍처", verdict: 일반어, seen: 0}
+  - {term: "않는다고", verdict: 일반어, seen: 0}
+  - {term: "않든", verdict: 일반어, seen: 0}
+  - {term: "않았고", verdict: 추출오류, seen: 3}
+  - {term: "않았으므", verdict: 추출오류, seen: 0}
+  - {term: "않은데", verdict: 일반어, seen: 0}
+  - {term: "알", verdict: 일반어, seen: 0}
+  - {term: "알아내", verdict: 일반어, seen: 0}
+  - {term: "알아내고", verdict: 일반어, seen: 0}
+  - {term: "알아채지", verdict: 일반어, seen: 0}
+  - {term: "암호", verdict: 일반어, seen: 0}
+  - {term: "암호화", verdict: 일반어, seen: 0}
+  - {term: "압축", verdict: 일반어, seen: 0}
+  - {term: "앞당기", verdict: 일반어, seen: 0}
+  - {term: "앞당길지", verdict: 일반어, seen: 0}
+  - {term: "앞선", verdict: 일반어, seen: 1}
+  - {term: "양", verdict: 일반어, seen: 0}
+  - {term: "어떻게", verdict: 일반어, seen: 0}
+  - {term: "얼마나", verdict: 일반어, seen: 0}
+  - {term: "얼마인지", verdict: 일반어, seen: 1}
+  - {term: "없기", verdict: 일반어, seen: 0}
+  - {term: "없어진", verdict: 일반어, seen: 1}
+  - {term: "없었", verdict: 추출오류, seen: 0}
+  - {term: "여전히", verdict: 일반어, seen: 0}
+  - {term: "엮여", verdict: 일반어, seen: 0}
+  - {term: "엮인", verdict: 일반어, seen: 0}
+  - {term: "연계", verdict: 일반어, seen: 0}
+  - {term: "연속", verdict: 일반어, seen: 0}
+  - {term: "열고", verdict: 일반어, seen: 0}
+  - {term: "열려면", verdict: 일반어, seen: 0}
+  - {term: "열릴", verdict: 일반어, seen: 0}
+  - {term: "열어", verdict: 일반어, seen: 3}
+  - {term: "옆", verdict: 일반어, seen: 0}
+  - {term: "옛", verdict: 일반어, seen: 0}
+  - {term: "오간", verdict: 일반어, seen: 0}
+  - {term: "올", verdict: 일반어, seen: 0}
+  - {term: "올라온", verdict: 일반어, seen: 0}
+  - {term: "올려줄", verdict: 일반어, seen: 0}
+  - {term: "올렸", verdict: 일반어, seen: 0}
+  - {term: "옮기고", verdict: 일반어, seen: 0}
+  - {term: "옮길", verdict: 일반어, seen: 0}
+  - {term: "와서", verdict: 일반어, seen: 0}
+  - {term: "완성", verdict: 일반어, seen: 4}
+  - {term: "외", verdict: 일반어, seen: 28}
+  - {term: "요건", verdict: 일반어, seen: 0}
+  - {term: "요구하", verdict: 일반어, seen: 0}
+  - {term: "요구하므", verdict: 일반어, seen: 0}
+  - {term: "용량", verdict: 일반어, seen: 0}
+  - {term: "우회", verdict: 일반어, seen: 0}
+  - {term: "원본", verdict: 일반어, seen: 1}
+  - {term: "원소", verdict: 일반어, seen: 1}
+  - {term: "위임해", verdict: 일반어, seen: 0}
+  - {term: "위치", verdict: 일반어, seen: 11}
+  - {term: "유일", verdict: 일반어, seen: 1}
+  - {term: "이기", verdict: 일반어, seen: 0}
+  - {term: "이내이면", verdict: 일반어, seen: 0}
+  - {term: "이득", verdict: 일반어, seen: 0}
+  - {term: "이라", verdict: 일반어, seen: 0}
+  - {term: "이루", verdict: 일반어, seen: 0}
+  - {term: "이루지", verdict: 일반어, seen: 0}
+  - {term: "이르", verdict: 일반어, seen: 0}
+  - {term: "이며", verdict: 일반어, seen: 10}
+  - {term: "이상", verdict: 일반어, seen: 1}
+  - {term: "이상이면", verdict: 일반어, seen: 0}
+  - {term: "이야기", verdict: 일반어, seen: 0}
+  - {term: "이어가며", verdict: 일반어, seen: 0}
+  - {term: "이어질", verdict: 일반어, seen: 0}
+  - {term: "이하인", verdict: 일반어, seen: 0}
+  - {term: "인접", verdict: 일반어, seen: 1}
+  - {term: "일곱", verdict: 일반어, seen: 0}
+  - {term: "일부러", verdict: 일반어, seen: 0}
+  - {term: "일어났", verdict: 일반어, seen: 0}
+  - {term: "임시", verdict: 일반어, seen: 0}
+  - {term: "있는데", verdict: 일반어, seen: 3}
+  - {term: "있되", verdict: 일반어, seen: 0}
+  - {term: "있었", verdict: 추출오류, seen: 0}
+  - {term: "있었으나", verdict: 추출오류, seen: 0}
+  - {term: "있으나", verdict: 일반어, seen: 0}
+  - {term: "있으니", verdict: 일반어, seen: 0}
+  - {term: "있을지", verdict: 일반어, seen: 0}
+  - {term: "자료", verdict: 일반어, seen: 1}
+  - {term: "자르지", verdict: 일반어, seen: 0}
+  - {term: "자리라", verdict: 일반어, seen: 0}
+  - {term: "작업", verdict: 일반어, seen: 1}
+  - {term: "잡기", verdict: 일반어, seen: 0}
+  - {term: "잡아", verdict: 일반어, seen: 0}
+  - {term: "잡을지", verdict: 일반어, seen: 0}
+  - {term: "재고", verdict: 일반어, seen: 0}
+  - {term: "재느냐", verdict: 일반어, seen: 0}
+  - {term: "재려고", verdict: 일반어, seen: 0}
+  - {term: "재선택", verdict: 일반어, seen: 0}
+  - {term: "재접속", verdict: 일반어, seen: 0}
+  - {term: "재지", verdict: 일반어, seen: 0}
+  - {term: "쟁점", verdict: 일반어, seen: 0}
+  - {term: "적어야", verdict: 일반어, seen: 1}
+  - {term: "적용되므", verdict: 일반어, seen: 0}
+  - {term: "적힌", verdict: 일반어, seen: 3}
+  - {term: "전부", verdict: 일반어, seen: 2}
+  - {term: "전혀", verdict: 일반어, seen: 0}
+  - {term: "정밀", verdict: 일반어, seen: 0}
+  - {term: "정수", verdict: 일반어, seen: 3}
+  - {term: "정식", verdict: 일반어, seen: 0}
+  - {term: "정의하", verdict: 일반어, seen: 0}
+  - {term: "정책", verdict: 일반어, seen: 0}
+  - {term: "정해지지", verdict: 일반어, seen: 0}
+  - {term: "제약", verdict: 일반어, seen: 1}
+  - {term: "조기", verdict: 일반어, seen: 0}
+  - {term: "조립", verdict: 일반어, seen: 0}
+  - {term: "조정", verdict: 일반어, seen: 0}
+  - {term: "존재", verdict: 일반어, seen: 1}
+  - {term: "종단되므", verdict: 일반어, seen: 0}
+  - {term: "좋다고", verdict: 일반어, seen: 0}
+  - {term: "주며", verdict: 일반어, seen: 0}
+  - {term: "주어지고", verdict: 일반어, seen: 0}
+  - {term: "주장", verdict: 일반어, seen: 9}
+  - {term: "주제", verdict: 일반어, seen: 1}
+  - {term: "준비하든", verdict: 일반어, seen: 0}
+  - {term: "준비할지", verdict: 일반어, seen: 0}
+  - {term: "줄", verdict: 일반어, seen: 4}
+  - {term: "줄이려고", verdict: 일반어, seen: 0}
+  - {term: "중심", verdict: 일반어, seen: 0}
+  - {term: "중앙", verdict: 일반어, seen: 0}
+  - {term: "중이던", verdict: 일반어, seen: 0}
+  - {term: "중인", verdict: 일반어, seen: 0}
+  - {term: "즉시", verdict: 일반어, seen: 0}
+  - {term: "지시받아", verdict: 일반어, seen: 0}
+  - {term: "지시할지", verdict: 일반어, seen: 0}
+  - {term: "지원하", verdict: 일반어, seen: 0}
+  - {term: "지원하면", verdict: 일반어, seen: 0}
+  - {term: "지정해", verdict: 일반어, seen: 0}
+  - {term: "지켜야", verdict: 일반어, seen: 0}
+  - {term: "진수", verdict: 일반어, seen: 0}
+  - {term: "짝지어진", verdict: 일반어, seen: 0}
+  - {term: "짧", verdict: 일반어, seen: 0}
+  - {term: "쪽에서든", verdict: 일반어, seen: 0}
+  - {term: "차례", verdict: 일반어, seen: 0}
+  - {term: "차지", verdict: 일반어, seen: 0}
+  - {term: "찾아", verdict: 일반어, seen: 1}
+  - {term: "찾아봤는데", verdict: 일반어, seen: 0}
+  - {term: "채워야", verdict: 일반어, seen: 0}
+  - {term: "처", verdict: 일반어, seen: 0}
+  - {term: "체계", verdict: 일반어, seen: 0}
+  - {term: "총계", verdict: 일반어, seen: 4}
+  - {term: "최대값", verdict: 일반어, seen: 0}
+  - {term: "최신", verdict: 일반어, seen: 0}
+  - {term: "최장", verdict: 일반어, seen: 0}
+  - {term: "추적", verdict: 일반어, seen: 1}
+  - {term: "출처", verdict: 일반어, seen: 3}
+  - {term: "충돌", verdict: 일반어, seen: 0}
+  - {term: "충분히", verdict: 일반어, seen: 0}
+  - {term: "충족되어야", verdict: 일반어, seen: 0}
+  - {term: "측정해", verdict: 일반어, seen: 0}
+  - {term: "켜고", verdict: 일반어, seen: 0}
+  - {term: "코어", verdict: 일반어, seen: 0}
+  - {term: "크기", verdict: 일반어, seen: 0}
+  - {term: "크면", verdict: 일반어, seen: 0}
+  - {term: "타면", verdict: 일반어, seen: 0}
+  - {term: "통", verdict: 일반어, seen: 0}
+  - {term: "통지뿐", verdict: 일반어, seen: 0}
+  - {term: "통칭", verdict: 일반어, seen: 0}
+  - {term: "통합", verdict: 일반어, seen: 0}
+  - {term: "특수셀", verdict: 일반어, seen: 0}
+  - {term: "틀린", verdict: 일반어, seen: 0}
+  - {term: "파생시키고", verdict: 일반어, seen: 0}
+  - {term: "판정할지", verdict: 일반어, seen: 0}
+  - {term: "판정해", verdict: 일반어, seen: 0}
+  - {term: "평가해", verdict: 일반어, seen: 0}
+  - {term: "폐기", verdict: 일반어, seen: 0}
+  - {term: "포함해", verdict: 일반어, seen: 0}
+  - {term: "풀", verdict: 일반어, seen: 0}
+  - {term: "풀게", verdict: 일반어, seen: 0}
+  - {term: "풀도록", verdict: 일반어, seen: 0}
+  - {term: "풀어", verdict: 일반어, seen: 0}
+  - {term: "프로토콜", verdict: 일반어, seen: 0}
+  - {term: "필수", verdict: 일반어, seen: 6}
+  - {term: "필요한지", verdict: 일반어, seen: 0}
+  - {term: "하나당", verdict: 일반어, seen: 0}
+  - {term: "하나뿐이면", verdict: 일반어, seen: 0}
+  - {term: "하나일", verdict: 일반어, seen: 0}
+  - {term: "한눈", verdict: 일반어, seen: 1}
+  - {term: "한다고", verdict: 일반어, seen: 0}
+  - {term: "한자리", verdict: 일반어, seen: 1}
+  - {term: "한편", verdict: 일반어, seen: 1}
+  - {term: "항목표", verdict: 일반어, seen: 0}
+  - {term: "해석해", verdict: 일반어, seen: 0}
+  - {term: "해제하되", verdict: 일반어, seen: 0}
+  - {term: "해제할지", verdict: 일반어, seen: 0}
+  - {term: "핵심", verdict: 일반어, seen: 0}
+  - {term: "행위", verdict: 일반어, seen: 2}
+  - {term: "향", verdict: 일반어, seen: 0}
+  - {term: "헤더", verdict: 일반어, seen: 0}
+  - {term: "형태이지", verdict: 일반어, seen: 0}
+  - {term: "혼동하면", verdict: 일반어, seen: 0}
+  - {term: "확보해", verdict: 일반어, seen: 0}
+  - {term: "확보했으면", verdict: 일반어, seen: 0}
+  - {term: "확인하기", verdict: 일반어, seen: 0}
+  - {term: "확인하면", verdict: 일반어, seen: 0}
+  - {term: "확정", verdict: 일반어, seen: 70}
+  - {term: "활동", verdict: 일반어, seen: 3}
+  - {term: "활동량이지", verdict: 일반어, seen: 1}
+  - {term: "활성하면", verdict: 일반어, seen: 0}
+  - {term: "활성화해", verdict: 일반어, seen: 0}
+  - {term: "후보일", verdict: 일반어, seen: 0}
+  - {term: "훑었고", verdict: 추출오류, seen: 0}
+  - {term: "값보", verdict: 일반어, seen: 0}
+  - {term: "같지", verdict: 일반어, seen: 0}
+  - {term: "곱하", verdict: 일반어, seen: 4}
+  - {term: "설정되", verdict: 일반어, seen: 0}
+  - {term: "셀마", verdict: 일반어, seen: 0}
+  - {term: "이지", verdict: 일반어, seen: 0}
+  - {term: "취하", verdict: 일반어, seen: 0}
+  - {term: "가능하", verdict: 일반어, seen: 0}
+  - {term: "걸리든", verdict: 일반어, seen: 0}
+  - {term: "걸리지", verdict: 일반어, seen: 0}
+  - {term: "검색어", verdict: 일반어, seen: 30}
+  - {term: "검색했는데", verdict: 일반어, seen: 0}
+  - {term: "단어", verdict: 일반어, seen: 7}
+  - {term: "드러나", verdict: 일반어, seen: 0}
+  - {term: "맞추지", verdict: 일반어, seen: 0}
+  - {term: "문서나", verdict: 일반어, seen: 30}
+  - {term: "보지", verdict: 일반어, seen: 1}
+  - {term: "사람", verdict: 일반어, seen: 3}
+  - {term: "수여서", verdict: 일반어, seen: 2}
+  - {term: "수집돼", verdict: 일반어, seen: 0}
+  - {term: "영역", verdict: 일반어, seen: 1}
+  - {term: "영향", verdict: 일반어, seen: 5}
+  - {term: "요소", verdict: 일반어, seen: 2}
+  - {term: "절인지", verdict: 일반어, seen: 0}
+  - {term: "추린", verdict: 일반어, seen: 1}
+  - {term: "축약", verdict: 일반어, seen: 0}
+  - {term: "피드백", verdict: 일반어, seen: 0}
+  - {term: "형식조차", verdict: 일반어, seen: 0}
+  - {term: "확인했고", verdict: 일반어, seen: 0}
+  - {term: "가까운", verdict: 일반어, seen: 0}
+  - {term: "가능성", verdict: 일반어, seen: 0}
+  - {term: "걸리면", verdict: 일반어, seen: 1}
+  - {term: "고유", verdict: 일반어, seen: 1}
+  - {term: "기각", verdict: 일반어, seen: 1}
+  - {term: "기계", verdict: 일반어, seen: 0}
+  - {term: "긴", verdict: 일반어, seen: 1}
+  - {term: "꼬리", verdict: 일반어, seen: 1}
+  - {term: "끝인지", verdict: 일반어, seen: 0}
+  - {term: "나오고", verdict: 일반어, seen: 0}
+  - {term: "나올", verdict: 일반어, seen: 1}
+  - {term: "내려둔", verdict: 일반어, seen: 0}
+  - {term: "내역", verdict: 일반어, seen: 2}
+  - {term: "넓히고", verdict: 일반어, seen: 0}
+  - {term: "넘겨야", verdict: 일반어, seen: 0}
+  - {term: "대소문자", verdict: 일반어, seen: 1}
+  - {term: "동일성", verdict: 일반어, seen: 0}
+  - {term: "두지", verdict: 일반어, seen: 3}
+  - {term: "등재", verdict: 일반어, seen: 1}
+  - {term: "떠온", verdict: 일반어, seen: 0}
+  - {term: "레코드", verdict: 일반어, seen: 0}
+  - {term: "매치해", verdict: 일반어, seen: 1}
+  - {term: "메타데이터", verdict: 일반어, seen: 1}
+  - {term: "목차", verdict: 일반어, seen: 2}
+  - {term: "무게", verdict: 일반어, seen: 0}
+  - {term: "문단", verdict: 일반어, seen: 0}
+  - {term: "문자열", verdict: 일반어, seen: 1}
+  - {term: "바꿀", verdict: 일반어, seen: 0}
+  - {term: "받쳐야", verdict: 일반어, seen: 1}
+  - {term: "변종", verdict: 일반어, seen: 1}
+  - {term: "비고", verdict: 일반어, seen: 1}
+  - {term: "사정", verdict: 일반어, seen: 1}
+  - {term: "성립하려면", verdict: 일반어, seen: 0}
+  - {term: "세지", verdict: 일반어, seen: 1}
+  - {term: "센", verdict: 일반어, seen: 3}
+  - {term: "소수", verdict: 일반어, seen: 1}
+  - {term: "속", verdict: 일반어, seen: 2}
+  - {term: "스캔", verdict: 일반어, seen: 1}
+  - {term: "실리지", verdict: 일반어, seen: 1}
+  - {term: "열", verdict: 일반어, seen: 35}
+  - {term: "외부", verdict: 일반어, seen: 31}
+  - {term: "요구사항", verdict: 일반어, seen: 0}
+  - {term: "이스케이프", verdict: 일반어, seen: 1}
+  - {term: "인스턴스", verdict: 일반어, seen: 0}
+  - {term: "인코딩", verdict: 일반어, seen: 1}
+  - {term: "읽어", verdict: 일반어, seen: 1}
+  - {term: "읽어야", verdict: 일반어, seen: 0}
+  - {term: "저장시켜", verdict: 일반어, seen: 0}
+  - {term: "절대", verdict: 일반어, seen: 6}
+  - {term: "접으면", verdict: 일반어, seen: 0}
+  - {term: "접점", verdict: 일반어, seen: 1}
+  - {term: "제외", verdict: 일반어, seen: 25}
+  - {term: "주고받지", verdict: 일반어, seen: 0}
+  - {term: "줄바꿈", verdict: 일반어, seen: 1}
+  - {term: "중복", verdict: 일반어, seen: 1}
+  - {term: "지배적", verdict: 일반어, seen: 1}
+  - {term: "지시해", verdict: 일반어, seen: 0}
+  - {term: "차순위", verdict: 일반어, seen: 1}
+  - {term: "찾아야", verdict: 일반어, seen: 0}
+  - {term: "추정", verdict: 일반어, seen: 6}
+  - {term: "출발점", verdict: 일반어, seen: 3}
+  - {term: "카탈로그", verdict: 일반어, seen: 2}
+  - {term: "키워드", verdict: 일반어, seen: 12}
+  - {term: "필요하면", verdict: 일반어, seen: 1}
+  - {term: "합계", verdict: 일반어, seen: 2}
+  - {term: "활동량", verdict: 일반어, seen: 3}
+  - {term: "가장", verdict: 일반어, seen: 0}
+  - {term: "갈라", verdict: 일반어, seen: 1}
+  - {term: "갈리면", verdict: 일반어, seen: 1}
+  - {term: "갈리지", verdict: 일반어, seen: 0}
+  - {term: "감시", verdict: 일반어, seen: 0}
+  - {term: "감지", verdict: 일반어, seen: 0}
+  - {term: "견준", verdict: 과번역, seen: 0, replacement: "대조한", reason: "이 프로젝트의 생성 문서에서는 비교 작업을 '대조'로 통일한다."}
+  - {term: "견줄", verdict: 과번역, seen: 0, replacement: "대조할", reason: "이 프로젝트의 생성 문서에서는 비교 작업을 '대조'로 통일한다."}
+  - {term: "견줌", verdict: 과번역, seen: 0, replacement: "대조", reason: "이 프로젝트의 생성 문서에서는 비교 작업을 '대조'로 통일한다."}
+  - {term: "구동", verdict: 일반어, seen: 0}
+  - {term: "기다리고", verdict: 일반어, seen: 0}
+  - {term: "내릴", verdict: 일반어, seen: 0}
+  - {term: "늦게", verdict: 일반어, seen: 0}
+  - {term: "달린", verdict: 일반어, seen: 1}
+  - {term: "되돌리려면", verdict: 일반어, seen: 0}
+  - {term: "되며", verdict: 일반어, seen: 0}
+  - {term: "떠오르", verdict: 일반어, seen: 1}
+  - {term: "만나", verdict: 일반어, seen: 2}
+  - {term: "만들어지지", verdict: 일반어, seen: 1}
+  - {term: "만져야", verdict: 일반어, seen: 7}
+  - {term: "만족시키", verdict: 일반어, seen: 3}
+  - {term: "맞출", verdict: 일반어, seen: 0}
+  - {term: "맞춰야", verdict: 일반어, seen: 14}
+  - {term: "맞춰져", verdict: 일반어, seen: 0}
+  - {term: "매긴", verdict: 일반어, seen: 1}
+  - {term: "멈추지", verdict: 일반어, seen: 0}
+  - {term: "모양", verdict: 일반어, seen: 1}
+  - {term: "모여", verdict: 일반어, seen: 0}
+  - {term: "문", verdict: 일반어, seen: 1}
+  - {term: "미수록", verdict: 일반어, seen: 0, reason: "'수록'은 실림을 뜻하는 표준 한국어다 — 본문의 '싣다' 와 같은 말이며 '본문 미수록' 은 이 표가 유일한 자리라는 뜻으로 읽힌다"}
+  - {term: "배정", verdict: 일반어, seen: 13}
+  - {term: "법", verdict: 일반어, seen: 2}
+  - {term: "보이지", verdict: 일반어, seen: 0}
+  - {term: "부르지", verdict: 일반어, seen: 0}
+  - {term: "빼지", verdict: 일반어, seen: 2}
+  - {term: "세어", verdict: 일반어, seen: 0}
+  - {term: "세우", verdict: 일반어, seen: 0}
+  - {term: "소유", verdict: 일반어, seen: 18}
+  - {term: "시작돼", verdict: 일반어, seen: 0}
+  - {term: "시작해", verdict: 일반어, seen: 0}
+  - {term: "신규성", verdict: 일반어, seen: 16}
+  - {term: "신설", verdict: 일반어, seen: 0}
+  - {term: "싣기", verdict: 일반어, seen: 1}
+  - {term: "아닐", verdict: 일반어, seen: 0}
+  - {term: "아예", verdict: 일반어, seen: 1}
+  - {term: "어긋나지", verdict: 일반어, seen: 1}
+  - {term: "요약", verdict: 일반어, seen: 0}
+  - {term: "우리", verdict: 일반어, seen: 7}
+  - {term: "운영", verdict: 일반어, seen: 0}
+  - {term: "원래", verdict: 일반어, seen: 28}
+  - {term: "의견", verdict: 일반어, seen: 0}
+  - {term: "이번", verdict: 일반어, seen: 0}
+  - {term: "읽으라", verdict: 일반어, seen: 0}
+  - {term: "잴", verdict: 일반어, seen: 0}
+  - {term: "저장돼", verdict: 일반어, seen: 0}
+  - {term: "점수", verdict: 일반어, seen: 1}
+  - {term: "정확", verdict: 일반어, seen: 10}
+  - {term: "제", verdict: 일반어, seen: 0}
+  - {term: "종속", verdict: 일반어, seen: 12}
+  - {term: "좌표", verdict: 일반어, seen: 2}
+  - {term: "주석", verdict: 일반어, seen: 2}
+  - {term: "준비돼", verdict: 일반어, seen: 0}
+  - {term: "줄씩", verdict: 일반어, seen: 0}
+  - {term: "중간", verdict: 일반어, seen: 0}
+  - {term: "지울", verdict: 일반어, seen: 0}
+  - {term: "지정돼", verdict: 일반어, seen: 0}
+  - {term: "찾기", verdict: 일반어, seen: 2}
+  - {term: "채워져", verdict: 일반어, seen: 0}
+  - {term: "최초", verdict: 일반어, seen: 5}
+  - {term: "판본", verdict: 과번역, seen: 0, replacement: "버전",
+     reason: "이 프로젝트의 생성 문서에서는 특정 규격의 문서 버전을 가리킬 때 '버전'으로 통일한다"}
+  - {term: "버전", verdict: 일반어, seen: 9,
+     reason: "표준 문서에 실린 이름의 꼴을 가리킨다 — 접미사 있는 꼴/없는 꼴"}
+  - {term: "함", verdict: 일반어, seen: 0, reason: "'판정 못 함' 의 명사형"}
+  - {term: "활성돼", verdict: 일반어, seen: 0}
+  - {term: "가로질러", verdict: 일반어, seen: 1}
+  - {term: "갈래라", verdict: 일반어, seen: 1}
+  - {term: "개정", verdict: 일반어, seen: 0, reason: "CR 이 고치는 절을 가리키는 말 — 표준 문서 쪽 어휘"}
+  - {term: "걷지", verdict: 일반어, seen: 1}
+  - {term: "걸지", verdict: 일반어, seen: 0}
+  - {term: "것일", verdict: 일반어, seen: 1}
+  - {term: "넓혀야", verdict: 일반어, seen: 0}
+  - {term: "닫", verdict: 일반어, seen: 0, reason: "'닫는' 의 어간"}
+  - {term: "대조했고", verdict: 일반어, seen: 0}
+  - {term: "데서", verdict: 일반어, seen: 0}
+  - {term: "두께", verdict: 일반어, seen: 1, reason: "근거의 양을 가리키는 비유"}
+  - {term: "떨어질", verdict: 일반어, seen: 0}
+  - {term: "뜬", verdict: 일반어, seen: 2, reason: "'함께 뜬' = 검색에 함께 나온. 이미 판정된 `떠온` 과 같은 갈래"}
+  - {term: "만들어야", verdict: 일반어, seen: 1}
+  - {term: "모아", verdict: 일반어, seen: 1}
+  - {term: "미기재", verdict: 일반어, seen: 0, reason: "CR 이 개정 범위를 적지 않은 자리의 표기"}
+  - {term: "발견", verdict: 일반어, seen: 1}
+  - {term: "보강", verdict: 일반어, seen: 3}
+  - {term: "보면", verdict: 일반어, seen: 1}
+  - {term: "불변식", verdict: 일반어, seen: 0, reason: "invariant — 사내 SW 문서가 그대로 쓰는 말"}
+  - {term: "붙여", verdict: 일반어, seen: 1}
+  - {term: "사본", verdict: 일반어, seen: 1, reason: "정본을 옮겨 적은 표"}
+  - {term: "상한인지", verdict: 일반어, seen: 1}
+  - {term: "않도록", verdict: 일반어, seen: 1}
+  - {term: "왼쪽", verdict: 일반어, seen: 0}
+  - {term: "웹", verdict: 일반어, seen: 4}
+  - {term: "이긴", verdict: 일반어, seen: 1}
+  - {term: "읽지", verdict: 일반어, seen: 1}
+  - {term: "정본", verdict: 일반어, seen: 1, reason: "서로 다른 설명이 있을 때 기준으로 사용하는 문서나 값이다."}
+  - {term: "줄어든", verdict: 일반어, seen: 1}
+  - {term: "갈수록", verdict: 일반어, seen: 1}
+  - {term: "까닭", verdict: 일반어, seen: 0, reason: "상수 열의 공통 판정에 적용한 도출 규칙을 설명하는 표현이다."}
+  - {term: "이렇게", verdict: 일반어, seen: 1}
+  - {term: "읽으면", verdict: 일반어, seen: 1}
+  - {term: "첫머리", verdict: 일반어, seen: 1, reason: "장의 맨 앞 — 다시 확인할 자리를 가리킨다"}
+
+  # ── 현재케이스_추가 (143종) ──
+  - term: 가상
+    verdict: 일반어
+    reason: VRB의 Virtual Resource Block 원어와 함께 적힌 통상적인 자원 구분이다.
+    seen: 2
+  - term: 같다고
+    verdict: 일반어
+    reason: 레이어 수와 포트 수를 같다고 가정하는 오류를 설명하는 일상적인 연결 표현이다.
+    seen: 4
+  - term: 개발
+    verdict: 일반어
+    reason: 실제 구현 검증과 구별한 개발 완료 기준을 뜻한다.
+    seen: 4
+  - term: 건너뛴
+    verdict: 일반어
+    reason: 미할당 VRB와 제외 RE를 건너뛴다는 배치 동작을 그대로 설명한다.
+    seen: 7
+  - term: 검토자
+    verdict: 일반어
+    reason: 4 대 8 레이어의 미해결 적용 관계를 검토할 사람을 뜻한다.
+    seen: 1
+  - term: 결론
+    verdict: 일반어
+    reason: 구현 요구 미입력을 표준 규정 부재로 결론 내리지 말라는 설명이다.
+    seen: 1
+  - term: 계산
+    verdict: 일반어
+    reason: §5.1 변조 연산과 DFT 연산을 뜻하는 통상적인 수학 표현이다.
+    seen: 65
+  - term: 고르며
+    verdict: 일반어
+    reason: 포트 수와 모드 등이 맞는 프리코딩 표를 선택한다는 동작이다.
+    seen: 1
+  - term: 고정소수점
+    verdict: 병기필요
+    reason: 추가 구현 요구인 수 표현 방식의 폭을 뜻하므로 첫 등장에 fixed-point를 병기한다.
+    replacement: 고정소수점(fixed-point)
+    seen: 2
+  - term: 관측
+    verdict: 일반어
+    reason: 성공 및 실패 판단을 위해 기록할 값과 개수를 뜻하며 실행 결과를 주장하는 말이 아니다.
+    seen: 18
+  - term: 교집합
+    verdict: 일반어
+    reason: 제외 RE 집합과 데이터 주소 집합의 겹침을 검사하는 수학 용어다.
+    seen: 4
+  - term: 구체
+    verdict: 일반어
+    reason: 아직 정식 근거가 연결되지 않은 분배식과 주소식의 상세 내용을 수식한다.
+    seen: 2
+  - term: 길이인지
+    verdict: 일반어
+    reason: muting 여부에 따른 DFT 길이를 대조하는 의문형 표현이다.
+    seen: 2
+  - term: 나누
+    verdict: 일반어
+    reason: OFDM 심볼 단위로 입력을 나누는 동작의 어간이며 생산 단계 분류명이 아니다.
+    seen: 1
+  - term: 남기며
+    verdict: 일반어
+    reason: 수치 허용오차를 별도의 구현 요구로 남긴다는 설명이다.
+    seen: 2
+  - term: 네
+    verdict: 일반어
+    reason: §6.3.1.3의 four layers를 옮긴 수량 표현이다.
+    seen: 18
+  - term: 다룬
+    verdict: 일반어
+    reason: 이 기획이 다루는 입력 및 출력 경계를 설명하는 동사다.
+    seen: 1
+  - term: 당
+    verdict: 일반어
+    reason: RB당 subcarrier 수에서 단위 하나에 대한 수를 나타내는 접미 표현이다.
+    seen: 3
+  - term: 대역폭
+    verdict: 일반어
+    reason: M_RB의 소인수 지수 조건과 장치의 최대 할당 대역폭을 구별하는 통상적인 무선 용어다.
+    seen: 4
+  - term: 대응시키며
+    verdict: 일반어
+    reason: f(i)에 따라 W′의 행을 W의 행에 대응시키는 수학적 동작이다.
+    seen: 1
+  - term: 대입
+    verdict: 일반어
+    reason: 미등록 §4.4.4.1 근거 없이 상수 12를 대입하지 않는다는 설명이다.
+    seen: 1
+  - term: 도입
+    verdict: 일반어
+    reason: 현재 버전 수록 사실과 최초 도입 release를 구별하는 시간 표현이다.
+    seen: 5
+  - term: 동일
+    verdict: 일반어
+    reason: VRB에서 PRB로 옮길 때 두 BWP의 간격과 cyclic prefix가 같아야 한다는 조건이다.
+    seen: 6
+  - term: 들지
+    verdict: 일반어
+    reason: 필수 참조 본문이 현재 확인 범위에 들지 않는다는 부정형 표현이다.
+    seen: 2
+  - term: 등록부
+    verdict: 생산자어휘
+    reason: 규정값 판정에서 내부 이름 registry에 대조할 상대가 없다는 renderer 설명으로 독자에게 내부 저장 구조를 노출한다.
+    replacement: 규정값과 대조할 표준 파라미터 이름
+    seen: 0
+  - term: 등장
+    verdict: 일반어
+    reason: 시나리오에 참여하는 담당을 소개하는 일반 동사다.
+    seen: 2
+  - term: 만들고
+    verdict: 일반어
+    reason: OCC 곱셈으로 같은 개수의 출력 심볼을 만든다는 동작이다.
+    seen: 1
+  - term: 맞물린
+    verdict: 일반어
+    reason: 다른 담당과의 협업 지점을 판정 표로 안내하는 일상 표현이며 기계 join 결과를 칭하는 명칭이 아니다.
+    seen: 8
+  - term: 미뤘
+    verdict: 일반어
+    reason: 다른 규격에서 정하도록 참조한 외부 절차의 사유를 설명한다.
+    seen: 1
+  - term: 미사용이면
+    verdict: 일반어
+    reason: PT-RS를 사용하지 않는 경우의 데이터 수를 나타내는 조건 표현이다.
+    seen: 2
+  - term: 미설정
+    verdict: 일반어
+    reason: 상위 txConfig가 구성되지 않았을 때 W=1인 표준 분기를 뜻한다.
+    seen: 6
+  - term: 미실행
+    verdict: 일반어
+    reason: 제안된 구현 테스트를 실제 수행하지 않았다는 실행 상태를 정직하게 밝힌다.
+    seen: 44
+  - term: 미완료
+    verdict: 일반어
+    reason: 참조 표 대조와 최초 release 비교가 아직 끝나지 않았음을 밝히며 생산자 PASS 토큰을 대신하지 않는다.
+    seen: 17
+  - term: 미완료이므
+    verdict: 추출오류
+    reason: 원문 표면형 미완료이므로의 끝부분 로를 잘못 제거한 조각이므로 독립 용어로 승인할 수 없다.
+    replacement: 미완료이므로
+    seen: 4
+  - term: 미판정
+    verdict: 일반어
+    reason: 네 레이어 조항과 8레이어 표 사이 적용 관계를 아직 확정하지 못했다는 내용 판단 상태다.
+    seen: 2
+  - term: 미할당
+    verdict: 일반어
+    reason: 실제 전송에 배정되지 않은 VRB를 뜻하며 데이터 배치 제외 조건이다.
+    seen: 8
+  - term: 미확인
+    verdict: 일반어
+    reason: 순서표의 선행 조건 미확인은 비트 입력 생성과 참조 연산의 확인이 남았다는 독자용 판단이다.
+    seen: 3
+  - term: 바
+    verdict: 추출오류
+    reason: OCC 출력이 바로 다음 단계 입력이라는 문장의 바로에서 로를 제거한 조각이다.
+    replacement: 바로
+    seen: 7
+  - term: 받으며
+    verdict: 일반어
+    reason: 외부에서 정해진 OCC 계수 w_i를 받는다는 입출력 동작이다.
+    seen: 1
+  - term: 배열
+    verdict: 일반어
+    reason: codeword별 scrambled bit의 인덱스가 있는 입력 자료 구조를 뜻한다.
+    seen: 1
+  - term: 벡터
+    verdict: 일반어
+    reason: υ개 레이어 입력과 ρ개 포트 출력의 성분을 묶는 통상적인 수학 용어다.
+    seen: 18
+  - term: 변조
+    verdict: 병기필요
+    reason: bit에서 복소 심볼로 바뀌는 표준 처리 단계이므로 첫 등장에 modulation을 함께 제시한다.
+    replacement: 변조(modulation)
+    seen: 31
+  - term: 변환
+    verdict: 일반어
+    reason: 변환 프리코딩 및 그 출력에서 사용하는 통상적인 연산 명칭의 일부다.
+    seen: 287
+  - term: 보존
+    verdict: 일반어
+    reason: 비활성 경로의 심볼 값과 개수가 입력과 같게 유지됨을 뜻한다.
+    seen: 13
+  - term: 복소
+    verdict: 일반어
+    reason: 실수부와 허수부를 갖는 변조 심볼 및 전달 값을 뜻하는 수학 용어다.
+    seen: 13
+  - term: 부분행렬
+    verdict: 일반어
+    reason: 8포트 W′를 구성할 때 지정 표에서 취하는 행렬 부분을 뜻한다.
+    seen: 1
+  - term: 부호
+    verdict: 일반어
+    reason: DFT 복소 지수의 음수 부호를 대조하는 계산 조건이다.
+    seen: 2
+  - term: 분배
+    verdict: 일반어
+    reason: OCC 이후 codeword 심볼을 레이어 성분에 배분하는 실제 처리다.
+    seen: 56
+  - term: 분배식
+    verdict: 일반어
+    reason: 표 7.3.1.3-1에서 확인해야 하는 레이어별 인덱스 관계식을 뜻한다.
+    seen: 4
+  - term: 불일치
+    verdict: 일반어
+    reason: 제안된 구현 관측값이 원문 조건과 다를 때의 판단이다.
+    seen: 20
+  - term: 비연속
+    verdict: 일반어
+    reason: 할당 VRB 사이에 미할당 간격이 있는 자원 집합의 성질이다.
+    seen: 5
+  - term: 비트열
+    verdict: 일반어
+    reason: codeword 심볼 및 레이어 벡터와 구별하는 입력 bit의 나열이다.
+    seen: 1
+  - term: 빠지면
+    verdict: 일반어
+    reason: 예외 조건이 모두 맞는데 BWP 오프셋을 누락하는 실패 사례를 나타낸다.
+    seen: 4
+  - term: 사용이면
+    verdict: 일반어
+    reason: 앞 문장의 PT-RS를 이어 받아 사용한 경우의 데이터 수를 나타낸다.
+    seen: 2
+  - term: 사용하
+    verdict: 일반어
+    reason: OCC 이전 심볼을 직접 사용하는 잘못된 처리를 설명하는 동사 어간이다.
+    seen: 4
+  - term: 사용하면
+    verdict: 일반어
+    reason: muting 심볼에서도 전체 DFT 길이를 쓰는 실패 조건을 설명한다.
+    seen: 2
+  - term: 삽입
+    verdict: 일반어
+    reason: m 위치에 PT-RS를 넣고 데이터 위치와 구별하는 실제 신호 처리다.
+    seen: 5
+  - term: 샘플
+    verdict: 병기필요
+    reason: PT-RS 그룹에 들어가는 수치 sample을 뜻하므로 첫 등장에 원어를 함께 적는다.
+    replacement: 샘플(sample)
+    seen: 4
+  - term: 생략하
+    verdict: 일반어
+    reason: 레이어 수와 포트 수가 같다는 가정으로 W를 생략하는 오류를 설명하는 동사 어간이다.
+    seen: 4
+  - term: 생략하면
+    verdict: 일반어
+    reason: 8포트 f(i)의 행 대응을 누락했을 때의 불일치 조건이다.
+    seen: 4
+  - term: 섞으면
+    verdict: 일반어
+    reason: 서로 다른 codeword의 비트와 심볼을 혼합하는 오류를 뜻한다.
+    seen: 4
+  - term: 선택값
+    verdict: 일반어
+    reason: 외부 TS 38.214에서 정해지는 포트 집합과 TPMI의 실제 값을 뜻한다.
+    seen: 1
+  - term: 선택하
+    verdict: 일반어
+    reason: fourPortSRS-3Tx 없이 3포트 표를 선택하는 오류를 설명하는 동사 어간이다.
+    seen: 4
+  - term: 선행조건
+    verdict: 일반어
+    reason: 변조 입력 생성과 참조 연산 확인이 앞서 필요하다는 구현 의존 조건이다.
+    seen: 4
+  - term: 성상점
+    verdict: 병기필요
+    reason: §5.1에서 확인해야 할 변조 심볼 좌표를 뜻하므로 첫 등장에 constellation point를 병기한다.
+    replacement: 성상점(constellation point)
+    seen: 10
+  - term: 소인수
+    verdict: 일반어
+    reason: M_RB=2^α₂·3^α₃·5^α₅ 조건에서 정수의 소인수를 뜻한다.
+    seen: 3
+  - term: 소진
+    verdict: 일반어
+    reason: 한 OFDM 심볼의 유효 k′를 모두 배치한 뒤 다음 l로 간다는 순서 설명이다.
+    seen: 5
+  - term: 수인지
+    verdict: 일반어
+    reason: 데이터 심볼 수와 삽입 PT-RS 수를 합한 출력 개수인지 묻는 표현이다.
+    seen: 2
+  - term: 수준이므
+    verdict: 추출오류
+    reason: 절 제목 수준이므로에서 로를 잘못 제거한 조각이며 독립 낱말이 아니다.
+    replacement: 수준이므로
+    seen: 1
+  - term: 스케줄
+    verdict: 병기필요
+    reason: 동시에 자원을 배정받은 다른 UE의 DM-RS 제외를 뜻하므로 co-scheduled의 의미를 첫 등장에 병기한다.
+    replacement: 동시 스케줄(co-scheduled) UE
+    seen: 6
+  - term: 스크램블
+    verdict: 병기필요
+    reason: TC-RNTI로 CRC가 처리된 DCI의 조건을 뜻하므로 첫 등장에 scrambled를 함께 적는다.
+    replacement: 스크램블된(scrambled) CRC
+    seen: 1
+  - term: 스크램블링
+    verdict: 병기필요
+    reason: 현재 입력 경계보다 앞선 표준 처리 단계를 뜻하므로 scrambling을 병기한다.
+    replacement: 스크램블링(scrambling)
+    seen: 1
+  - term: 시작점
+    verdict: 일반어
+    reason: OFDM 심볼 l의 시작 위치와 활성 BWP 시작 위치를 뜻한다.
+    seen: 13
+  - term: 심볼이면
+    verdict: 일반어
+    reason: muting OFDM 심볼인 경우 √2를 적용하는 조건형 표현이다.
+    seen: 2
+  - term: 아님
+    verdict: 일반어
+    reason: 구조적 원문 확인이 의미검색 점수는 아니라는 부정 표현 자체이며 검색 방식의 허용 판정은 별도로 남긴다.
+    seen: 0
+  - term: 안테나
+    verdict: 일반어
+    reason: 레이어 벡터와 구별되는 안테나 포트 벡터의 통상적인 무선 용어다.
+    seen: 7
+  - term: 않았으며
+    verdict: 일반어
+    reason: 최초 도입 release를 특정하지 않았다고 밝히는 부정 동사 표현이다.
+    seen: 0
+  - term: 없다고
+    verdict: 일반어
+    reason: 추가 구현 요구가 있다고 해서 표준 규정이 없다고 단정하지 않는다는 표현이다.
+    seen: 1
+  - term: 없음인
+    verdict: 일반어
+    reason: 제약 표의 규정 없음이 지수 상한에만 해당한다는 설명에서 쓰인 연결 표현이다.
+    seen: 1
+  - term: 열려
+    verdict: 일반어
+    reason: 미결 질문이 남은 이유를 묻는 표 머리글의 일반 표현이다.
+    seen: 7
+  - term: 오름차순
+    verdict: 일반어
+    reason: DFT 출력의 l 연결 순서와 실제 할당 k′의 순회를 나타내는 정렬 용어다.
+    seen: 5
+  - term: 오차
+    verdict: 일반어
+    reason: DFT 수치 계산에서 추가 요구로 정해야 할 정확도 차이를 뜻한다.
+    seen: 4
+  - term: 옮긴
+    verdict: 일반어
+    reason: 근거 표의 문자열을 실제 원문에서 옮겼다는 인용 설명의 동사다.
+    seen: 1
+  - term: 우선
+    verdict: 일반어
+    reason: k′를 먼저 증가시킨 뒤 l로 진행하는 자원 매핑 순서를 뜻한다.
+    seen: 2
+  - term: 원점
+    verdict: 일반어
+    reason: k′=0이 최저 할당 VRB의 첫 subcarrier라는 좌표 기준이다.
+    seen: 7
+  - term: 위상
+    verdict: 일반어
+    reason: Phase-tracking reference signal 원어와 병기된 통상적인 신호 성질이다.
+    seen: 1
+  - term: 음
+    verdict: 일반어
+    reason: DFT의 음의 복소 지수에서 부호가 음수임을 나타낸다.
+    seen: 2
+  - term: 의미검색
+    verdict: 생산자어휘
+    reason: P3/P7/KG/Qdrant exact 대조와 검색 점수를 구별하는 실행 메커니즘이 원장 독자 본문으로 노출됐다.
+    replacement: "표준 근거 검색(실제 사용한 검색 방식과 해당 표준·절 명시)"
+    seen: 0
+  - term: 의존
+    verdict: 일반어
+    reason: 변환 활성 및 PT-RS 사용 결정이 외부 규격의 설정에 의존함을 뜻한다.
+    seen: 2
+  - term: 이어야
+    verdict: 일반어
+    reason: 제외 RE와 데이터 주소의 교집합이 0이어야 한다는 필요조건 표현이다.
+    seen: 4
+  - term: 이후
+    verdict: 일반어
+    reason: 선택 범위 확대를 판단한 다음 표준 담당이 확인한다는 시간 순서다.
+    seen: 1
+  - term: 인용문
+    verdict: 일반어
+    reason: 검색어와 함께 나타난 실제 인용 문자열을 가리키는 일반 명사다. 이 판정은 그 주변의 검색 판정 설명을 독자 용어로 승인하지 않는다.
+    seen: 1
+  - term: 인지
+    verdict: 일반어
+    reason: 수식 뒤의 PTRS인지에서 데이터 수의 일치 여부를 묻는 연결 표현이다.
+    seen: 2
+  - term: 입력
+    verdict: 일반어
+    reason: bit 배열부터 각 단계에 주어지는 데이터와 설정을 뜻하는 소프트웨어 및 신호 처리 공통 용어다.
+    seen: 31
+  - term: 입력인
+    verdict: 일반어
+    reason: 현재 단계의 데이터 외에 추가로 주어지는 OCC 및 외부 설정을 수식한다.
+    seen: 16
+  - term: 입력인지
+    verdict: 일반어
+    reason: OCC 출력 d가 다음 레이어 매핑의 실제 입력인지 확인하는 표현이다.
+    seen: 4
+  - term: 입증
+    verdict: 일반어
+    reason: 계산 인용이 구현 선택값이나 표준 전체의 규정 부재까지 증명하지 않는다는 설명이다.
+    seen: 1
+  - term: 자식
+    verdict: 생산자어휘
+    reason: 실제 직접 자식 및 조사 범위라는 P3 부모 자식 열거 경계가 기술 기획 본문으로 노출됐다.
+    replacement: "원문을 확인한 해당 하위 조항"
+    seen: 0
+  - term: 작성
+    verdict: 일반어
+    reason: 이 문서가 선택된 수집 범위 안 근거로 작성됐다는 일반 설명이다.
+    seen: 1
+  - term: 적용하면
+    verdict: 일반어
+    reason: 레이어 매핑 뒤에 OCC를 잘못 적용한 경우를 나타내는 조건형 동사다.
+    seen: 4
+  - term: 전달하
+    verdict: 일반어
+    reason: OCC 계수를 생략하고 심볼을 그대로 넘기는 오류를 설명하는 동사 어간이다.
+    seen: 4
+  - term: 전문
+    verdict: 일반어
+    reason: 절 제목 수준 외부 자료와 구별한 규격의 실제 전체 내용을 뜻한다.
+    seen: 2
+  - term: 전사
+    verdict: 일반어
+    reason: 프리코딩의 모든 표를 문서에 옮겨 적는 행위를 새 완료 조건으로 요구하지 않는다는 설명이다.
+    seen: 1
+  - term: 전후
+    verdict: 일반어
+    reason: OCC 적용 전과 후의 심볼 개수를 비교하는 시간 및 처리 순서다.
+    seen: 4
+  - term: 절반
+    verdict: 일반어
+    reason: muting OFDM 심볼의 DFT 길이 M_sc/2를 뜻하는 수량이다.
+    seen: 1
+  - term: 점검
+    verdict: 일반어
+    reason: 벡터 형식 점검과 레이어 매핑 전체 구현 완료를 구별하는 일반적인 검사 행위다.
+    seen: 4
+  - term: 접미사
+    verdict: 일반어
+    reason: "ASN.1 이름에 붙은 -r18 등의 release 표기를 설명하는 문맥에서 사용한다. 접미사 관측과 실제 최초 도입 시점은 구분한다."
+    seen: 0
+  - term: 정규화
+    verdict: 일반어
+    reason: DFT의 1/√M 계수를 뜻하는 통상적인 수학 연산이며 내부 점수 정규화가 아니다.
+    seen: 7
+  - term: 제공
+    verdict: 일반어
+    reason: 외부에서 주어진 OCC 계수 w_i를 뜻한다.
+    seen: 10
+  - term: 조건이면
+    verdict: 일반어
+    reason: BWP 포함 및 동일 SCS와 cyclic prefix가 성립할 때 오프셋을 적용한다는 조건 표현이다.
+    seen: 1
+  - term: 조사
+    verdict: 생산자어휘
+    reason: 직접 자식 조사 범위라는 문구가 기술 적용 범위 대신 producer의 열거 한계를 표현한다.
+    replacement: 이 문서에서 원문을 확인한 조항 범위
+    seen: 0
+  - term: 조항
+    verdict: 일반어
+    reason: §6.3.1.2 등의 실제 표준 절을 가리키는 통상적인 문서 용어다.
+    seen: 45
+  - term: 종결
+    verdict: 일반어
+    reason: 무선 절차 성공을 알리는 종료 사건을 계산 조건만으로 확정하지 않았다는 설명이다.
+    seen: 72
+  - term: 주소
+    verdict: 일반어
+    reason: VRB 및 PRB 번호와 구별하는 resource-grid의 실제 데이터 위치다.
+    seen: 7
+  - term: 주소식
+    verdict: 일반어
+    reason: PRB와 BWP 원점을 절대 k에 연결하는 미확인 좌표 계산식을 뜻한다.
+    seen: 3
+  - term: 준비되어야
+    verdict: 일반어
+    reason: 단계 실행 전에 bit 배열과 설정 또는 자원 제외 정보가 있어야 한다는 조건이다.
+    seen: 8
+  - term: 증가시키
+    verdict: 일반어
+    reason: k′보다 l을 먼저 증가시키는 매핑 순서 오류를 설명하는 동사 어간이다.
+    seen: 4
+  - term: 증거
+    verdict: 일반어
+    reason: WI 활동을 최초 도입 release의 증거로 사용할 수 없다는 일반적인 근거 설명이다.
+    seen: 1
+  - term: 지킨
+    verdict: 일반어
+    reason: §6.3.1.3에 적힌 최대 네 레이어 범위를 준수하는 동작이다.
+    seen: 4
+  - term: 진폭
+    verdict: 일반어
+    reason: RE 단계의 √2와 DFT 길이 절반을 구별하는 신호 크기다.
+    seen: 2
+  - term: 질문
+    verdict: 일반어
+    reason: 해결이 남은 항목을 적은 미결 질문 표의 일반 명사다.
+    seen: 7
+  - term: 차수
+    verdict: 일반어
+    reason: 변조 모드와 함께 입력받는 modulation order Q_m을 뜻한다.
+    seen: 6
+  - term: 차원
+    verdict: 일반어
+    reason: υ차원 레이어 벡터와 ρ×υ 행렬의 크기를 나타내는 수학 용어다.
+    seen: 17
+  - term: 차지하
+    verdict: 일반어
+    reason: 데이터와 PT-RS가 같은 m 위치를 차지하는 충돌을 설명하는 동사 어간이다.
+    seen: 2
+  - term: 채널코딩
+    verdict: 병기필요
+    reason: scrambled bit 입력 앞에서 수행되는 표준 처리이므로 첫 등장에 channel coding을 병기한다.
+    replacement: 채널코딩(channel coding)
+    seen: 1
+  - term: 채우지
+    verdict: 일반어
+    reason: 비연속 할당 사이의 미할당 VRB에 데이터를 넣지 않는 동작이다.
+    seen: 1
+  - term: 초기
+    verdict: 일반어
+    reason: 활성 상향 BWP와 구별되는 initial uplink BWP를 뜻한다.
+    seen: 6
+  - term: 총
+    verdict: 일반어
+    reason: 데이터와 삽입 PT-RS를 합한 출력 심볼의 전체 개수를 뜻한다.
+    seen: 1
+  - term: 최저
+    verdict: 일반어
+    reason: k′ 원점이 되는 할당 VRB 중 번호가 가장 작은 대상을 뜻한다.
+    seen: 9
+  - term: 최종
+    verdict: 일반어
+    reason: 처리 연결 끝에 전달할 p와 μ 및 PRB와 복소 값 기록을 수식한다.
+    seen: 1
+  - term: 출력
+    verdict: 일반어
+    reason: 각 신호 처리 단계가 다음 단계로 넘기는 자료를 뜻한다.
+    seen: 51
+  - term: 취급하
+    verdict: 일반어
+    reason: codeword 심볼을 포트 벡터로 잘못 해석하는 동작의 어간이다.
+    seen: 4
+  - term: 테스트
+    verdict: 일반어
+    reason: 문서의 테스트 담당 장과 미실행 구현 검증을 뜻하는 널리 쓰이는 외래어다.
+    seen: 58
+  - term: 프리코딩
+    verdict: 병기필요
+    reason: 변환 프리코딩과 포트 프리코딩을 구별하는 표준 연산 명칭이므로 첫 등장에 precoding을 병기한다.
+    replacement: 프리코딩(precoding)
+    seen: 267
+  - term: 필요하므
+    verdict: 추출오류
+    reason: 별도 확인이 필요하므로에서 로를 잘못 제거한 조각이다.
+    replacement: 필요하므로
+    seen: 1
+  - term: 할당
+    verdict: 일반어
+    reason: 실제 전송에 배정된 VRB 집합 및 자원 유형을 뜻하는 통상적인 무선 용어다.
+    seen: 38
+  - term: 행렬
+    verdict: 일반어
+    reason: υ개 레이어를 ρ개 포트로 변환하는 W의 수학적 형태다.
+    seen: 6
+  - term: 허용오차
+    verdict: 일반어
+    reason: 수치 비교에 필요한 추가 구현 요구이며 표준의 확정 상한을 만들어 내지 않는 표현이다.
+    seen: 2
+  - term: 허용치
+    verdict: 일반어
+    reason: DFT 수치 오차의 받아들일 범위를 추가 요구로 정해야 한다는 뜻이다.
+    seen: 4
+  - term: 허용하
+    verdict: 일반어
+    reason: 현재 PUSCH 표에 없는 변조를 잘못 허용하는 실패 동작의 어간이다.
+    seen: 8
+  - term: 확대
+    verdict: 일반어
+    reason: 외부 규격을 추가 확인하려면 선택 범위를 넓혀야 한다는 범위 변경을 뜻한다.
+    seen: 1
+  - term: 확인했으나
+    verdict: 일반어
+    reason: 벡터 형식 확인과 참조 표 분배식 미확인을 연결하는 일반적인 대조 표현이다.
+    seen: 1
+  - term: 확정하면
+    verdict: 일반어
+    reason: 8포트 표만 보고 전체 υ=8 적용을 단정하는 오류를 나타낸다.
+    seen: 4
+  # ── 추가_개별_일반어 (8종) ──
+  - term: 못했으며
+    verdict: 일반어
+    reason: 최초 도입 release를 특정하지 못했다는 실제 문맥의 일반 한국어 과거 연결 표현이다.
+    seen: 1
+  - term: 대조하기
+    verdict: 일반어
+    reason: "'ASN.1 식별자만 대조하기 때문'의 대조하다와 명사형 어미 기가 결합한 활용형이다."
+    seen: 0
+  - term: 두며
+    verdict: 일반어
+    reason: "'목록으로 적어 두며'의 두다와 연결 어미 며가 결합한 활용형이다."
+    seen: 0
+  - term: 보내면
+    verdict: 일반어
+    reason: "'소스 노드가 HANDOVER CANCEL로 목록을 보내면'의 보내다와 조건 어미 면이 결합한 활용형이다."
+    seen: 0
+  - term: 늘어난
+    verdict: 일반어
+    reason: Rel-19 확장 소제목에서 Rel-18 대비 추가된 기능을 나타내는 늘어나다의 관형형이다.
+    seen: 0
+  - term: 배제
+    verdict: 일반어
+    reason: 구현 판정에서 수치 상한을 넘는 설정을 받아들이지 않는 일반 표현이다.
+    seen: 0
+  - term: 읽고
+    verdict: 일반어
+    reason: 설정된 후보 셀과 측정 자원의 대응을 읽는 동작을 잇는 읽다의 연결형이다.
+    seen: 0
+  - term: 공존
+    verdict: 일반어
+    reason: "동일 (spec, crNumber) 키에 서로 다른 상태 행이 함께 관측된다는 일반 한국어다. LTM_probe의 CR 상태 집계에서 쓰며, 개정 순서나 승계를 단정하는 말과 구분한다."

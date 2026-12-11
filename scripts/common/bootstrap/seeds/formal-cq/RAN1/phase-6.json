@@ -1,0 +1,304 @@
+{
+  "metadata": {
+    "version": "1.2",
+    "created": "2026-02-04",
+    "updated": "2026-02-05",
+    "description": "Phase-6 CQ 13개 — 페르소나 기반 Tdoc 시맨틱 검색 및 LLM 답변 검증",
+    "spec": "tdoc_vectorDB_specs(Tdoc).md §4.8",
+    "categories": [
+      "시나리오1_기술키워드검색",
+      "시나리오2_회사별제안검색",
+      "시나리오3_KG연동검색",
+      "시나리오4_비교분석검색",
+      "시나리오5_시간순추적검색"
+    ],
+    "cq_types": {
+      "topic_search": "주제 기반 검색 - 관련 문서 중 하나 이상 포함",
+      "company_specific": "회사 특정 검색 - source 필터 필수, 해당 문서 포함",
+      "comparison": "비교 분석 - 복수 관점 문서 중 하나 이상 포함"
+    },
+    "personas": [
+      "전략/기획팀: 기술 동향 파악, 경쟁사 분석",
+      "IP/특허팀: 특정 기술 제안 원문 확인, 증거 확보",
+      "표준화 엔지니어: 기술 상세 내용 검색, 제안 비교"
+    ],
+    "success_criteria": {
+      "accuracy": "≥80% Ground Truth 핵심 내용 포함",
+      "source_citation": "100% Tdoc 번호 인용",
+      "completeness": "≥80% 주요 내용 누락 없음"
+    },
+    "warning": "selection_method=Neo4j title CONTAINS, validator=Qdrant embedding. mismatch 가능. 재검증 시 docs/tsg/build/known-limitations/vdb_semantic_search_evaluation.md 참조",
+    "label_review_required": [
+      "VDB-CQ-011"
+    ],
+    "label_review_reason": "AI/ML beam 질문의 ground_truth에 SRS 전력 제어·OOK 문장이 함께 있다. 기존 질문·정답과 선택 경위는 보존하고 원문 대조 후 확정한다."
+  },
+  "questions": [
+    {
+      "id": "VDB-CQ-001",
+      "category": "시나리오1_기술키워드검색",
+      "cq_type": "topic_search",
+      "recall_threshold": 10,
+      "persona": "표준화 엔지니어",
+      "scenario": "시나리오 1: 기술 키워드 검색",
+      "question": "AI/ML 기반 beam management 제안 내용을 설명해줘",
+      "search_query": "AI/ML beam management specification support",
+      "filters": {},
+      "expected_tdocs": [
+        "R1-2509606",
+        "R1-2508952",
+        "R1-2508772",
+        "R1-2508771",
+        "R1-2508770"
+      ],
+      "selection_method": "Neo4j(RAN1): MATCH (t:Tdoc) WHERE toLower(t.title) CONTAINS 'ai/ml' AND toLower(t.title) CONTAINS 'beam management' RETURN DISTINCT t.tdocNumber AS tdoc ORDER BY t.tdocNumber DESC LIMIT 5 — OK"
+    },
+    {
+      "id": "VDB-CQ-002",
+      "category": "시나리오1_기술키워드검색",
+      "cq_type": "topic_search",
+      "recall_threshold": 20,
+      "persona": "IP/특허팀",
+      "scenario": "시나리오 1: 기술 키워드 검색",
+      "question": "Ambient IoT에서 OOK modulation의 CP handling 방법은?",
+      "search_query": "OOK modulation CP handling Ambient IoT",
+      "filters": {},
+      "expected_tdocs": [
+        "R1-2504714",
+        "R1-2504712",
+        "R1-2504711",
+        "R1-2504710",
+        "R1-2504617"
+      ],
+      "selection_method": "Neo4j(RAN1): MATCH (t:Tdoc) WHERE toLower(t.title) CONTAINS 'modulation' AND toLower(t.title) CONTAINS 'ambient' RETURN DISTINCT t.tdocNumber AS tdoc ORDER BY t.tdocNumber DESC LIMIT 5 — OK"
+    },
+    {
+      "id": "VDB-CQ-003",
+      "category": "시나리오1_기술키워드검색",
+      "cq_type": "company_specific",
+      "recall_threshold": 10,
+      "persona": "표준화 엔지니어",
+      "scenario": "시나리오 1: 기술 키워드 검색",
+      "question": "asymmetric DL sTRP/UL mTRP에서 SRS power control은 어떻게 되나요?",
+      "search_query": "SRS power control asymmetric downlink single-TRP uplink multi-TRP CLPC adjustment",
+      "filters": {
+        "source": [
+          "HiSilicon",
+          "Huawei"
+        ],
+        "meetingId": "RAN1#120"
+      },
+      "expected_tdocs": [
+        "R1-2500100"
+      ],
+      "note": "meetingId 필터 추가로 RAN1#120 범위 한정 + 자연어 검색어 개선",
+      "selection_method": "Neo4j(RAN1): MATCH (t:Tdoc), (t)-[:PRESENTED_AT]->(m:Meeting), (t)-[:SUBMITTED_BY]->(c:Company) WHERE toLower(t.title) CONTAINS 'asymmetric' AND toLower(t.title) CONTAINS 'trp' AND m.canonicalMeetingNumber = 'RAN1#120' AND c.companyName IN ['HiSilicon', 'Huawei'] RETURN DISTINCT t.tdocNumber AS tdoc ORDER BY t.tdocNumber DESC LIMIT 5 — OK"
+    },
+    {
+      "id": "VDB-CQ-004",
+      "category": "시나리오2_회사별제안검색",
+      "cq_type": "company_specific",
+      "recall_threshold": 10,
+      "persona": "전략/기획팀",
+      "scenario": "시나리오 2: 회사별 제안 검색",
+      "question": "FUTUREWEI가 RAN1#120에서 제안한 내용은?",
+      "search_query": "beam management AI/ML inference data collection",
+      "filters": {
+        "source": [
+          "FUTUREWEI"
+        ],
+        "meetingId": "RAN1#120"
+      },
+      "expected_tdocs": [
+        "R1-2500056",
+        "R1-2500050"
+      ],
+      "selection_method": "Neo4j(RAN1): MATCH (t:Tdoc), (t)-[:PRESENTED_AT]->(m:Meeting), (t)-[:SUBMITTED_BY]->(c:Company) WHERE toLower(t.title) CONTAINS 'beam management' AND m.canonicalMeetingNumber = 'RAN1#120' AND c.companyName IN ['FUTUREWEI'] RETURN DISTINCT t.tdocNumber AS tdoc ORDER BY t.tdocNumber DESC LIMIT 5 — OK"
+    },
+    {
+      "id": "VDB-CQ-005",
+      "category": "시나리오2_회사별제안검색",
+      "cq_type": "company_specific",
+      "recall_threshold": 10,
+      "persona": "전략/기획팀",
+      "scenario": "시나리오 2: 회사별 제안 검색",
+      "question": "Ericsson이 Ambient IoT 관련하여 어떤 기술을 제안했나?",
+      "search_query": "modulation OOK chip duration bandwidth PRB",
+      "filters": {
+        "source": [
+          "Ericsson"
+        ]
+      },
+      "expected_tdocs": [
+        "R1-2503220",
+        "R1-2501719",
+        "R1-2500033"
+      ],
+      "selection_method": "Neo4j(RAN1): MATCH (t:Tdoc), (t)-[:SUBMITTED_BY]->(c:Company) WHERE toLower(t.title) CONTAINS 'ambient' AND toLower(t.title) CONTAINS 'modulation' AND c.companyName IN ['Ericsson'] RETURN DISTINCT t.tdocNumber AS tdoc ORDER BY t.tdocNumber DESC LIMIT 5 — OK"
+    },
+    {
+      "id": "VDB-CQ-006",
+      "category": "시나리오2_회사별제안검색",
+      "cq_type": "company_specific",
+      "recall_threshold": 10,
+      "persona": "전략/기획팀",
+      "scenario": "시나리오 2: 회사별 제안 검색",
+      "question": "HiSilicon과 Huawei가 공동으로 제출한 제안은?",
+      "search_query": "asymmetric DL single-TRP UL multi-TRP enhancements SRS power control",
+      "filters": {
+        "source": [
+          "HiSilicon",
+          "Huawei"
+        ],
+        "meetingId": "RAN1#120"
+      },
+      "expected_tdocs": [
+        "R1-2500100"
+      ],
+      "selection_method": "Neo4j(RAN1): MATCH (t:Tdoc), (t)-[:PRESENTED_AT]->(m:Meeting), (t)-[:SUBMITTED_BY]->(c:Company) WHERE toLower(t.title) CONTAINS 'asymmetric' AND toLower(t.title) CONTAINS 'trp' AND m.canonicalMeetingNumber = 'RAN1#120' AND c.companyName IN ['HiSilicon', 'Huawei'] RETURN DISTINCT t.tdocNumber AS tdoc ORDER BY t.tdocNumber DESC LIMIT 5 — OK"
+    },
+    {
+      "id": "VDB-CQ-007",
+      "category": "시나리오3_KG연동검색",
+      "cq_type": "topic_search",
+      "recall_threshold": 15,
+      "persona": "IP/특허팀",
+      "scenario": "시나리오 3: KG 연동 검색",
+      "question": "Rel-19 AI/ML beam management 관련 제안 중 구체적인 RRC parameter는?",
+      "search_query": "AI/ML beam management CSI configuration Set A Set B RRC",
+      "filters": {},
+      "expected_tdocs": [
+        "R1-2509606",
+        "R1-2508952",
+        "R1-2508772",
+        "R1-2508771",
+        "R1-2508770"
+      ],
+      "selection_method": "Neo4j(RAN1): MATCH (t:Tdoc) WHERE toLower(t.title) CONTAINS 'ai/ml' AND toLower(t.title) CONTAINS 'beam management' RETURN DISTINCT t.tdocNumber AS tdoc ORDER BY t.tdocNumber DESC LIMIT 5 — OK"
+    },
+    {
+      "id": "VDB-CQ-008",
+      "category": "시나리오3_KG연동검색",
+      "cq_type": "topic_search",
+      "recall_threshold": 10,
+      "persona": "표준화 엔지니어",
+      "scenario": "시나리오 3: KG 연동 검색",
+      "question": "RAN1#121 Agenda 9.4.1(Ambient IoT 물리 채널 변조 설계) 관련 modulation index M 값 선택 기준은?",
+      "search_query": "modulation order M value bandwidth CP insertion combining gain",
+      "filters": {
+        "agendaItem": "9.4.1",
+        "meetingId": "RAN1#121"
+      },
+      "expected_tdocs": [
+        "R1-2504714",
+        "R1-2504712",
+        "R1-2504711",
+        "R1-2504710",
+        "R1-2504617"
+      ],
+      "selection_method": "Neo4j(RAN1): MATCH (t:Tdoc), (t)-[:BELONGS_TO]->(a:AgendaItem) WHERE toLower(t.title) CONTAINS 'ambient' AND toLower(t.title) CONTAINS 'modulation' AND a.agendaNumber = '9.4.1' RETURN DISTINCT t.tdocNumber AS tdoc ORDER BY t.tdocNumber DESC LIMIT 5 — OK"
+    },
+    {
+      "id": "VDB-CQ-009",
+      "category": "시나리오4_비교분석검색",
+      "cq_type": "comparison",
+      "recall_threshold": 20,
+      "persona": "전략/기획팀",
+      "scenario": "시나리오 4: 비교 분석 검색",
+      "question": "Ambient IoT CP handling에서 Method Type 1과 Method Type 2의 차이점은?",
+      "search_query": "Ambient IoT CP handling Method Type device transmitter OFDM",
+      "filters": {},
+      "expected_tdocs": [
+        "R1-2501480",
+        "R1-2500832",
+        "R1-1721600",
+        "R1-1721598"
+      ],
+      "selection_method": "Neo4j(RAN1): MATCH (t:Tdoc) WHERE toLower(t.title) CONTAINS 'ook' AND toLower(t.title) CONTAINS 'cp' RETURN DISTINCT t.tdocNumber AS tdoc ORDER BY t.tdocNumber DESC LIMIT 5 — OK"
+    },
+    {
+      "id": "VDB-CQ-010",
+      "category": "시나리오4_비교분석검색",
+      "cq_type": "comparison",
+      "recall_threshold": 10,
+      "persona": "표준화 엔지니어",
+      "scenario": "시나리오 4: 비교 분석 검색",
+      "question": "AI/ML beam management에서 Network-sided model과 UE-sided model의 차이는?",
+      "search_query": "AI/ML beam management prediction model performance monitoring data collection",
+      "filters": {
+        "agendaItem": "9.1.1",
+        "meetingId": "RAN1#120"
+      },
+      "expected_tdocs": [
+        "R1-2501595",
+        "R1-2501594",
+        "R1-2501443",
+        "R1-2501442",
+        "R1-2501441"
+      ],
+      "note": "meetingId 필터 추가 + 문서 타이틀 기반 검색어 개선",
+      "selection_method": "Neo4j(RAN1): MATCH (t:Tdoc), (t)-[:PRESENTED_AT]->(m:Meeting), (t)-[:BELONGS_TO]->(a:AgendaItem) WHERE toLower(t.title) CONTAINS 'ai/ml' AND toLower(t.title) CONTAINS 'beam management' AND m.canonicalMeetingNumber = 'RAN1#120' AND a.agendaNumber = '9.1.1' RETURN DISTINCT t.tdocNumber AS tdoc ORDER BY t.tdocNumber DESC LIMIT 5 — OK"
+    },
+    {
+      "id": "VDB-CQ-011",
+      "category": "시나리오5_시간순추적검색",
+      "cq_type": "topic_search",
+      "recall_threshold": 10,
+      "persona": "IP/특허팀",
+      "scenario": "시나리오 5: 시간순 추적 검색",
+      "question": "RAN1#119에서 합의된 AI/ML beam management 내용 중 RAN1#120에서 후속 논의된 것은?",
+      "search_query": "RAN1#119 agreement AI/ML beam management follow-up",
+      "filters": {
+        "meetingId": "RAN1#120"
+      },
+      "expected_tdocs": [
+        "R1-2501595",
+        "R1-2501594",
+        "R1-2501443",
+        "R1-2501442",
+        "R1-2501441"
+      ],
+      "selection_method": "Neo4j(RAN1): MATCH (t:Tdoc), (t)-[:PRESENTED_AT]->(m:Meeting) WHERE toLower(t.title) CONTAINS 'ai/ml' AND toLower(t.title) CONTAINS 'beam management' AND m.canonicalMeetingNumber = 'RAN1#120' RETURN DISTINCT t.tdocNumber AS tdoc ORDER BY t.tdocNumber DESC LIMIT 5 — OK",
+      "label_review_required": true
+    },
+    {
+      "id": "VDB-CQ-012",
+      "category": "시나리오5_시간순추적검색",
+      "cq_type": "company_specific",
+      "recall_threshold": 20,
+      "persona": "표준화 엔지니어",
+      "scenario": "시나리오 5: 시간순 추적 검색",
+      "question": "LP-WUS/WUR UE features(Agenda 9.15.5) 관련 RAN1#120·#120b·#121 논의 현황은?",
+      "search_query": "LP-WUS WUR UE features low-power wake-up signal receiver",
+      "filters": {
+        "agendaItem": "9.15.5",
+        "source": [
+          "CMCC"
+        ]
+      },
+      "expected_tdocs": [
+        "R1-2503854",
+        "R1-2502182",
+        "R1-2500311"
+      ],
+      "selection_method": "Neo4j(RAN1): MATCH (t:Tdoc), (t)-[:SUBMITTED_BY]->(c:Company), (t)-[:BELONGS_TO]->(a:AgendaItem) WHERE toLower(t.title) CONTAINS 'wake-up' AND c.companyName IN ['CMCC'] AND a.agendaNumber = '9.15.5' RETURN DISTINCT t.tdocNumber AS tdoc ORDER BY t.tdocNumber DESC LIMIT 5 — OK"
+    },
+    {
+      "id": "VDB-CQ-013",
+      "category": "시나리오1_기술키워드검색",
+      "cq_type": "topic_search",
+      "recall_threshold": 10,
+      "persona": "IP/특허팀",
+      "scenario": "시나리오 1: 기술 키워드 검색",
+      "question": "OOK-4 modulation에서 대역폭별 최대 M 값은?",
+      "search_query": "OOK-4 modulation order M PRB bandwidth maximum",
+      "filters": {},
+      "expected_tdocs": [
+        "R1-1911491",
+        "R1-1911275",
+        "R1-1911203"
+      ],
+      "selection_method": "Neo4j(RAN1): MATCH (t:Tdoc) WHERE toLower(t.title) CONTAINS 'ook' AND toLower(t.title) CONTAINS 'modulation' RETURN DISTINCT t.tdocNumber AS tdoc ORDER BY t.tdocNumber DESC LIMIT 5 — OK"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "metadata": {
+    "phase": "Phase-8",
+    "wg": "RAN3",
+    "collection": "ran3_cr_chunks",
+    "totalQuestions": 5,
+    "created": "2026-04-14",
+    "description": "Phase-8 CR VectorDB CQ — Neo4j KG 기반 독립 설계",
+    "criteria_gold": "match_mode=criteria_gold 인 CQ 는 정답을 이 파일에 적지 않는다. 검증기가 실행할 때 scripts/tsg/RAN/formal/common/cr_cq_gold.py 의 CRITERIA 기준을 Neo4j phase-4 CR 메타데이터와 Qdrant 헤더 청크에 대 보아 정답 집합을 만들고, TDoc 단위 상위 10 개의 정밀도를 무작위 기저율 문턱(k_min) 과 견주어 판정한다. 옛 expected_tdocs 는 같은 임베딩의 검색 결과나 제목 CONTAINS 몇 건에서 골라 검색 품질을 재지 못해 지웠다."
+  },
+  "questions": [
+    {
+      "cq_id": "RAN3-CR-CQ-001",
+      "category": "기술키워드검색",
+      "query": "SDT large data volume termination threshold",
+      "match_mode": "criteria_gold",
+      "description": "SDT에서 대용량 데이터 발생 시 종료 처리 관련 CR 검색"
+    },
+    {
+      "cq_id": "RAN3-CR-CQ-002",
+      "category": "기술키워드검색",
+      "query": "mobile IAB migration handover support",
+      "match_mode": "criteria_gold",
+      "description": "모바일 IAB 지원을 위한 마이그레이션/핸드오버 관련 CR 검색"
+    },
+    {
+      "cq_id": "RAN3-CR-CQ-003",
+      "category": "기술키워드검색",
+      "query": "NTN handover timing window satellite",
+      "match_mode": "criteria_gold",
+      "description": "NTN 핸드오버 시 타이밍 윈도우 시그널링 관련 CR 검색"
+    },
+    {
+      "cq_id": "RAN3-CR-CQ-004",
+      "category": "기술키워드검색",
+      "query": "MBS multicast NG-U interface bearer",
+      "match_mode": "criteria_gold",
+      "description": "MBS 도입에 따른 NG-U 인터페이스 변경 관련 CR 검색"
+    },
+    {
+      "cq_id": "RAN3-CR-CQ-005",
+      "category": "기술키워드검색",
+      "query": "location reporting event Initial Context Setup",
+      "match_mode": "criteria_gold",
+      "description": "Initial Context Setup에서 location reporting event 2건 설정 문제 관련 CR 검색"
+    }
+  ]
+}

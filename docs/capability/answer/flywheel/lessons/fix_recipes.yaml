@@ -1,0 +1,1568 @@
+# SPECTRA Fix Recipes — Compounding Knowledge Flywheel
+# patterns.yaml 의 P-XXX 와 연결한다. 적용 대상과 대체 관계는
+# 각 recipe 의 applies_to_patterns / supersedes / cross_links 를 함께 확인한다.
+# cycle별 action·판정·실측은 당시 기록이다. 재사용할 때는 후속 정정과
+# 현행 system_prompt.md·구현을 대조하며, 과거 허가·진행 상태를 현재 지시로 적용하지 않는다.
+# last_updated 는 기존 기록의 메타데이터이며, 이후 cycle의 수록 여부는 각 항목에서 확인한다.
+
+schema_version: "1.0"
+last_updated: "2026-07-10"
+total_recipes: 49
+
+recipes:
+
+# -----------------------------------------------------------------------------
+
+  - id: FR-001
+    name: "Domain Vocab 4-Layer fix"
+    applies_to_patterns: [P-001]
+    cycle_introduced: cycle-01
+    cycle_succeeded_partial: "cycle-01 (L1-L3) / Stage 2 보류 (L4)"
+    times_applied: 1
+    times_regressed: 0
+    layers:
+      L1_code:
+        action: "retrieve.expand_query_with_synonyms() callee 확인 + 실제 호출 통합"
+        commit_marker: "F-1.0 (2026-05-12)"
+      L2_context:
+        action: "generate_answer.build_v3_retrieval_log() 가 _domain_vocab 필드 retrieval log 에 attach"
+        commit_marker: "F-1.1"
+      L3_rule:
+        action: "system_prompt.md Rule 21 (Domain synonym consultation) + Rule 22 (Spec mapping consultation) 추가"
+      L4_data:
+        action: "ontology/config/domain_synonyms_*.json populate (5 WG × 수백 IE)"
+        status: "STAGE 2 — 사용자 결정 보류 (대규모 작업)"
+        baseline: "12 critical term 중 0~1 매핑 (현재)"
+    audit_tools:
+      - scripts/common/data-integrity/audit_domain_vocab_4_layer.py
+      - scripts/tsg/RAN/domain-vocab/audit_capability_mapping_coverage.py
+    self_check_questions:
+      - "expand_query_with_synonyms callee ≥ 1?"
+      - "retrieval log 에 _domain_vocab 필드 존재?"
+      - "Rule 21/22 system_prompt 명시?"
+      - "5 WG 사전 baseline 측정 완료?"
+
+# -----------------------------------------------------------------------------
+
+  - id: FR-002
+    name: "Catalog enum / IE family full retrieve"
+    applies_to_patterns: [P-002]
+    cycle_introduced: cycle-01
+    cycle_succeeded: cycle-01
+    times_applied: 1
+    times_regressed: 0
+    steps:
+      - "retrieve.catalog_enum 의 ie_prefixes / section_prefixes / capability_patterns 단일 진입점 통합"
+      - "16 §5.2.2.2.x 같은 family enumeration 검증 (catalog_helpers.enumerate_*_by_pattern)"
+      - "test_retrieve integration test 추가 — family 5/5 surface 강제"
+    audit_tools:
+      - scripts/capability/answer/answer_pipeline/test_retrieve.py
+    self_check_questions:
+      - "IE family 의 모든 release variant retrieve?"
+      - "§5.2.2.2.x family 16 clauses 전수 catalogue?"
+
+# -----------------------------------------------------------------------------
+
+  - id: FR-003
+    name: "Policy gap honest disclose"
+    applies_to_patterns: [P-003]
+    cycle_introduced: cycle-01
+    cycle_succeeded: cycle-01
+    times_applied: 1
+    times_regressed: 0
+    note: "Fix 가 아니라 정책 인지 + 답변에 honest gap section 명시"
+    steps:
+      - "답변 §honest_gap 또는 §coverage 섹션에 미적재 자료 명시"
+      - "재구성 가능한 경우: 인접 자료 (RAN1 contribution 등) 에서 WI scope 재구성"
+      - "CLAUDE.md EP-1 (영구 미수집 결정) 재논의 금지 메모"
+
+# -----------------------------------------------------------------------------
+
+  - id: FR-004
+    name: "LLM prose hallucination 차단 — Rule 4/17 + entity-aware verification"
+    applies_to_patterns: [P-004]
+    cycle_introduced: cycle-01
+    cycle_succeeded_partial: "cycle-01 (Rule 4/17) / 진화: cycle-03 (entity-layer 자동 검출)"
+    times_applied: 1
+    times_regressed: 0
+    layers:
+      prompt_rules:
+        - "system_prompt.md Rule 4 (No invented labels) — TR 21.905 표준 용어 외 임의 라벨 금지"
+        - "system_prompt.md Rule 17 (Citation = claim-supporting evidence) — chunk 본문에 claim 내용 없으면 citation 금지"
+      audit:
+        - "scripts/capability/answer/answer_pipeline/audit_answer.py (Rule 4/17 자동 검출)"
+        - "(cycle-03 이후) entity-layer count verification — Phase J finding (28→25 자동 검출)"
+      detection_evolution:
+        - "v3 entity-layer 가 v2 prose 수치 오류 (Q1 29→28, Q4 28→25) 자동 검출"
+        - "다음 cycle: audit_answer Rule 28 (count vs Neo4j MATCH ±0) 권장"
+
+# -----------------------------------------------------------------------------
+
+  - id: FR-005
+    name: "Disjoint feature catalog + Rule 25 audit"
+    applies_to_patterns: [P-005]
+    cycle_introduced: cycle-02
+    cycle_succeeded: cycle-02
+    times_applied: 1
+    times_regressed: 0
+    steps:
+      - "feature_catalog.yaml v1.2: disjoint_with field 각 feature 에 추가"
+      - "feature_catalog.yaml: disjoint_feature_groups 최상위 entry (members + co_located_sections + audit_rule)"
+      - "system_prompt.md Rule 25: 답변 sub-section 안 disjoint citation + separation marker 의무"
+      - "audit_answer.py Rule 25 자동 검증 (section-local)"
+      - "(cycle-03 추가) Neo4j Feature -[:disjointWith]-> Feature graph relation 으로 정형화"
+    audit_tools:
+      - scripts/capability/answer/answer_pipeline/audit_answer.py (Rule 25)
+    self_check_questions:
+      - "답변 주 feature 의 disjoint_with group 정의 존재?"
+      - "co-located section 인용 시 separation marker (distinct/별개/disjoint) 동시 등장?"
+
+# -----------------------------------------------------------------------------
+
+  - id: FR-006
+    name: "items_extracted verbatim + Rule 26 audit"
+    applies_to_patterns: [P-006]
+    cycle_introduced: cycle-02
+    cycle_succeeded: cycle-02
+    times_applied: 1
+    times_regressed: 0
+    steps:
+      - "catalog_helpers.items_extracted 자동 추출 (per-pattern regex)"
+      - "retrieve.capability_enums.items_extracted aggregated (Per-pattern union 을 LLM context 에 surface)"
+      - "system_prompt.md Rule 26: items_extracted ≥ 50% verbatim 인용 의무"
+      - "audit_answer.py Rule 26 자동 검증 (meta-only / Honest gap 회피 패턴 검출)"
+    audit_tools:
+      - scripts/capability/answer/answer_pipeline/audit_answer.py (Rule 26)
+
+# -----------------------------------------------------------------------------
+
+  - id: FR-007
+    name: "Ontology MAJOR breaking — entity layer independence"
+    applies_to_patterns: [P-007]
+    cycle_introduced: cycle-03
+    cycle_succeeded: cycle-03
+    times_applied: 1
+    times_regressed: 0
+    semver_impact: MAJOR
+    estimated_effort: "2 day (인프라 작성) + n × cycle 답변 재생성"
+    layers:
+      schema:
+        - "TTL: 5 entity class (RRCParameter, CapabilityItem, Procedure, PerformanceRequirement, ConformanceTest) subClassOf Section 제거 → independent"
+        - "신규 ObjectProperty 7: definedInSection / hasEntity / usesIE / hasCapability / hasProcedure / hasPerfRequirement / hasConformanceTest"
+        - "신규 DatatypeProperty 6: granularity (item/section/sub-item), procedureName, perfReqName, testCaseId, asn1ChunkId, disjointWith"
+        - "owl:versionInfo / versionIRI / priorVersion 명시 + SemVer policy 명문화"
+      shapes:
+        - "SHACL: namespace 정정 + ontology declaration 추가 + 10 NodeShape (6 entity + 3 definedInSection + 1 disjoint)"
+      data_loading:
+        - "5 RAN × 7 entity-loader = 35 thin wrapper (scaffold_entity_loaders.py 일회성 빌더로 생성 — 빌더는 정리 시 삭제, git history)"
+        - "공통 helper: entity_loader_common.py (extract_* / load_*)"
+        - "Phase-3 정규 단계 Step 8 흡수 (별도 follow-up X)"
+      phase_integration:
+        - "Phase-11 ts_pipeline 5 RAN patch: TS-3 entity-loader hook"
+        - "Phase-11 tasks/ts_entity.py 5개 신규"
+      audit:
+        - "audit_entity_coverage.py (E-01~E-07) — run_all_integrity_checks 통합"
+        - "audit_script_header.py (S-01~S-06) — 신규 파일 의무"
+      docs:
+        - "CLAUDE.md v3.0 policy section + SemVer policy + 모듈 헤더 template"
+        - "5 RAN Phase-3 spec + README + step8 docs"
+        - "8 영역 정합 update (TTL/사전/Feature/Qdrant/Neo4j/system_prompt/답변/audit)"
+    bonus_value: "Phase J finding — entity-layer 가 LLM prose 수치 오류 자동 검출"
+    audit_tools:
+      - scripts/common/data-integrity/audit_entity_coverage.py
+    cross_links:
+      - "FR-004 detection evolution: entity-layer 자동 검출 메커니즘"
+
+# -----------------------------------------------------------------------------
+
+  - id: FR-008
+    name: "Cross-WG retrieval — spec_chapter_map wg + Rule 23"
+    applies_to_patterns: [P-008]
+    cycle_introduced: cycle-01
+    cycle_succeeded: cycle-01
+    times_applied: 1
+    times_regressed: 0
+    steps:
+      - "spec_chapter_map.yaml 의 wg field 를 단일 진실 source 로 통합"
+      - "retrieve.get_collection_for_spec(spec, kind) 단일 진입점 — hardcode 금지"
+      - "thematic Q_CONFIG seed 에 cross-WG spec 의무 (test_all_q_configs_have_cross_wg_seeds)"
+      - "system_prompt.md Rule 23: RAN4 38.133 hit 있으면 인용 의무"
+      - "test_retrieve integration test 11/11 PASS"
+    audit_tools:
+      - scripts/capability/answer/answer_pipeline/test_retrieve.py
+
+# -----------------------------------------------------------------------------
+
+  - id: FR-009
+    name: "ASN.1 chunk sectionId 정밀 매핑 — IE 명명 패턴 기반"
+    applies_to_patterns: [P-009]
+    cycle_introduced: cycle-03
+    cycle_succeeded: cycle-03 (RAN2 100% / RAN3 100%)
+    times_applied: 1
+    times_regressed: 0
+    steps:
+      - "refine_rrc_section_mapping.py 신설 — IE 명명 패턴 → §6.3.x parent section 추정"
+      - "38.331 RRC: 'Capability*' / 'ParametersAddition' → §6.3.3 (UE cap IE)"
+      - "         message prefix (BCCH-/DL-CCCH-) → §6.2.2 (Message definitions)"
+      - "         sidelink (SL-/Sidelink) → §6.3.5"
+      - "         기본 → §6.3.2 (RRC IE)"
+      - "38.413/.423/.473/.463 NW interface: §9 (IE definitions) root"
+      - "audit_entity_coverage E-06: Spec fallback 허용 (granularity 우선)"
+    audit_tools:
+      - scripts/common/data-integrity/audit_entity_coverage.py (E-06)
+
+# -----------------------------------------------------------------------------
+
+  - id: FR-010
+    name: "스크립트 인프라 일관성 — 점진 통일 정책"
+    applies_to_patterns: [P-010]
+    cycle_introduced: cycle-03
+    cycle_succeeded_partial: cycle-03 (Phase K)
+    times_applied: 1
+    times_regressed: 0
+    policy: "강제 일괄 작업 X. 신규 파일 100% 의무 / 기존 점진 통일"
+    steps:
+      - "scripts/common/data-integrity/audit_script_header.py 신설 (S-01~S-06)"
+      - "scripts/common/data-integrity/fix_script_headers.py 빌더 (K-1/K-2/K-3 일괄)"
+      - "K-1: 정체 모호 파일 (generate_answer.py vs _v3) deprecated 마킹"
+      - "K-2: shebang 186개 누락 일괄 추가"
+      - "K-3: legacy 18개 파일 docstring 안 Spec/Cycle/LLM 필드 삽입"
+      - "K-4: --new-only --strict 활성화 (CI 통합 권장)"
+      - "CLAUDE.md 모듈 헤더 template 명문화 + SemVer policy"
+    audit_tools:
+      - scripts/common/data-integrity/audit_script_header.py
+    self_check_questions:
+      - "신규 commit 의 모듈 헤더가 6 audit field 통과 (S-01~S-06)?"
+      - "TTL 변경 commit 의 SemVer bump 명시?"
+
+# -----------------------------------------------------------------------------
+
+  - id: FR-011
+    name: "Audience separation — 답변 본문 도메인 친화 prose + 시스템 검증 분리 + 그라운드 룰 명문화"
+    applies_to_patterns: [P-011]
+    cycle_introduced: cycle-04 (2026-05-26)
+    cycle_succeeded: cycle-04
+    times_applied: 1
+    times_regressed: 0
+    layers:
+      ground_rule:
+        action: "CLAUDE.md '🔴🔴🔴 SPECTRA 답변 본문 Audience Separation 그라운드 룰' 신규 섹션"
+        status: "Step 1 완료 (2026-05-26)"
+      patterns_registration:
+        action: "lessons/patterns.yaml P-011 + lessons/taxonomy.yaml R11 + 본 FR-011 등재"
+        status: "Step 2 완료 (2026-05-26)"
+      answer_resynthesis:
+        action: "v3 답변 4개 본문 재합성 — Neo4j entity 데이터 활용해서 본문 자체 새로 작성 (단순 appendix 추가 X)"
+        status: "Step 3 진행 중"
+      audit_self_check:
+        action: "답변 본문 grep test — 금지 용어 (Cypher / Neo4j / Qdrant / chunkId / granularity / Appendix V / Rule N / cycle-NN / Phase X / self-bias / etc) 0건 통과 의무"
+        grep_pattern: "grep -iE 'Cypher|Neo4j|Qdrant|chunkId|granularity|definedInSection|entity.layer|v3\\.0|Appendix.V|Rule [0-9]+|audit_|self.bias|Phase [A-Z]|cycle-[0-9]+'"
+      separation:
+        action: "audit_trail 별도 파일 — 시스템 검증 메타 (Cypher / Rule / chunkId) 는 q*_audit_trail.md 로 분리"
+      skill_integration:
+        action: ".claude/skills/flywheel-cycle/SKILL.md Stage ④ (답변 재생성) 에 self-check 의무 명시"
+    audit_tools:
+      - "(향후) audit_audience_leak.py — 답변 본문 grep test 자동화 권장"
+    self_check_questions:
+      - "답변 본문에 Cypher / MATCH / Neo4j / Qdrant 등장?"
+      - "답변 본문에 'Appendix V3' / 'cycle-NN' / 'Phase X' 등장?"
+      - "답변 본문에 'Rule 25/26/28' 같은 audit 시스템 명시?"
+      - "답변 본문이 새 데이터 layer 활용해서 정확하게 재합성? (단순 appendix 추가 X)"
+    cross_links:
+      - "본 recipe 가 cycle-02 cleanup 작업의 정식 명문화 — 같은 패턴 4번째 재발 차단"
+
+# -----------------------------------------------------------------------------
+
+  - id: FR-012
+    name: "Multi-hop retrieval strategy — 답변 합성 시 인접 영역 자동 follow-up 쿼리 의무"
+    applies_to_patterns: [P-012]
+    cycle_introduced: cycle-04 (2026-05-29 SR 게시판 case-001 분석에서)
+    cycle_succeeded: "본 cycle 미수행 — recipe 명문화만, system fix 는 cycle-05 권장"
+    times_applied: 0
+    times_regressed: 0
+    layers:
+      diagnosis:
+        - "답변 §honest_gap 에 'X is not cited but exists in spec' 패턴 검출"
+        - "Retrieve 첫 쿼리 결과 본문 안 references (Clause X / IE name / capability) → 답변 본문 verbatim 인용 누락"
+      option_a_lightweight:
+        action: "system_prompt 신규 Rule — '답변 합성 시 retrieve 결과 본문 안 Clause X / `<entity>-rNN` / Capability-name references 발견 시 자동 follow-up 쿼리 의무'"
+        scope: "system_prompt.md Rule 28 권장"
+        complexity: "낮음 (정책 명문화)"
+      option_b_essential:
+        action: "retrieve.py 자체에 multi-hop expansion 통합 — 첫 쿼리 결과 본문 parse → 인접 refs 자동 추가 쿼리"
+        scope: "retrieve multi-hop layer 신설"
+        complexity: "중간 (코드 추가)"
+      audit:
+        action: "audit_multi_hop_coverage.py 신설 — retrieve 결과 본문 안 references vs 답변 본문 인용 빈도 측정"
+        scope: "scripts/common/data-integrity/"
+      detection_keywords:
+        - "Clause [0-9]+"
+        - "section [0-9]+\\.[0-9]+"
+        - "`<entity>-r[0-9]+`"
+        - "described in TS 38\\."
+    distinct_from_FR_008: >
+      FR-008 (D16 cross-WG retrieval) 는 시스템 쿼리 syntax 자체가 잘못 — collection 매핑 hardcode.
+      FR-012 는 쿼리 syntax 정확 / 답변 합성 LLM 의 follow-up retrieve strategy 부재. 다른 layer 의 fix.
+    cross_links:
+      - "본 recipe 는 cycle-04 second finding (P-012). cycle-05 권장 작업 — option A 우선, option B 추후."
+
+  - id: FR-013
+    name: "V-ID dead — 본문 cite 보강 + 통합 게이트 dead=0 강제"
+    applies_to_patterns: [P-013]
+    cycle_introduced: "2026-05-28 (audit + 정책 변경 cycle 외)"
+    cycle_succeeded: "2026-05-28 fully succeeded (44 → 0)"
+    times_applied: 1
+    times_regressed: 0
+    layers:
+      diagnosis:
+        - "verify_vid_references.py --all 결과 dead_count > 0"
+        - "Appendix A V-ID 정의 존재 vs 본문 § (정의 위치 외) 인용 0회"
+      action:
+        action: "본문 § 안 측정값 자리에 `[P*-V**]` 한 줄 cite 추가 (예: '청크 크기 제한' 표에 HARD_MAX/EMBEDDING_MODEL 행)"
+        scope: "5 WG × 4 phase = 17 spec 파일 (실측 분포)"
+        complexity: "낮음 — pattern 단순 (cite 한 줄)"
+      gate_integration:
+        action: "verify_vid_references.py --strict 를 run_all_integrity_checks 에 통합 → dead 1건 이상이면 게이트 FAIL"
+        scope: "scripts/common/data-integrity/run_all_integrity_checks.py +1 entry"
+        complexity: "낮음"
+      audit:
+        action: "통합 게이트 8/8 PASS (vid_references 8번째 항목 신규)"
+    cross_links:
+      - "본 recipe 적용 결과 5 WG dead 44 → 0. 향후 V-ID 신설 시 본문 cite 의무화 — spec writing process 흡수 권장."
+
+  - id: FR-014
+    name: "정책 비대칭 해소 — 5 WG 권한 통일"
+    applies_to_patterns: [P-014]
+    cycle_introduced: "2026-05-28"
+    cycle_succeeded: "2026-05-28 fully succeeded"
+    times_applied: 1
+    times_regressed: 0
+    layers:
+      diagnosis:
+        - "정책 표현이 spec 의미 변경 차단 vs 형식 변경 차단 의도가 혼재"
+        - "RAN1 본문 형식 수정 (V-ID cite, 오탈자) 도 사용자 부담 → 5 WG 일관 작업 비대칭"
+      action:
+        action: "CLAUDE.md Spec 수정 권한 § 재정의 — 형식 변경 (V-ID cite/오탈자/측정값/prose 명확화) Claude 가능 / 의미 변경 (cardinality/property·relation/클래스/CQ 설계/게이트) 5 WG 공통 사용자 보고"
+        scope: "CLAUDE.md 3개 섹션에 WG 권한과 의미·형식 구분 규칙 반영"
+        complexity: "낮음 (정책 명문화)"
+      preserved_history:
+        action: "위반 이력 (2026-04-15 cardinality 무단 변경) 은 5 WG 공통 교훈으로 재해석 + 보존"
+    cross_links:
+      - "본 recipe 후 RAN1 spec 152건 정정 가능 (이전 사용자 단독)"
+
+  - id: FR-015
+    name: "3GPP archive 영구 손실 데이터 — 영구 분류 + retry skip"
+    applies_to_patterns: [P-015]
+    cycle_introduced: "2026-05-28"
+    cycle_succeeded: "2026-05-28 — 회수 불가 확정, 영구 분류 trace 보존"
+    times_applied: 1
+    times_regressed: 0
+    layers:
+      diagnosis:
+        - "0-byte ZIP 발견 시 즉시 단순 retry 금지 — 먼저 source 진단"
+        - "3GPP FTP curl -I 로 Content-Length 확인 (0 = 서버 측 영구 손실)"
+        - "Wayback Machine CDX digest 확인 (3I42H3S6NNFQ2MSVX7XZKYAYSCX5QBYJ = empty file SHA1)"
+      action:
+        action: "영구 손실 확정 시 docs/tsg/build/phase-0/zero_byte_archive_losses.md 에 분류 trace 보존 + Phase-0 parser skip 처리 확인"
+        scope: "logs trace + parser 검증"
+        complexity: "낮음"
+      gate:
+        action: "본 분류 trace 가 future cycle 에서 같은 0-byte 발견 시 재시도 차단 — 영구 손실 list 참조"
+    cross_links:
+      - "Phase-0 already-known missing entries 카테고리 통합. 60건 영구 분류."
+
+  - id: FR-016
+    name: "Filename versioning policy — 파일명 = 기능, 버전 = __version__ + git + changelog"
+    applies_to_patterns: [P-016]
+    cycle_introduced: "cycle-05 (2026-05-29 ~ 06-02)"
+    cycle_succeeded: "cycle-05"
+    times_applied: 1
+    times_regressed: 0
+    layers:
+      rename:
+        action: "7 파일 git mv: retrieve_v3 → retrieve / generate_answer_v3 → generate_answer / test_retrieve_v3 → test_retrieve / classify_procedures_v2 → classify_procedures / q[1-3]_search_*_v2 → q[1-3]_search_* / p1_2_load_v2_collection → p1_2_load_collection"
+        note: "git mv 로 history 보존. generate_answer 는 old grounding-validator 흡수 (archive 대신 merge). callee import 10 site 정정."
+      header:
+        action: "각 파일 docstring 에 __version__ 변수 + Changelog 섹션 추가 (버전 추적 4 채널)"
+      policy:
+        action: "파일명 versioning 정책 SoT = docs/common/standards/versioning_standard.md (절대 규칙 + 4 채널 + whitelist 예외 + backwards-compat). CLAUDE.md '파일명 versioning + 버전 추적' 가 포인터."
+      audit:
+        action: "audit_filename_versioning.py 신설 (F-01~F-03, 파일명 끝 _v<digit>.py 검출) + run_all_integrity_checks 통합"
+    whitelist_exception:
+      - "add_neo4j_section_labels.py / classify_sections.py — ontology v2.1 version 자체 의미 (regex 가 trailing _vN.py 만 잡으므로 자동 제외)"
+      - "spectra_v2_vs_v3_*.md — v2 vs v3 비교 내용 자체"
+    self_check_questions:
+      - "신규 파일명에 trailing _v[0-9].py 패턴 0건? (audit_filename_versioning.py)"
+      - "기존 _v[N] 파일이 rename 또는 git rm 삭제 됐는가? (별도 _archived/ 폴더 신설 X — git history 가 archive)"
+      - "각 파일 안 __version__ 변수 + Changelog 존재?"
+    cross_links:
+      - "cycle-03 K-1 (generate_answer.py vs _v3.py 정체 모호) 의 근본 해소. K-1 폐기 (fix_script_headers.py)."
+
+  - id: FR-017
+    name: "Operation×Layer grid + self-refutation + read-don't-dismiss + symmetric MECE + catalog-0 enumeration"
+    applies_to_patterns: [P-017]
+    cycle_introduced: "cycle-06 (2026-06-02)"
+    cycle_succeeded: "cycle-06"
+    times_applied: 1
+    times_regressed: 0
+    layers:
+      doctrine:
+        action: "system_prompt.md §0.2a 신설 — Operation×Layer grid: 질문의 각 top-level 동작 × (physical/MAC/RRC/capability/RAN4) 레이어 grid; 안 읽은 cell = gap; 단일 레이어 verdict는 provisional; 모든 'no' verdict는 반증 레이어 읽고 self-refute."
+      doctrine_2:
+        action: "§0.4.5 read-don't-gap-dismiss (retrieve된 hit을 honest gap으로 치우면 결함) + §0.4.6 catalog-0 fallback (지배 IE family CHOICE/SEQUENCE 전 branch enumerate) + §0.2.4 symmetric MECE depth + §0.6 self-check 4항목 + §0.7 step 5a."
+      answer:
+        action: "RAN2 case-001 답변 재합성 — Case D(reportCGI)/Case F(HO target MIB acquire) 추가, bottom-line 정정 (조건부 '특정 경우 복호 필요')."
+    self_check_questions:
+      - "모든 'no/불필요' verdict에 반증 레이어를 명시·통독했는가?"
+      - "질문이 명시한 동작별 분해 깊이가 대칭인가?"
+      - "retrieve된 레이어 중 gap-dismiss한 게 0건인가?"
+      - "feature_catalog 0-match 시 지배 IE family를 enumerate했는가?"
+    generalization_note: "doctrine 본문은 spec 번호/케이스 무관 일반 forcing function만. 본 케이스 forensics는 P-017에 보존 (FR-018 참조)."
+
+  - id: FR-018
+    name: "일반화 게이트(substitution test) + artifact-home 라우팅"
+    applies_to_patterns: [P-018]
+    cycle_introduced: "cycle-06 (2026-06-02)"
+    cycle_succeeded: "cycle-06"
+    times_applied: 1
+    times_regressed: 0
+    layers:
+      doctrine:
+        action: "system_prompt §0 doctrine에서 케이스별 spec 번호(§5.5.5.1, §6.1.2.1.3)·IE명(reportCGI)·단일 사례 forensics 전부 제거 → 일반 forcing function만. grep 검증: §0 영역 케이스 spec 번호 0건."
+      routing:
+        action: "케이스 forensics는 lessons store(P-017/FR-017)로 이동. doctrine엔 'concrete case studies live in the flywheel lessons store' 포인터만."
+    self_check_questions:
+      - "timeless/공유 산출물(doctrine/CLAUDE.md/템플릿)에 쓰기 전: 질문을 다른 WG/주제로 바꿔도 문장이 성립·유용한가? (substitution test)"
+      - "특정 §/IE/케이스가 load-bearing이면 → lessons store로 이동했는가?"
+    prevention_rule: "사실 작성 전 분류: 일반 원칙→doctrine / 케이스 forensics→lessons store. 절대 혼합 금지."
+
+  - id: FR-019
+    name: "전문 통독 규칙 — preview/truncation 기반 결론·gap 금지"
+    applies_to_patterns: [P-019]
+    cycle_introduced: "cycle-06 (2026-06-02)"
+    cycle_succeeded: "cycle-06 (진행 중)"
+    times_applied: 1
+    times_regressed: 1   # cycle-07 (2026-06-04): AP-001(§9.10 mid-conditional truncation)이 FR-019 회귀 — prose 4회 중복·기계검증 0건이 출하시킴 (회귀는 FR-020 아닌 FR-019에 귀속)
+    status: experimental  # AP-001 및 antipatterns.yaml downgrade_policy에 따른 회귀 후 상태
+    machine_backstop: "audit_answer.py check_verbatim_completeness (2026-06-04) — verbatim 인용이 if/when opener + Otherwise/else 부재 + ellipsis 종료면 FLAG. advisory tier(휴리스틱, precision 튜닝). FR-019 prose 가 결여했던 기계 백스톱."
+    layers:
+      doctrine:
+        action: "system_prompt §0.4 item 5에 '각 인용 청크/섹션 전문 통독 — operative step/NOTE는 섹션 뒤쪽에 흔함, truncated preview로 결론·gap 금지, 덤프 truncate 시 재fetch' 추가 + §0.6 self-check 1항목."
+      process:
+        action: "retrieval 덤프 스크립트는 verdict-governing 청크를 maxlen으로 자르지 말 것(또는 'TRUNCATED N자 생략' 명시). 'X 직접 명시 안 됨' gap은 전문 read 후에만."
+      answer:
+        action: "RAN2 case-001 답변 재합성 — HO 케이스를 §5.3.5.5.2 직접 근거(acquire MIB of target SpCell + NOTE 2 omit)로 리드, 38.133 inter-RAT detour 강등/제거, 거짓 NR→NR gap 삭제, 장황함 축소(Point 5 동시 해소)."
+    self_check_questions:
+      - "verdict 근거 섹션을 전문 통독했나(앞 preview 아님)?"
+      - "'not directly stated' gap이 full-text read에 근거하나?"
+      - "retrieval 덤프가 근거 청크를 truncate했나? 했으면 재fetch했나?"
+    prevention_rule: "인용=전문 read. preview/truncation 기반 결론·gap 금지."
+    cross_links:
+      - "Point 5(장황/release hygiene)는 FR-019로 함께 완화 — 직접 근거(§5.3.5.5.2)로 리드하면 우회 evidence/hedging이 줄어 답변이 짧고 선명해짐."
+
+  - id: FR-020
+    name: "Gated external augmentation + verification branch (default corpus-only)"
+    applies_to_patterns: [P-020]
+    cycle_introduced: "cycle-06 (2026-06-02)"
+    cycle_succeeded: "cycle-06"
+    times_applied: 1
+    times_regressed: 0
+    superseded_by: "FR-023"   # cycle-06 (2026-06-03): FR-023가 §0.4 item 7을 7a(augmentation gated)/7b(verification mandatory) 분리로 재작성하여 FR-020의 'gated-augmentation+verification 혼합' 모델을 포섭. cycle-07: 7b는 'attempt-mandatory, outcome-honest'로 추가 정련(P6).
+    layers:
+      doctrine:
+        action: "system_prompt §0.4 item 7 신설 — default corpus-only, 트리거(zero-hit gap / release-mismatch / high-stakes·counter-intuitive / corpus conflict) 시에만 외부 공개판본 escalate. spec 1차(충돌 시 spec 우선), 인용 블록 내부 clause release-filter, reproducibility 필수/offline 시 force OFF, 모드+사유 Honest gap 로깅. + §0.6 self-check 1항목."
+      process:
+        action: "외부 우선순위: 공개 spec 판본(ETSI/3GPP) ≫ 튜토리얼/2차. 외부는 보조·확인용일 뿐 spec verbatim override 금지."
+      answer:
+        action: "(이번 case 02) Rel-15 §5.3.5.5.2 존재를 외부 공개판본으로 교차확인. 후속 개선: 버전 구체 표기(V15.2.1/V15.6.0, 코멘트 #4) + RACH-less 구절 release-filter(코멘트 #2)."
+    self_check_questions:
+      - "corpus-only가 default였나, 트리거가 실제로 켜졌나?"
+      - "외부가 spec과 충돌 시 spec 우선했나?"
+      - "인용 블록 내부 clause를 asked release로 filter했나?"
+      - "모드+사유를 Honest gap에 로깅했나?"
+    prevention_rule: "외부는 보조·확인용. spec verbatim이 항상 1차. 분기 사유 로깅."
+    cross_links:
+      - "R20/P-020 — cycle-06 당시 단일판본 관측에 대한 mitigation은 §0.4.7c + grow-on-verify cache였다. 당시 과거 release 전체 추가 색인은 비용 선택지로 남기고 pending에서 제외했다. 현재 적용 시에는 질문의 release/edition과 실제 회수 본문·판본 이력을 확인한다(현행 release 선택 경로는 system_prompt §0.2b). 조회 기능의 존재와 현재 DB의 판본별 적재 범위는 별도로 확인하며, 확인된 provenance gap에 §0.4.7c를 적용한다."
+    external_source_note:
+      finding: "ETSI 호스트(etsi.org) full-text PDF WebFetch = HTTP 403 (case_001·case_002 양 세션 모두 차단). 공식 3gpp.org = 로그인 제한. → WebSearch 스니펫만 가능, Rel-N 버전-정확 verbatim 불가."
+      workaround_verified: "ATIS S3 미러(atisorg.s3.amazonaws.com/archive/3gpp-documents/Rel{N}/ATIS.3GPP.<spec>.V<ver>.pdf)는 403-free(HTTP 200). WebFetch가 binary PDF는 직접 파싱 못 하나 로컬 저장됨 → pypdf/PyPDF2로 텍스트 추출 가능. 2026-06-03 실증: 38.213 v15 §4.1 verbatim 추출 성공."
+      recipe: "release-exact 확인 필요 시: (1) ATIS S3 URL로 WebFetch → 로컬 PDF, (2) pypdf로 해당 §추출. ETSI/3gpp.org 우회. 단 corpus 내부 판본 표지(-rN suffix, [[ ]] 확장)가 1차 권위이고 외부는 보조."
+
+  - id: FR-021
+    name: "Spec-structure-driven MECE axes + per-case layer grid + requirement-cluster full-read"
+    applies_to_patterns: [P-021]
+    cycle_introduced: "cycle-06 (2026-06-02)"
+    cycle_succeeded: "cycle-06 (진행)"
+    times_applied: 1
+    times_regressed: 0
+    layers:
+      doctrine:
+        action: "system_prompt §0.2 item 2a 신설 — 지배 spec의 subsection 구조에서 MECE 축 도출(carrier relation/RS type/state 등 spec이 별도 절로 가른 split = 의무 축). + §0.6 self-check 1항목."
+      method:
+        action: "각 case에 Operation×Layer grid(§0.2a) 적용 — measurement도 PHY 인코딩 + RAN4 요구 cross-check. 요구 절 cluster(identification/applicability/definition) full-read(R19 확장), §X.1 intro만 보고 결론 금지."
+      answer:
+        action: "(RAN2 case-001) measurement를 intra-freq(deriveSSB-IndexFromCell §9.2.5.1+§7.7.1 → no decode) / inter-freq(§9.3.4 Rel-15 → FR2 decode) / CSI-RS-based(§9.10) 축으로 재분해 + time-domain(§7.7.1 same-SFN) 추가."
+    self_check_questions:
+      - "지배 spec subsection split을 모두 축으로 덮었나(intra/inter, SSB/CSI-RS)?"
+      - "각 case에 layer grid(PHY 인코딩 + RAN4 요구) 적용?"
+      - "요구 절 cluster를 intro 너머까지 읽었나?"
+    prevention_rule: "spec이 별도 절로 가른 case = 답이 다르다는 신호. 그 split이 곧 MECE 축."
+    cross_links:
+      - "R17(단일 레이어)·R19(부분 읽기)와 합쳐 동일 메타-뿌리(부분 anchoring)의 '축' 차원."
+
+  - id: FR-022
+    name: "Record→check 루프 닫기 — artifact emit + audit_answer.py 동기화 (PROPOSED)"
+    applies_to_patterns: [P-022]
+    cycle_introduced: "cycle-06 (2026-06-02)"
+    status: "PROPOSED — 사용자 결정 대기 (미적용)"
+    times_applied: 0
+    times_regressed: 0
+    layers:
+      artifact_emit:
+        action: "doctrine 규칙이 q*_audit_trail.md에 고정 블록 강제: ## Operation×Layer Grid(행=operation·열=PHY/MAC/RRC/cap/RAN4·셀=read:<§> 또는 gap:<사유>) / ## Spec-structure axis derivation(지배 spec→subsection split→MECE 축) / ## Self-refutation log(각 'no' verdict→반증 layer→읽은 §)."
+      audit_automation:
+        action: "audit_answer.py에 신규 check: grid artifact 존재+공란셀 FLAG / Case 수≥operation×2(MECE symmetry) / 'no·불필요' verdict마다 self-refutation marker / catalog-0 시 CHOICE enum 존재 / governing §의 intro-only 인용 FLAG. run_all_integrity_checks 통합 + --strict."
+      sync_policy:
+        action: "doctrine에 Rule/forcing function 추가 시 audit_answer.py 대응 check 동시 갱신 의무화 (cycle-02 이후 drift 재발 방지)."
+    self_check_questions:
+      - "신규 규칙마다 audit_answer.py check 함수가 동시에 추가됐나?"
+      - "forcing function이 audit_trail artifact를 emit하고, 그 artifact를 기계가 검사하나?"
+    note: "멀티에이전트 4각도(효능/일반성/루트깊이/강제력) 수렴 권고. self-attest 독립성(R22-B) 구조적 해소는 별도 독립 검증 패스 필요 — 본 recipe는 1차 closure. n=1 효능 미입증(cycle-07 외부 재발 0건 확인 전까지 잠정)."
+    cross_links:
+      - "§0.2a가 이미 'grid를 audit_trail에 기록'까지 감 — FR-022는 그 artifact를 *검사*하는 닫힌 루프 추가."
+
+  - id: FR-023
+    name: "External 7a(augmentation gated) / 7b(verification mandatory + conflict→regenerate) 분리"
+    applies_to_patterns: [P-023]
+    cycle_introduced: "cycle-06 (2026-06-03)"
+    cycle_succeeded: "cycle-06"
+    times_applied: 1
+    times_regressed: 0
+    layers:
+      doctrine:
+        action: "system_prompt §0.4 item 7 재작성 — 7a augmentation(gap-fill, GATED·상황적) / 7b verification(독립 web cross-check, MANDATORY·질문유형 무관). 7b: 충돌 시 defect signal → 지배 절 full-chunk 재독 → 답변 correct/regenerate(spec 1차, web override 금지·단 conflict는 거의 reading 오류 신호), 결과를 title+cross-check 섹션 반영, 403 시 fallback+disclose. 재량 탈출구 제거. §0.6 self-check 갱신."
+      answer:
+        action: "03 재생성 — 7b 의무 web 검증 실수행: 핵심 verdict(deriveSSB→PBCH 복호 회피, inter-Rel-15→복호, CSI-RS SFN 의존, handover MIB acquire) 전부 confirmed(충돌 0). 제목 '+ 외부 공개 자료 교차검증' + '외부 교차검증' 섹션 반영."
+    self_check_questions:
+      - "verification(7b)이 질문유형 무관 무조건 발동했나? (corpus 충분이 skip 사유 안 됨)"
+      - "web 충돌 시 지배 절 재독 → 답변 correct/regenerate 루프 돌렸나?"
+      - "합의된 mandatory step에 escape-hatch가 남아 있나?(있으면 제거)"
+    prevention_rule: "합의된 의무 단계는 gated/재량 구현 금지. verification=unconditional, augmentation=gated. 의무 step에 escape-hatch 금지."
+    cross_links:
+      - "R22(self-attest/enforcement gap)의 한 형태 — '의무인데 재량으로 구현돼 발동 안 함'. FR-022(record→check)와 짝: 7b 결과(title+cross-check 섹션)도 audit 대상 artifact."
+
+  - id: FR-024
+    name: "Release-scope discipline (§0.2b) — release-pinned 답변 content를 그 release로 scope + 구조적 마커 인식 + audit"
+    applies_to_patterns: [P-024]
+    cycle_introduced: "cycle-08 (2026-06-04)"
+    cycle_succeeded: "cycle-08 (doctrine+audit; 답변 재합성은 별도 세션 보류)"
+    times_applied: 1
+    times_regressed: 0
+    layers:
+      doctrine:
+        action: "system_prompt §0.2b 신설 — release-pinned 질문은 답변을 그 release로 scope; post-scope content는 omit/release-demarcate. 인식 = -rNN + 구조적 마커(개념 분할/신규 numerology/feature gate). consistency test(모든 분기 동일 filter). 기술 caveat≠release demarcation 명시. rule 10 expansion(open 질문)과 구분."
+      audit:
+        action: "audit_answer.py check_release_scope_leak(advisory) — _SCOPE_PIN(Rel-N 기준) + _RELEASE_DELTA_MARKERS(recognition lexicon: FR2-1/FR2-2/960 kHz, grow-on-verify) + _SCOPE_DEMARC(release-specific). RAN2_case_002 실증: line 80-81 flag, line 93(-r17) 통과. cache 미검증 seed 금지 준수(lexicon은 recognition-only, release 단정 X)."
+      answer:
+        action: "RAN2_case_002 답변 재합성 = 별도 세션(LLM-call 게이트, 사용자 결정). 재합성 시: Rel-15 scope content만 + FR2-2/960kHz 비동기 분기는 'Rel-17 추가, Rel-15 scope 밖'으로 demarcate 또는 omit."
+    self_check_questions:
+      - "질문이 release를 못박았나? 그렇다면 본문이 그 release로 scope됐나?"
+      - "후속-release 마커(−rNN + 구조적)가 release-demarcation 없이 본문에 있나?"
+      - "한 답변 안에서 release filter가 모든 분기에 일관 적용됐나?(한쪽 배제·한쪽 포함 금지)"
+    prevention_rule: "release-pinned 답변은 post-scope content를 in-scope로 제시 금지 — omit 또는 명시 release-demarcate. 인식을 -rNN 접미사로 한정하지 말 것(구조적 마커 포함)."
+    cross_links:
+      - "R20/FR-020(provenance metadata 인용)과 짝 — 같은 root(단일 snapshot)지만 R23/FR-024는 content-scope 누수(over-inclusion), R20은 metadata 인용/misattribution. §0.4.7c(언제 도입)와 §0.2b(이 release에 속하나)는 상보."
+
+  - id: FR-025
+    name: "Always-on corpus+web 수집 + verdict↔defining-spec self-refutation 강제 + governing-절 라우팅 (아키텍처 재설계)"
+    applies_to_patterns: [P-025]
+    cycle_introduced: "cycle-09 (2026-06-05)"
+    cycle_succeeded: "cycle-09 (답변 본문 재합성 완료·검증 통과 / 아키텍처 실행은 prompt_refactor_plan 진행)"
+    times_applied: 1
+    times_regressed: 0
+    architecture_decision:
+      - "(a) 매 질문 corpus + 권위 web 둘 다 수집 — 조건부 트리거(FR-020/FR-023 의 gated augmentation) 폐기"
+      - "(b) 웹 = 권위 출처(공개 spec 판본) + verbatim 인용 + exact-version"
+      - "(c) 모든 verdict 를 그 동작을 *정의하는* 지배 절(defining/procedure spec)로 self-refute 강제"
+      - "(d) release-scope = 표준 demarcation (release-pinned 질문은 그 release 로 scope)"
+      - "(e) corpus governing-절 라우팅 — requirement spec 만이 아니라 defining spec 절까지 retrieve"
+      - "(f) 게이트 1개로 통합"
+    # execution_spec와 아래 layers는 당시 실행 설계의 기록이다(현재 계획 파일 없음).
+    # 현행 집행 안내: scripts/capability/answer/answer_pipeline/system_prompt.md §0.2a·§0.4 항목 7.
+    execution_spec: "docs/cross-phase/usecase/prompt_refactor_plan_2026-06-05.md"
+    layers:
+      doctrine:
+        action: "system_prompt §0 Answer Doctrine 의미 변경 — doctrine 의미변경은 사용자 승인 게이트(LLM-call 게이트와 동일 경계). Phase 0 자율 cleanup C5/C7 적용 완료."
+        status: "실행 spec = prompt_refactor_plan_2026-06-05.md (단계별)"
+      answer:
+        action: "RAN2_case_002 Point B 답변 본문 재합성 — 비동기 CSI-RS intra(associatedSSB 부재=serving timing=복호 불필요) 정정, 38.214 §5.1.6.1.3 defining 절 verbatim 인용. Point C(release-scope leak)는 R23/P-024/FR-024 로 demarcate. (재합성 완료·검증 통과.)"
+      audit:
+        action: "verdict↔defining-spec self-refutation 의 기계 검증은 prompt_refactor_plan 의 게이트 통합 단계에 귀속 (FR-022 record→check 루프 연장선)."
+    self_check_questions:
+      - "required/not-required verdict 마다 그 동작을 *정의하는* 절(defining/procedure spec)을 verbatim 인용했나?"
+      - "requirement spec(38.133 류) 만으로 verdict 를 확정하지 않았나?"
+      - "다의어(예 '비동기')를 지배 정의 절 맥락으로 검증했나?"
+      - "corpus + 권위 web 둘 다(always-on) 수집했나, 조건부로 skip 하지 않았나?"
+    prevention_rule: "verdict 는 그 동작의 defining/governing 절로 self-refute 돼야 한다. requirement spec 단독 도출 금지. 수집은 always-on(corpus+권위web), gated 아님."
+    relation_to_FR_020_FR_023: >
+      FR-020/FR-023 은 web 을 gated(트리거 충족 시) augmentation / mandatory verification 으로 분리했으나,
+      FR-025 는 'always-on corpus+web 수집' 으로 조건부 트리거 자체를 폐기 — gated 모델의 후속 단순화.
+    cross_links:
+      - "R17(cross-layer)·R20/FR-020(corpus 단일판본 + gated web)·R21/FR-021(MECE 축)·R23/P-024/FR-024(release-scope) 인접/연장."
+      - "연결 오류의 환경별 원인과 전송량의 영향을 구분한다."
+
+  - id: FR-026
+    name: "Web Option A (Rule 1 예외 B, P2 gap-fill) + citation-existence blocking gate + ToolSearch-first + attempt-log"
+    applies_to_patterns: [P-026]
+    cycle_introduced: "cycle-10 (2026-06-08)"
+    cycle_succeeded: "cycle-10 (doctrine + blocking gate 짝, board 6케이스 적용·검증)"
+    times_applied: 1
+    times_regressed: 0
+    layers:
+      doctrine:
+        action: >
+          system_prompt Rule 1 두 예외(A: §0.4.7c release-provenance metadata / B: web gap-fill
+          CONTENT P2 [web:]마킹) + source priority ladder(P1 corpus ≫ P2 web). §0.4.7b — ToolSearch
+          (select:WebSearch,WebFetch) 로딩이 필수 FIRST step(미로딩=channel unavailable 금지),
+          'blocked/없음' 은 attempt-log(소스+실패모드, audit_trail) 의무, 외부 출처 권위성 분류
+          (표준 vs 특허/튜토리얼), conflict 세션내 해소(punt 금지). §0.5 — 근거→결론 추론 명시,
+          바이너리 content-grep 거짓 0건을 부재/날조로 단정 금지.
+      enforcement:
+        action: >
+          audit_answer.py check_citation_existence(blocking) — TDoc/WID(RP-/R1~6-/S1~6-) 인용이
+          retrieval_log·corpus 인벤토리(파일명 oracle)·[web:]마킹·honest-disclosure 중 하나 없으면
+          FAIL. _BLOCKING_RULE_TOKENS 에 'CITATION-EXISTENCE' 등재. P0 2계층(doctrine↔blocking) 짝.
+      audience:
+        action: "본문 P1/P2 라벨 금지 — PRIMARY_FORBIDDEN_TERMS \\bP[12]\\b(blocking). beam P-1/P-2/P-3 은 하이픈이라 false-positive 없음."
+    self_check_questions:
+      - "web 채널을 ToolSearch 로 실제 로드했나? 미로딩을 'unavailable' 로 단정 안 했나?"
+      - "corpus-밖 TDoc 인용이 [web:]마킹 또는 disclosure 동반인가?"
+      - "'blocked/없음' 선언에 attempt-log(소스+실패모드)가 audit_trail 에 있나?"
+      - "본문에 P1/P2 내부 라벨이 새지 않았나? TDoc 존재성을 파일명/Neo4j로 확인했나?"
+    prevention_rule: "corpus-밖 citation 은 [web:]마킹·disclosure 없으면 금지(존재성 게이트 blocking). 부정형 주장('없다/막힘')은 attempt-log 동반. TDoc 존재성은 파일명/Neo4j."
+    relation_to_FR_020_FR_023_FR_025: >
+      FR-020/FR-023 = web 을 gated augmentation / mandatory verification 으로 *사용*하는 규율,
+      FR-025 = always-on 수집 결정(언제). FR-026 = 수집한 web 을 본문에 *인용*할 때의 마킹·존재성
+      게이트(Rule 1 예외 B, 어떻게 인용) + 부정형 주장 검증 + citation-laundering 차단.
+    cross_links:
+      - "R25/P-026. R11/FR-011(P1/P2 audience 토큰)·R20/FR-020(7c metadata 인용)·FR-025(always-on)·FR-023(7a/7b)와 짝."
+      - "바이너리 검색 결과만으로 자료 부재를 단정하지 않고 필요한 웹 원문 확인을 시도한다."
+
+  - id: FR-027
+    name: "Retrieval 파티션 스코프 확장(CR/TDoc) + retrieve.py ts_ 하드코딩 제거 + doctrine 질문유형별 파티션 + 게이트분해"
+    applies_to_patterns: [P-027]
+    cycle_introduced: "cycle-10 (2026-06-08)"
+    cycle_succeeded: "cycle-10 (CP_modem_001/003 재생성 + RAN2_003~008이 CR/TDoc 파티션 검색 확인)"
+    times_applied: 1
+    times_regressed: 0
+    layers:
+      retrieval:
+        action: >
+          retrieve.py get_collection_for_spec: kind in (cr_chunks/tdoc_chunks/tr_sections)면
+          f"ran{n}_{kind}"(no ts_), 그 외 f"ran{n}_ts_{kind}". + _load_corpus_tdoc_ids에
+          change-requests 인벤토리 추가(509,869 IDs).
+      doctrine:
+        action: >
+          system_prompt §0.0 rule3 + Step0 rule5: "why/design-intent/제한/허용/합의" 질문은 CR/TDoc
+          파티션(ran*_cr_chunks/tdoc_chunks + change-requests) 필수 retrieve. 일반 clause를 특수 case에
+          과확장 금지, 멀티게이트 분해, ambiguity 보수("확증" 금지).
+      answer:
+        action: "CP_modem_001 Q2(CR R2-2213050 보수), CP_modem_003 Q3(2게이트 분리) 재생성 — 게이트 6/6 검증."
+    self_check_questions:
+      - "why/제한 질문인데 retrieval에 cr_chunks/tdoc_chunks 포함했나?"
+      - "일반 clause를 특수 구조 case에 과확장 안 했나? 멀티게이트 분해했나?"
+      - "ambiguity를 '확증'으로 과신 안 하고 보수적 경계에서 정지했나?"
+    prevention_rule: "답이 CR/TDoc에 있는 질문유형은 그 파티션 필수 retrieve. 일반→특수 과일반화 금지. enforcement=retrieve.py 파티션 주소 + doctrine §0.0 rule3."
+    relation_to_FR_026: >
+      FR-026=수집한 web/citation의 마킹·존재성 게이트. FR-027=애초에 *어느 코퍼스 파티션을 retrieve*하는가
+      (CR/TDoc 포함) + 과일반화 방지. 둘 다 R25/R26 인접.
+    cross_links:
+      - "R26/P-027. R24(defining-spec)·R20(corpus판본)·FR-025(always-on web)."
+
+  - id: FR-028
+    name: "[REGRESSED → SUPERSEDED_BY FR-031] 구현/알고리즘 §0.8 원형(재모델링→자기검증→commit) — 이 'fix' 자체가 회귀의 원인이었음"
+    status: REGRESSED_SUPERSEDED
+    superseded_by: FR-031
+    applies_to_patterns: [P-028]
+    cycle_introduced: "cycle-11 (2026-06-09)"
+    cycle_succeeded: "❌ FALSE SUCCESS — cycle-11 은 'CP_SW_006 Q3 재생성 성공'으로 오기록했으나, 그 재생성이 직전 옳은 신중 verdict('부호-only 위험')를 확신찬 오답('부호-only 정답, threshold 위반')으로 뒤집은 **회귀**였다. 2026-06-10 reviewer 재지적으로 적발."
+    times_applied: 1
+    times_regressed: 1
+    regression_record: >
+      §0.8 원형의 ① '재모델링' 은 인용 텍스트의 문자 scope 대신 자작 forward-occurrence 모델을 신뢰하게,
+      ② '반례 self-test' 는 그 자작 산식(=검증 대상 전제)으로 반례를 판정하게(순환), ③ 'commit-not-hedge' 는
+      under-determined 질문에 단일값을 강제 commit 하게 만들어, 옳던 verdict 를 역전시켰다. 이는 §0.5(순환논증
+      금지·inference-as-verdict 금지)의 위반이자, P0(doctrine 변경은 enforcement 와 짝)의 정량 증거(잘못된
+      방향의 doctrine 변경 + presence-only enforcement = 회귀). 교정 = FR-031.
+    layers:
+      doctrine:
+        action: "[폐기] system_prompt §0.8 원형 4 forcing function. → FR-031 doctrine layer(5 forcing function) 로 대체."
+      enforcement:
+        action: "[불충분] check_audit_trail_artifacts 는 '## Self-refutation log' **존재**만 확인 — 그 로그가 순환 판정인지(=오답을 '확증') 검출 못 함. → FR-031 check_audit_trail_quant_grounding(grounding 인용 + granularity ledger 의무) 로 강화."
+      lessons:
+        action: "P-028 을 정정(correct_approach 가 틀린 메커니즘이었음 → 실제 spec 메커니즘으로 재작성, times_recurred:1, regression_note)."
+      answer:
+        action: "[폐기·재생성] CP_SW_006 Q2/Q3 를 올바른 verdict 로 재생성(FR-031 answer layer)."
+    prevention_rule: "⚠️ 이 recipe 의 doctrine/enforcement 는 회귀를 유발했다 — FR-031 을 사용하라. 교훈: '재모델링·commit-not-hedge' 류 forcing 은 (a) 텍스트 문자 scope 묶임 (b) 독립 verbatim 반례 판정 (c) under-determined→undetermined 와 짝지어야만 안전하다."
+    cross_links:
+      - "→ FR-031(대체). R27/P-028. system_prompt §0.8(2026-06-10 repair) / check_audit_trail_quant_grounding / --doctrine-scan."
+
+  - id: FR-031
+    name: "구현/알고리즘 질문 grounding-fidelity 짝수정 (§0.8) — 산식을 인용 scope·granularity에 묶고 반례는 독립 verbatim 판정 + granularity ledger"
+    applies_to_patterns: [P-028]
+    supersedes: FR-028
+    cycle_introduced: "cycle-13 (2026-06-10, CP_SW_006 reviewer 재지적 → 일반화 짝수정)"
+    cycle_succeeded: "cycle-13 (CP_SW_006 Q2/Q3 정답 재생성 + FR-031 enforcement 가 회귀형 답변을 blocking)"
+    times_applied: 1
+    times_regressed: 0
+    layers:
+      doctrine:
+        action: >
+          system_prompt §0.8 을 5개 forcing function 으로 교체(도메인·사례 무관 중립): ①산식 각 항을 인용
+          텍스트의 **문자 scope** 에 매핑(license 없는 연산=inference 라 표기) ②scope/granularity/modality
+          fidelity(field→structure / coarse→fine / contribution→normative 과확장 금지) ③반례를 **독립 verbatim
+          span** 으로 판정(검증 대상 verdict 재진술=순환 금지) ④텍스트가 결정 못 하면 under-determined 명시
+          (단일값 강제 금지; §0.5 honest-gap 의 올바른 적용) ⑤normalisation 케이스 간 이식 금지. ⚠️ 재모델링은
+          ②③ 없이 쓰면 신중 verdict 를 오답으로 역전.
+      enforcement:
+        action: >
+          audit_answer.py check_audit_trail_quant_grounding (FR-031, BLOCKING): 구현-archetype audit-trail
+          (## Adversarial counterexample / boundary self-test 블록이 있으면 검사)에 (v1) '## Granularity ledger'
+          블록 의무(각 항 → verbatim span → 그 span 의 granularity/scope), (v2) 반례 블록이 **독립 grounding
+          인용**(spec §·verbatim·chunkId) 보유 의무 — 순환 판정 차단. 비-구현 답변엔 n/a-pass(회귀 0). 기존
+          --doctrine-scan(P1/P3/P7) 과 짝.
+      lessons:
+        action: "R27 재진단(scope/granularity over-extension + 순환 self-test + commit 압박), P-028 correct_approach 를 실제 spec 메커니즘으로 정정, FR-028 을 REGRESSED 로 표기."
+      answer:
+        action: >
+          CP_SW_006 Q2/Q3 재생성(진짜 Qdrant 102-chunk retrieval_log 재활용, Claude 직접 합성): serving sfn
+          필드 규칙은 frame 입자 current-or-next, subFrameNR 은 그 안에서 무제약 → 현재 SFN 분기에서 epoch 이
+          sub-frame 과거 가능(Q2). 부호-only wrap 검출은 합법 small-past 를 10.24s 미래로 손상 → 부정확(Q3);
+          ±5120 'nearest' 는 neighbour normalisation 이라 serving 이식 금지. audit-trail 에 ## Adversarial
+          counterexample(verbatim 판정) + ## Granularity ledger 포함.
+    self_check_questions:
+      - "정량 산식 각 항이 인용 절의 어느 *verbatim 단어* 에서 왔나? scope/granularity/modality 가 그 절을 넘지 않나?"
+      - "반례를 **독립 verbatim spec span** 으로 판정했나, 검증 대상 산식의 재진술로 판정했나(순환)?"
+      - "텍스트가 결정 못 하는데 단일값을 강제 commit 했나? under-determined 를 명시했나?"
+      - "audit-trail 에 ## Granularity ledger + cited ## Adversarial counterexample 이 있나(check_audit_trail_quant_grounding PASS)?"
+    prevention_rule: "grounding 은 필요조건일 뿐 — 구현질문은 (a) 산식을 텍스트 문자 scope/granularity 에 묶고 (b) 반례를 독립 verbatim 으로 판정하고 (c) 결정 못 하면 under-determined 를 답으로 commit 한다. '재모델링·commit' 단독은 회귀(FR-028)를 유발했다."
+    relation_to_FR_028: >
+      FR-028(폐기)=재모델링→자기검증→commit 의 원형으로, presence-only enforcement 와 짝지어 회귀를 유발.
+      FR-031=그 회귀를 진단한 일반화 교정 — scope/granularity fidelity + 독립 verbatim 반례 판정 +
+      under-determined commit + grounding-cited enforcement(granularity ledger). R27/P-028 와 짝.
+    cross_links:
+      - "← FR-028(대체 대상). R27/P-028. system_prompt §0.8(repair) / check_audit_trail_quant_grounding / PROMPT_IMPROVEMENT_PRINCIPLES P0. §0.5에 따라 조회 근거와 결론을 대조하고 순환논증을 방지한다."
+
+  - id: FR-029
+    name: "전수 파티션 probe 도구 + 부정-주장 게이트 + doctrine forcing 라인 (absence/retrievability는 전수 확인 후만 단정)"
+    applies_to_patterns: [P-029]
+    cycle_introduced: "cycle-11 (2026-06-09)"
+    cycle_succeeded: "cycle-11 (probe가 R5-252598 'retrieve 불가' 오판을 RETRIEVABLE로 반박 — 도구로 재현)"
+    times_applied: 1
+    times_regressed: 0
+    generality_note: >
+      세 layer 전부 entity-agnostic. probe_entity_partitions.py는 임의 id/WG에 동작(ran{N}_* 동적 조회).
+      게이트는 일반 absence-claim 패턴 + 일반 TDoc/CR 정규식. doctrine 라인엔 구체 사례 0(doctrine-neutrality
+      게이트가 R\\d-\\d{6}/eval-id 차단으로 강제). 구체 사례(R5-252598)는 P-029 evidence에만 — worked-example은
+      lessons, doctrine 아님(오늘 정한 P1 분리 준수).
+    layers:
+      tooling:
+        action: >
+          probe_entity_partitions.py 신설 — entity(TDoc/CR/spec)를 그 WG의 모든 ran{N}_* 컬렉션
+          (cr/tdoc/ts/tr/ie + 동적 추가분) 전수 조회 → verdict RETRIEVABLE(present_in 목록) /
+          ABSENT-ALL-PARTITIONS. 단일 파티션 0건으로 부재 단정할 여지를 제거.
+      enforcement:
+        action: >
+          audit_answer.py check_unprobed_absence_claims(advisory) — 답변/retrieval_log이 entity를
+          "없다/미적재/retrieve 불가/0 chunk/absent/cannot retrieve"로 단정하는데 전수 probe 기록
+          (present_in/absent_from/collections_probed/전수 파티션 marker)이 없으면 flag.
+      doctrine:
+        action: >
+          system_prompt §0.0 — 부정(absence/retrievability/capability) 결론은 전수 파티션 probe 후에만
+          단정. "단일 파티션 0건 ≠ 코퍼스 부재." 부재의 *원인*도 추측 아닌 확인으로. (구체 id/사례 금지.)
+    self_check_questions:
+      - "'corpus에 없다 / retrieve 불가 / 미적재'를 쓰기 전, 모든 파티션을 probe했나(probe_entity_partitions.py)?"
+      - "단일 컬렉션 0건을 부재 증거로 착각하지 않았나? 부재 *원인*을 추측 아닌 tool로 확인했나?"
+      - "완곡어법('retrieve 안 함')으로 능력 한계를 선택처럼 가리지 않았나?"
+    prevention_rule: "부정 주장은 전수 확인 후에만. enforcement = probe 도구(부분-확인 차단) + 게이트(미-probe absence flag) + doctrine forcing 라인."
+    relation_to_FR_027: >
+      FR-027=why/제한 질문이 *답을 못 찾게* 하는 파티션 누락(긍정 방향). FR-029=같은 파티션 누락이
+      *부재를 거짓 단정*하게 하는 부정 방향(R25 negative-hallucination 교차). 둘 다 R26 mechanism.
+    cross_links:
+      - "R26/P-029 (R25 교차). probe_entity_partitions.py / check_unprobed_absence_claims."
+
+  - id: FR-030
+    name: "Retrieval-coverage 계약(Rule 29) + governing-spec ToC sweep·clause-absence 게이트(Rule 30) + blocking 검사 짝"
+    applies_to_patterns: [P-030]
+    cycle_introduced: "cycle-12 (2026-06-10)"
+    cycle_succeeded: "cycle-12 (board 23건 sweep — 구결함 lexical-only 5건 R29 검출 + clause-absence 무근거 단정 4건 R30 검출, 실제 semantic 케이스 0 오검)"
+    times_applied: 1
+    times_regressed: 0
+    generality_note: >
+      세 layer 전부 case-agnostic. Rule 29/30 doctrine 본문에 구체 케이스/spec/절 0(--doctrine-scan
+      PASS). 검사는 일반 휴리스틱 — semantic 증거 = score-bearing hit(MatchText/scroll엔 similarity
+      score가 없음) 또는 method 선언; clause-absence trigger = 일반 부재-단정 정규식. calibration
+      근거(2026-06-10): lexical-only log 전부 score=False, semantic log 전부 score=True 또는 method
+      선언 — 분리 경계가 실데이터에서 깨끗함. worked-example(38.304 §5.1.1.2)은 P-030에만.
+    layers:
+      doctrine:
+        action: >
+          system_prompt Rule 29 — retrieval-coverage 계약: (a) discovery에 lexical filter 단독 금지,
+          semantic+lexical dual-method (b) 핵심 개념마다 서로 다른 어휘 probe ≥2(질문 표면 어휘 +
+          spec 예상 어휘 — 질문 어휘 ≠ spec 어휘가 기본 가정) (c) 모든 probe(0건 miss 포함) coverage
+          log 기록 (d) 헤더 method 주장 = log 증거와 일치. Rule 30 — KG 섹션 트리(번호+제목)를
+          retrieval coverage 도구로: governing spec ToC sweep으로 후보 절을 어휘-독립 식별 + 절-부재
+          단정은 sweep 기록 동반 후에만("단일 어휘 keyword 0건 ≠ 절 부재"). §0.0/§0.4/§0.6/§0.7
+          /self-check 정합.
+      enforcement:
+        action: >
+          audit_answer.py check_rule_29_retrieval_coverage(BLOCKING) — retrieval_log에 semantic 증거
+          0 + 헤더가 의미검색 주장(29d) 또는 lexical-only method 자백(29a/b/c)이면 fail.
+          check_rule_30_clause_absence_toc_sweep(BLOCKING) — clause-absence 단정 prose에 toc_sweep
+          marker 부재면 fail. 둘 다 _BLOCKING_RULE_TOKENS 등재(--strict 게이트), primary 전용 wiring.
+      template:
+        action: >
+          PROMPT_TEMPLATE_fresh_session.md §2에 ToC-sweep-first(2번) + rule 29 dual-method/어휘분해
+          /miss 기록(5번) + 절-부재 게이트(8번); §4 산출물에 retrieval_log.json 추가 + 헤더 진실성 주석.
+    self_check_questions:
+      - "discovery를 MatchText/keyword 단독으로 하지 않았나? 핵심 개념마다 어휘 다른 semantic probe ≥2 돌렸나?"
+      - "governing spec의 섹션 트리를 enumerate해 제목상 후보 절을 읽었나(질문 어휘와 무관하게)?"
+      - "'~를 요구하는 조항 없음' 단정에 ToC sweep 기록이 동반되나? 0건 miss까지 log에 남겼나?"
+      - "헤더의 '의미 임베딩' 주장이 retrieval_log 증거와 일치하나?"
+    prevention_rule: "검색한 절과 검색 범위의 coverage를 계약·검증 대상으로 삼는다. 조회하지 않은 절을 반박 근거로 사용하지 않으며, 지침과 blocking 검사를 함께 유지한다."
+    relation_to_FR_024_029: >
+      FR-024(defining-spec self-refute)=찾은 뒤 검증, FR-029(전수 파티션 probe)=entity-grain 부재,
+      FR-030=찾는 방법 자체의 계약(clause-grain coverage). §0.5a(entity 부재)↔Rule 30(절 부재)은
+      grain만 다른 쌍둥이 게이트.
+    cross_links:
+      - "R28/P-030. check_rule_29_retrieval_coverage / check_rule_30_clause_absence_toc_sweep / PROMPT_TEMPLATE_fresh_session.md."
+
+  - id: FR-032
+    name: "Gate-code neutrality 메타-가드 — 게이트 코드의 teaching-to-the-test를 데이터구동 SoT로 일반화 + AST 스캔 enforcement (R18 코드 surface)"
+    applies_to_patterns: [P-031]
+    cycle_introduced: "2026-06-10 (파이프라인 일반화 전수 감사 — 사용자 지적)"
+    cycle_succeeded: "2026-06-10 (audit_answer/retrieve/generate 전수 sweep — 결함 리터럴 0, 답변 본문 12 케이스 7/7 blocking 비회귀)"
+    times_applied: 1
+    times_regressed: 0
+    generality_note: >
+      R18(artifact-scope 혼동)이 지금까진 doctrine/CLAUDE.md prose 사례만이었는데, 같은 결함이 검수
+      코드의 rule body·상수에 박혀 있었음 — substitution test 동일 적용("질문을 다른 WG/theme로 바꿔도
+      이 게이트가 작동하나?"). 화이트리스트·`"38.133" in text`·단일 리터럴은 전부 No → 데이터구동 SoT로
+      치환(아래). 핵심: 감사자도 감사받아야 함. 메타-가드는 케이스-키잉 0(camelCase+-rNN / bare
+      spec-number morphology만 검출, 특정 IE/spec 리터럴 미하드코딩) — _CAPABILITY_SPEC="38.306"처럼
+      taxonomy fact는 named 상수로 면제(eval-defect 리터럴과 구분).
+    layers:
+      data_driven_bodies:
+        action: >
+          Rule 4 → glossary_check(retrieval_log 화이트리스트, 단일 SoT) 위임 + advisory 강등(lexical
+          words-not-in-log은 coined-fake vs real-but-not-in-log을 blocking precision으로 분리 불가).
+          Rule 21 → 본문 prose 대신 retrieval_log vocab-snapshot 키 구조 검사(§4.5 audience-leak 충돌
+          해소). Rule 23 → "38.133" 리터럴 제거, cross_wg_retrieval.md theme×WG 표(SoT) 파싱 →
+          theme별 기대 perf-req spec 데이터구동. Rule 25 → feature_catalog.yaml disjoint group 로드.
+          retrieve.py known_gap_terms → IE-morphology 토큰 + catalog/synonyms 등재 판정. capability
+          -prefix 화이트리스트(죽은 항목 포함) → per-item release-strip 패턴. generate Q_CONFIG →
+          feature_to_retrieval_seeds 폴백(curated override는 벤치마크 전용 보존).
+      enforcement:
+        action: >
+          audit_answer.py check_pipeline_code_neutrality(BLOCKING) — 파이프라인 .py를 AST-walk,
+          Compare(In/Eq/NotEq) 문자열 operand 중 domain-instance 리터럴(camelCase+-rNN IE / bare
+          spec ^3x.xxx$) 검출. --code-neutrality CLI + run_all_integrity_checks.py code_neutrality
+          게이트. 오탐 면제: regex 소스/assign 메시지/dict-key(Compare operand만 검사). doctrine_neutrality
+          (system_prompt.md 스캔)와 짝 — prose+코드 양면 enforcement.
+      doctrine:
+        action: >
+          taxonomy R18 detection에 "코드 게이트 본문/상수도 substitution test 대상" 명시 + CLAUDE.md
+          §0.5(doctrine은 enforcement와 짝). 감사 도구 신규/수정 시 케이스 리터럴 금지 — 기대값은
+          SoT(catalog/matrix/synonyms/glossary)에서 derive.
+    self_check_questions:
+      - "새 audit rule을 추가할 때, 그 body에 특정 spec §/IE명/CR번호가 load-bearing으로 들어갔나? → SoT derive로 치환"
+      - "화이트리스트/상수가 현재 벤치마크 feature 집합과 일치하나? → 그렇다면 teaching-to-the-test 의심, 데이터구동 검토"
+      - "substitution test: 질문을 전혀 다른 WG/theme로 바꿔도 이 게이트가 의도대로 작동하나?"
+      - "메타-가드가 새 코드에도 도나(run_all 게이트)? 감사자 자신이 감사 대상인가?"
+    prevention_rule: "게이트는 일반 계약을, 케이스는 lessons store를. 데이터구동 SoT(catalog/matrix/synonyms)에서 기대값을 derive하고, 리터럴 잠입은 AST 메타-가드로 차단(감사자도 감사받음)."
+    relation_to_R18: >
+      R18의 코드-surface 확장. 이전 FR들은 doctrine prose 중립화였고, FR-032는 그 중립화가 검수
+      코드에도 적용·강제되는지를 보장하는 메타층. R18 substitution test가 prose→code로 일반화.
+    cross_links:
+      - "R18/P-018/P-031. check_pipeline_code_neutrality / --code-neutrality / run_all_integrity_checks.py code_neutrality. taxonomy.yaml R18 · patterns.yaml P-031 · 본 FR-032."
+
+  - id: FR-033
+    name: "Claim-Grounding Ledger + check_claim_grounding (Rule 17) — 주장에 chunkId·원문 인용·판정 상태를 연결하고 인용문이 chunk에 포함되는지 검사"
+    applies_to_patterns: [P-032]
+    cycle_introduced: "cycle-14 (2026-06-12, CP_SW_case_009)"
+    cycle_succeeded: "cycle-14 (재생성 답변 BLOCKING 전부 통과 — cognate row 정황 강등이 게이트로 강제됨)"
+    times_applied: 1
+    times_regressed: 0
+    generality_note: >
+      도메인-중립: chunk universe와 텍스트가 전부 retrieval_log에서 옴(도메인/IE 리터럴 0).
+      forced chunkId가 subject-match를 검사 가능하게 만듦 — span이 다른 IE에 살면 그 chunkId가
+      드러내고 해당 row는 정황이어야 통과. 산출 규약은 system_prompt §0.6/§0.7 + FR-022 artifact
+      목록 + /spectra-answer 스킬 Stage 6에 동기.
+    layers:
+      - "doctrine: system_prompt.md Rule 17 enforced 승격 + §0.6 체크리스트"
+      - "enforcement: audit_answer.py check_claim_grounding (blocking)"
+      - "절차: .claude/skills/spectra-answer/SKILL.md Stage 6"
+
+  - id: FR-034
+    name: "corpus_membership.py와 check_absence_receipts (§0.5) — 미적재 판정에 전체 컬렉션·디스크 확인 기록 요구"
+    applies_to_patterns: [P-033]
+    cycle_introduced: "cycle-14 (2026-06-12, CP_SW_case_009)"
+    cycle_succeeded: "cycle-14 (조회 기록 제거/구조적 사유 누락 합성 케이스 모두 BLOCK 실측 + 실제 trail PASS)"
+    times_applied: 1
+    times_regressed: 0
+    generality_note: >
+      oracle(corpus_membership.py)이 '확인'을 1명령으로 만들어 추측의 최소저항 경로를 제거 —
+      전 컬렉션 × spec 식별 필드(specNumber/trNumber) 전수 + corpus TS/TR 디렉토리 정확매칭(substring
+      위양성 차단). 게이트는 ledger의 미적재 행에서 spec 번호를 추출해 retrieval_log의
+      corpus_membership_receipts와 대조(도메인 리터럴 0, 데이터구동). 도입 즉시 자기 검증:
+      첫 실행이 작성자 자신의 "37.355/36.509 미적재" 오판을 적발(CR 파티션 IN).
+    layers:
+      - >-
+        조회 도구: corpus_membership.py로 컬렉션·디스크 조회 결과를 출력한다.
+      - >-
+        지침: system_prompt.md §0.6의 근거 원장에서 미적재로 판정할 때 조회 결과를 기록하도록 요구한다.
+      - "enforcement: audit_answer.py check_absence_receipts (blocking)"
+      - "절차: .claude/skills/spectra-answer/SKILL.md Stage 6"
+
+  - id: FR-035
+    name: "Cross-authority 충돌 adjudication 짝수정 (§0.8a) — corpus CONTENT Priority-1 불변, 충돌은 certainty만 bound"
+    applies_to_patterns: [P-034]
+    cycle_introduced: "cycle-15 (2026-06-15, CP_SW_case_009 (A)PER vs (B)2's-complement RC2 — 외부 권위 우선순위를 온톨로지 위로 올리지 않고 해소)"
+    cycle_succeeded: "cycle-15 (두 신규 게이트가 실제 CP_SW_case_009 파일에 위반 검출 — primary strict EXIT=1 / trail advisory EXIT=0, 24 board case false-positive 0, neutrality scan clean)"
+    times_applied: 1
+    times_regressed: 0
+    generality_note: >-
+      doctrine §0.8a는 도메인-중립(NTN/ReferenceLocation/38.523 리터럴 0) — doctrine-neutrality 스캔 통과.
+      check_conflict_adjudication trigger는 일반 패턴(competing-rule 라벨 A∧B + verdict 동시 존재)이면 검사하고,
+      out-of-corpus reframe 정규식이 '이 외부 참조 없이도 … 독립 성립' 류의 reframe만 차단(도메인 instance 아님).
+      check_conflict_self_refutation은 self-refutation log의 oracle-row ratio(분쟁 산물=conformance/시험
+      벡터로 adjudicate한 행/전체)로 판별 — table-form log만 검사, prose-form n/a-pass. 24 board case 전수:
+      primary는 CP_SW_case_009만 위반 검출 (false-positive 0), trail은 oracle-ratio로 정상
+      케이스(CP_SW_case_002·CP_modem_case_001 oracle=0) 통과(데이터구동, 도메인 리터럴 0).
+    layers:
+      - "doctrine: system_prompt.md §0.8a(Cross-authority conflict adjudication) 3절 — (i) corpus는 CONTENT Priority-1 불변, 충돌은 verdict의 CERTAINTY를 bound하지 content priority를 바꾸지 않음(외부 권위를 온톨로지 위로 올리지 않음); (ii) disputed-artifact oracle 금지 — 분쟁의 산물(적합성 시험 벡터 등)로 verdict를 self-test하면 §0.8 item-3 순환의 sharpest-grain(FR-031 '독립 verbatim' 충족해도 분쟁 권위 downstream이면 순환); (iii) one-sided-corpus 공시 — '근거 댈 수 있는 쪽 ≠ 이긴 쪽', out-of-corpus 부재를 확증으로 reframe 금지, verdict를 corpus-governed layer로 scope + 경계를 certainty limit으로 공시 + 인용 corpus 텍스트의 layer/scope 분리로 해소. §0.1 archetype router에 Conflict-adjudication/cross-authority 행 추가."
+      - "enforcement(primary, BLOCKING): audit_answer.py check_conflict_adjudication — competing-rule A∧B + verdict가 함께 있으면 out-of-corpus reframe ∧ out-of-corpus 표지 동시면 violation. 비-충돌 답변 n/a-pass. _BLOCKING_RULE_TOKENS에 'CONFLICT-ADJUDICATION' 추가."
+      - "enforcement(advisory): audit_answer.py check_conflict_self_refutation — self-refutation log의 oracle-row ratio ≥0.5 & ≥2행이면 disputed-artifact 순환 advisory violation."
+      - "answer(사용자 확인 후속): CP_SW_case_009 본문 실제 파이프라인 재합성 — (B) RRC OCTET STRING 지배 유지, line 78 reframe 제거 → out-of-corpus 경계 certainty limit 공시 + (A) LPP INTEGER layer 지배 layer 분리 인정(split 아님). [본 cycle 미수행 — 게이트 먼저]"
+    self_check_questions:
+      - "충돌 답변에서 한쪽 권위 본문이 out-of-corpus인가? 그렇다면 그 부재를 강점/확증으로 reframe하지 않고 certainty limit으로 공시했나?"
+      - "self-test/self-refutation을 분쟁의 산물(시험 벡터·적합성 결과)로 adjudicate했나? '독립 verbatim'이어도 분쟁 권위의 downstream이면 순환 아닌가?"
+      - "verdict를 corpus-governed layer로 scope하고, 반대 권위가 genuine 지배하는 layer를 layer 분리로 인정했나(부재를 winning으로 둔갑 아님)?"
+      - "corpus의 content priority를 바꿨나(금지) 아니면 certainty만 bound했나(정답)?"
+    prevention_rule: "Cross-authority 충돌에서 corpus scope 비대칭은 verdict 방향이 아니라 CERTAINTY 경계로만 작용해야 한다. groundable side ≠ winning side; out-of-corpus 부재는 certainty limit으로 공시할 뿐 확증으로 reframe 금지; 분쟁 산물로 verdict를 self-test하면 (독립 verbatim이어도) 순환. corpus content priority는 불변."
+    relation_to_FR_031: >-
+      FR-031(§0.8)은 단일 권위의 근거를 사용하는 자기검증에서 결론을 그대로 반복하는 순환 논증을 검사했다. CP_SW_006의 당시 재검증에서는 회귀
+      0건이었다. R30/FR-035는 서로 다른 권위의 근거를 비교할 때, 분쟁 대상 규칙으로 만든 시험 벡터를 독립 판정 기준으로 사용하는 문제를 추가로 다룬다.
+      원문 인용이 실제 존재하더라도 해당 벡터가 비교 대상 규칙에서 도출됐다면 독립된 판정 근거로 볼 수 없다. 당시에는 새로운 검사 요건으로 분류해
+      antipatterns.yaml에 AP를 추가하지 않았다.
+    cross_links:
+      - "R30 / P-034. system_prompt §0.8a · §0.1 router · check_conflict_adjudication · check_conflict_self_refutation. cycle-13 FR-031(인접·비회귀) / cycle-14 R29·FR-033·FR-034(같은 케이스 독립 표면). 수집된 근거의 편향과 생성되지 않은 산출물에 대한 판단을 구분하고, 지침과 검사를 함께 유지한다."
+
+  - id: FR-036
+    name: "External-normative 인용 tier (§0.4 7d / Rule 1 (C)) — out-of-corpus 표준 권위·재현성 분리 + locator·verbatim 의무"
+    applies_to_patterns: [P-035]
+    cycle_introduced: "cycle-16 (2026-06-15, CP_SW_case_009 후속 — 사용자 'TS·TS에 준하는 표준(X.xxx 류)은 corpus와 동등 권위로, 재현성 경계 유지')"
+    cycle_succeeded: "cycle-16 (CP_SW_case_009 regenerated 양 파일 strict 게이트 통과 — primary 9/9 blocking·EXIT=0 / audit_trail 8/8 blocking·EXIT=0, 신규 EXTERNAL-NORMATIVE ✅ both, marker가 case_009 2파일에만 존재해 기존 board answer 회귀 0, doctrine+code neutrality scan clean)"
+    times_applied: 1
+    times_regressed: 0
+    generality_note: >-
+      doctrine §0.4 item 7d / Rule 1 (C) / §0.8a-iii 본문은 도메인-중립 — recognized spec-id를 schematic
+      placeholder(X.NNN, 3GPP TS/TR, ETSI TS/EN, ISO/IEC, RFC)로 표기하고 X.691/23.032 eval 리터럴은 본
+      lessons store에만 둠(doctrine-neutrality 스캔 통과). 게이트의 검사 시작 조건은 marker ("외부 정규
+      표준"/"external-normative") opt-in — 미태그 답변은 n/a-pass라 기존 24 board case에 false-positive
+      0(grep 실측: marker는 case_009 regenerated 2파일에만). 형식 강제는 일반 정규식 (recognized-spec-id ∧
+      locator ∧ verbatim, bare-URL 차단)이고 solely-external 가드는 'marker-bearing citation 외에 corpus
+      spec-ref 행이 0개일 때만' 위반 판정(=corpus 근거가 함께 있으면 통과) → 데이터 구동, 도메인 instance 0. code-neutrality
+      메타가드(AST: comparison 내 instance 리터럴)도 통과.
+    layers:
+      - "doctrine: system_prompt.md §0.4 item 7d(External-normative standard CONTENT — 7c content/metadata split을 release-metadata에서 정규-표준 *content*로 일반화: authority 축=발행 표준은 자기 본문에 완전 권위, 잠정 hedge 금지 / reproducibility 축=store 밖이라 external-normative 표지+exact locator+verbatim, bare URL=citation-laundering) + 3 binding constraints((1) 겹치면 corpus 우선 (2) 경쟁 corpus-grounded verdict 단독 override 금지 — corpus/ontology primacy (3) 임의 web prose는 미해당, 7b certainty-limit 유지)."
+      - "doctrine: system_prompt.md §0.8a-iii(out-of-corpus 경계 demarcation 분기 — 비-정규 web prose=content-certainty limit / recognized-spec-id 표준=FULL authority의 reproducibility boundary, uncertainty hedge 아님) + Rule 1 'Three narrow exceptions' (C) bullet + Rule 1 source-priority ladder 각주(C는 권위적이나 corpus-subordinate)."
+      - "enforcement(BLOCKING): audit_answer.py check_external_normative_citation — marker opt-in. marker 동반 citation 행은 recognized spec-id + exact locator + verbatim 필수(bare URL=laundering 차단); has_a∧has_b∧has_verdict인데 marker 외 corpus spec-ref 행 0개면 solely-external override violation. _BLOCKING_RULE_TOKENS에 'EXTERNAL-NORMATIVE' 추가."
+      - "answer: CP_SW_case_009 regenerated 01_spectra_answer.md + _audit_trail.md 실제 파이프라인 재합성 — (A) 레이어를 'external-normative 권위 완전, 재현성 경계'로 인용(X.691 §11.5 clause-title verbatim + offset paraphrase, 23.032 §6.1 verbatim), (B) 판정은 보유 corpus(38.331+37.355+36.509) positive grounding 유지, ledger 미적재 행(35/36)에 spec-id+§locator+verbatim 부착. [cycle-15 FR-035가 '사용자 확인 후속'으로 deferred 한 재합성을 본 cycle에서 완료]"
+      - "절차: .claude/skills/spectra-answer/SKILL.md (Stage 합성 시 외부 정규 표준 인용 형식 체크) + flywheel-cycle/SKILL.md Stage④ + CLAUDE.md §4.8 포인터."
+    self_check_questions:
+      - "out-of-corpus 인용원이 recognized spec-id(TS/TR/X.NNN/EN/ISO/RFC)인가? 그렇다면 그 본문을 'uncertain/잠정'으로 깎지 않고 full authority로 인용했나(권위 under-credit 금지)?"
+      - "full authority로 인용하면서 external-normative 표지 + exact locator(spec-id+§) + operative verbatim을 모두 달았나? bare URL만으로 권위 인용 = citation-laundering 아닌가?"
+      - "그 외부 정규 표준이 경쟁 corpus-grounded verdict를 *단독* override 하지 않는가(corroborate/layer-separate/gap-fill만)? 겹치는 지점은 corpus 우선했나?"
+      - "임의 web prose(비-정규)를 external-normative로 격상하지 않았나? 그건 7b certainty-limit hedge 유지 대상."
+    prevention_rule: "Out-of-corpus라는 사실은 *재현성* 경계이지 *권위* 결손이 아니다. 발행된 recognized-spec-id 표준은 자기 본문에 완전 권위로 인용하되(잠정 hedge 금지) external-normative 표지+exact locator+verbatim으로 재현성 경계만 공시(bare URL 금지). corpus primacy 불변: 겹치면 corpus 우선, 외부 정규 표준 단독으로 경쟁 corpus verdict override 금지. 임의 web prose는 미해당."
+    relation_to_FR_035: >-
+      FR-035(cycle-15)는 서로 다른 권위의 규칙이 충돌할 때 원문 확보 여부와 최종 판정을 구분하고, 분쟁 대상 규칙에서 도출한 산출물을 독립 판정
+      기준으로 사용하지 않도록 정리했다. FR-036(cycle-16)은 §0.8a-iii의 인용 형식과 권위 분류를 세분화했다. 코퍼스 밖에서 조회한 발행 표준에도
+      규범적 권위가 있으므로 권위의 종류와 로컬 재현 가능성을 각각 기록한다. §0.4 item 7c의 content/metadata 구분을 외부 표준 원문에도 적용한
+      개선 기록이다.
+    cross_links:
+      - "R31 / P-035. system_prompt §0.4 item 7d · §0.8a-iii · Rule 1 (C) · check_external_normative_citation. cycle-15 FR-035(인접·비회귀, 같은 케이스 verdict 축) / cycle-14 R29·FR-033·FR-034(같은 케이스 grounding/absence 축). cycle-10 R26 citation-laundering(bare-URL 가드의 정규-표준 변종) / cycle-08 R20 release-provenance content-vs-metadata(7c precedent). 수집된 근거를 우선하고 필요한 외부 규범은 정규 표준 본문으로 재확인하며, 지침과 검사를 함께 유지한다."
+
+  - id: FR-037
+    name: >-
+      결정적 근거가 부족한 결론의 확실성 제한 (§0.8a-iv, Decisive-absence confidence ceiling)
+
+    applies_to_patterns: [P-036]
+    cycle_introduced: "cycle-17 (2026-06-15, CP_SW_case_009 재재지적 — cycle-16 regenerated 답변이 (A) layer를 external-normative로 정확 인용하고도 여전히 (B) single-winner; 사용자+GPT는 (A)가 옳고 38.523-1이 defect)"
+    cycle_succeeded: "cycle-17 (게이트 실답변 검증 — 실제 CP_SW_case_009 원본 primary BLOCK·regenerated primary+trail BLOCK / 정직-scoped·split synthetic PASS / 비-009 board 25 primary + 24 trail 신규 BLOCK 0 / py_compile OK / code-neutrality + doctrine-neutrality 0 violation). 답변 재생성은 Task 2에서 수행."
+    times_applied: 1
+    times_regressed: 0
+    generality_note: "검출기는 특정 사례의 문구 목록보다 추론 조건을 검사한다. _ABSENCE_NEUTRALIZE_RE는 결정적인 근거 부재를 비결정적인 것으로 격하하면서 단일 결론을 유지하고 미결정 상태를 밝히지 않는 표현을 대상으로 한다. 일반적인 '결론 불변' 표현만으로 차단하지 않으며, conflict-frame(has_a ∧ has_b ∧ has_verdict)이 성립할 때 검사한다. _UNDETERMINED_DISCLOSURE_RE는 범위를 제한하거나 조건을 명시한 미결정 답변을 구분한다. 사례 식별자는 정규식 source/message의 회귀 입력으로 다루며, code-neutrality AST 검사는 comparison 내 사례 리터럴을 확인한다. 합성 입력뿐 아니라 실제 위반 입력과 별도 사례를 대조하여 검사 조건의 일반성과 오탐 여부를 검증한다. 관련 검사 패턴은 _ABSENCE_NEUTRALIZE_RE·_DECISIVE_ABSENCE_RE·_UNDETERMINED_DISCLOSURE_RE다."
+    layers:
+      - "doctrine: system_prompt.md §0.8a clause (iv) Decisive-absence confidence ceiling — discriminator 부재 시 single-winner 금지, corollary (a) reconstruction-over-absence (b) reference-type discipline(semantics vs encoding) (c) disputed-artifact corroboration. routing-table + Rule 1 ladder 정합."
+      - "enforcement(BLOCKING): audit_answer.py check_decisive_absence_overclaim — conflict-frame opt-in(has_a∧has_b∧has_verdict), trigger=(_DECISIVE_ABSENCE_RE honest-admission ∨ _ABSENCE_NEUTRALIZE_RE 격하-move) ∧ ¬_UNDETERMINED_DISCLOSURE_RE. primary+trail 양쪽 검사(runner의 is_primary 블록 밖). _BLOCKING_RULE_TOKENS에 'DECISIVE-ABSENCE' 추가."
+      - "skill: .claude/skills/spectra-answer/SKILL.md §0.8a 3→4 clause + gate-4/Stage7 검사 절차 명시. flywheel-cycle/SKILL.md Stage④ + CLAUDE.md §4.8 포인터(필요시)."
+      - >-
+        answer(SUPERSEDED by cycle-18/FR-038): 당시 CP_SW_009을 under-determined 또는 (A) more-likely로 재생성하려 했다. 후속 cycle-18에서는 코퍼스 밖에 있는 OCTET STRING content 인코딩 규칙도 조회와 디코드로 확인할 수 있음을 확인했다. X.691 §16.1(octetstring은 길이만 PER 제약)과 §10.5.6((n−lb)는 INTEGER 전용)을 조회하고 '2240DC567176'H를 디코드한 결과, (B)만 conformance vector를 재현했으며 (A)는 정확히 180° 차이가 났다. 이 기록에서 판정 유보의 원인은 근거를 확보할 수 없음이 아니라 조회·디코드를 시도하지 않은 것이었다. 후속 지침 §0.8a-v는 확인 시도를 먼저 요구한다. FR-037의 확실성 제한은 FR-038의 근거 조회 요구와 함께 적용한다.
+    self_check_questions:
+      - "verdict가 single-winner인가? 그렇다면 (A)/(B)를 가르는 결정적 discriminator(인코딩/지배 절)가 인용 corpus 본문으로 establish 되었나, 아니면 corpus 부재인가?"
+      - "discriminator가 corpus 부재인데 '결론 불변/재현성의 경계/없이도 도출' 류로 그 부재를 판정력 없는 것으로 격하시키지 않았나(§0.5 honest-gap의 정반대)?"
+      - "부재이면 verdict를 under-determined/split/conditional로 disclosure 했나? reconstruction-over-absence(빠진 절 추론으로 메움)·reference-type conflation(semantics↔encoding)·disputed-artifact corroboration을 범하지 않았나?"
+    prevention_rule: "(A)/(B) 승패를 가르는 discriminator가 corpus 부재이면 confident single-winner 금지 — 그 gap을 격하시키지 말고 under-determined/split/conditional로 정직 disclosure 하거나 discriminator를 인용 corpus 본문으로 establish하라. 부재가 결정적이면 그것은 *재현성 경계*가 아니라 *확실성의 한계*다. 게이트는 표면 phrase가 아니라 격하 reasoning-move를 잡는다(wording 진화 우회 방지)."
+    relation_to_FR_035_FR_036: >-
+      FR-035(cycle-15)는 충돌하는 규칙의 판정 방법을, FR-036(cycle-16)은 외부 표준의 인용 형식과 권위 분류를 다뤘다. FR-037은 결론을
+      결정하는 근거가 없을 때 판정을 유보하는 조건을 추가했다. 당시 FR-035/036 검사는 통과했으나 결론 (B)을 뒷받침할 결정적 근거가 부족하다는 문제를
+      별도로 확인했다. 근거가 부족한 경우에는 어느 쪽이 옳다고 확정하기보다 확인 가능한 범위와 남은 조건을 기록한다.
+    cross_links:
+      - "R32 / P-036. system_prompt §0.8a-iv · check_decisive_absence_overclaim · _ABSENCE_NEUTRALIZE_RE/_DECISIVE_ABSENCE_RE/_UNDETERMINED_DISCLOSURE_RE. cycle-15 FR-035와 cycle-16 FR-036은 같은 사례의 판정·인용을 다루며, cycle-14 FR-033·FR-034는 근거 연결과 조회 실패 기록을 다룬다. 적용 원칙: 특정 사례에만 맞추지 않고 별도 사례에서 재현하며, 지침과 검사를 함께 유지하고 근거 부족을 추측으로 채우지 않는다. FR-038(cycle-18)이 이 recipe의 answer-layer를 대체하므로, 확실성 제한을 적용하기 전에 필요한 근거를 조회할 수 있는지 확인한다."
+  - id: FR-038
+    name: "Decidable-discriminator 확인 절차 (§0.8a-v, R32 보완) — 식별 가능한 표준·디코딩 가능한 데이터의 조회·실행 기록 요구"
+    applies_to_patterns: [P-037]
+    cycle_introduced: "cycle-18 (2026-06-16, CP_SW_case_009 — cycle-17 FR-037 answer-layer가 (A)more-likely/UD로 regenerate 계획한 것 자체가 cop-out; 사용자 '코퍼스에 없다고 하더라도 검색으로 충분히 가져올 수 있는데 왜 이렇게 코퍼스에 있는거에 집착하냐 / 있고 없고가 아니라 진짜로 있는 내용이고 중요하고 근거가 되는지가 중요' + 'under-determined는 제가 인출을 거부해 만든 인공물')"
+    cycle_succeeded: >-
+      cycle-18 (게이트 실아티팩트 검증 — 재생성한 CP_SW_009 (B)confident 답변이 n/a-pass(UD-disclosure 없으면 검사 대상
+      아님, 올바름) / 만약 named 조항 가진 UD disclosure인데 web_verification 웹 조회 기록 없으면 BLOCK 경로 실재 확인 /
+      py_compile OK / code-neutrality 0 violation / doctrine-scan 0). 답변 재생성+할루시네이션 8/8
+      grounded(DIRECT 4 + EXT 3 + CORROB 1).
+    times_applied: 1
+    times_regressed: 0
+    generality_note: >-
+      🔴 이 fix는 FR-037의 확실성 제한과 함께 적용할 근거 조회 요구이고, 같은 케이스에서 cycle-17의 확실성 제한만 적용해 생긴 과도한 판정 유보를
+      cycle-18이 교정한 것 — 따라서 회귀가 아니라 근거 조회 요건을 추가한 보완. detector는 verdict 방향을 강제하지 않는다:
+      UD/decisive-absence를 *disclose*하면서 recognized-spec-id 조항(ITU-T X.NNN·3GPP TS/TR·
+      ETSI·ISO/IEC·RFC)이나 decodable artifact(hex/octet 벡터)를 NAME하는데 매칭 조회·디코드 실행 기록이
+      retrieval_log에 부재일 때만 검사 — 즉 '부재를 주장하려면 그 부재를 *시도*했음을 보여라(exhibited)'. 정직한 UD(조회·디코드 실행 기록
+      동반, 또는 named 조항 없는 진짜 unknowable)는 통과. 세 sub-surface 모두 차단: (a)named-not-retrieved
+      (b)named-not-decoded (c)'corpus 안 보임'→'spec 침묵' 비약. CP_SW_009 eval
+      리터럴(38.331/X.691/23.032)은 regex source/message에만 — code-neutrality 메타가드(AST: comparison 내
+      instance 리터럴) source/message exempt라 통과. teaching-to-the-test 회피: detector는 spec-id를
+      화이트리스트가 아니라 recognized-spec-id *패턴*(R31 tier와 동일 집합)으로 매칭하므로 한 케이스 전용 아님.
+    layers:
+      - "doctrine: system_prompt.md §0.8a clause (v) Decidable-discriminator exhaustion — under-determination은 EARNED, 자유 출구 아님; corpus-absence 단독으로는 결코 license 안 됨((iv)의 INVERSE). routing-table + Rule 1 ladder 정합."
+      - "enforcement(BLOCKING): audit_answer.py check_decisive_evidence_exhaustion — UD-disclosure ∧ (named recognized-spec-id 조항 ∨ decodable artifact) ∧ ¬매칭 web_verification[]/decode_checks[] 조회·디코드 실행 기록 → block. n/a 경로: UD disclosure 부재(2143) / named decidable discriminator 부재(2149). _BLOCKING_RULE_TOKENS에 'DECISIVE-EXHAUSTION' 추가. dispatched(2544)."
+      - "skill: .claude/skills/spectra-answer/SKILL.md §0.8a (v) mirror + 게이트 4(line 76) + DECISIVE-EXHAUSTION enforcement entry(113) + enforcement function list(141). flywheel-cycle/SKILL.md Stage④ + CLAUDE.md §4.8 포인터."
+      - "answer: CP_SW_case_009 from-scratch 재생성 — verdict (B) confident(PER offset NOT applied). discriminator는 corpus 밖이지만 decidable이므로 UD 거부: X.691 §16.1 + §10.5.6 web-retrieve(external-normative) + '2240DC567176'H decode((B)만 +121.5608° 재현, (A)는 −58.4392° = 180° 오차). 이 layer가 FR-037의 planned UD/(A) answer-layer를 SUPERSEDE."
+    self_check_questions:
+      - >-
+        판정을 유보하거나 조건별로 나눴다면, 이를 결정할 표준 조항이나 디코드 가능한 산출물이 있는가? 조회·디코드를 시도하고 결과를 retrieval_log에
+        남겼는가?
+      - "'corpus에 없다'를 'spec이 침묵한다 / knowable하지 않다'로 비약하지 않았나? corpus-absence는 collection-scope이지 knowability가 아니다."
+      - "named 조항(X.NNN/TS NN.NNN §)이나 hex 벡터가 있는데 web_verification[]/decode_checks[]가 비어 있지 않나? 비어 있으면 UD는 인출/디코드 거부로 만든 인공물이다."
+    prevention_rule: >-
+      판정을 가르는 근거가 표준 조항이나 디코드 가능한 산출물로 확인될 수 있다면 조회·디코드를 먼저 시도한다. external-normative 원문에는 조회 위치와
+      인용을 남긴다. 판정 유보는 시도한 절차와 남은 공백을 함께 설명한다. FR-037의 확실성 제한과 FR-038의 근거 조회 요구를 함께 적용한다.
+
+    relation_to_FR_037: >-
+      FR-037(cycle-17, §0.8a-iv)은 결정적 근거가 없을 때 단일 결론을 확정하는 것을 검사한다. FR-038(cycle-18, §0.8a-v)은
+      조회·디코드로 확인할 수 있는 근거를 확인하지 않은 채 판정을 유보하는 것을 검사한다. CP_SW_009에서는 cycle-17에 UD/(A)more-likely로
+      재생성하려 했으나, OCTET STRING 내용 인코딩은 X.691 조회와 hex 디코드로 확인할 수 있었다. cycle-18에서는 이 확인 절차를 추가해 판정
+      (B)을 유지했다. 두 검사는 각각 근거보다 강한 단정과 필요한 근거 조회의 누락을 다룬다: check_decisive_absence_overclaim /
+      check_decisive_evidence_exhaustion.
+    cross_links:
+      - "R33 / P-037. system_prompt §0.8a-v · check_decisive_evidence_exhaustion · _BLOCKING_RULE_TOKENS 'DECISIVE-EXHAUSTION'. cycle-17 FR-037의 확실성 제한을 보완하며, cycle-16 FR-036은 코퍼스 밖 규범 문서의 권위와 조회 재현성을 구분하고, cycle-15 FR-035는 논쟁 중인 산출물을 다른 근거와 대조한다. 적용 원칙: 특정 사례에만 맞추지 않고 필요한 외부 표준 원문을 조회하며, 수집된 근거를 우선하고 지침과 검사를 함께 유지한다."
+  - id: FR-039
+    name: "Peripheral over-specification 검사 (§0.8a-vi) — 부가적인 절번호·수치의 근거 확인 — check_peripheral_specificity_grounding"
+    applies_to_patterns: [P-038]
+    cycle_introduced: "cycle-19 (2026-06-16, CP_SW_case_009 — 외부 표준 엔지니어 peer review: cycle-18 (B)-correct verdict 위 두 곁다리 오류. X.691 §16.1(07/2002판)을 §11.5.6(02/2021판)과 한 호흡에 섞어 edition 미고정 + 'EllipsoidPointWithAltitude 7옥텟'(실제 8옥텟·본 벡터 6옥텟이라 무관))"
+    cycle_succeeded: "cycle-19 (게이트 실아티팩트 검증 — trail이 '7옥텟'/(NOT 7)을 surface하던 row를 check_peripheral_specificity_grounding이 BLOCK으로 실제 검출 → 수술 제거 후 trail 11/11 blocking PASS. primary는 X.691 절 전부 edition dual-label(§10.5.6(07/2002;02/2021 §11.5.6)·§16.1(07/2002;02/2021 §17.1)) + 6옥텟 Ellipsoid-Point/8옥텟 EPwAlt + 7옥텟 0건으로 통과(18/20, 12/12 blocking). py_compile OK / code-neutrality 0 / doctrine-scan 0. 할루시네이션 전수 재검증(decode 독립 재계산: lat 24.0844°·(B)+121.5608°·(A)−58.4392°·정확히 180° 차·잔차 0.49 LSB·EPwAlt 6+2=8옥텟) 8/8 grounded.)"
+    times_applied: 1
+    times_regressed: 0
+    generality_note: >-
+      🔴 detector는 verdict 방향이나 특정 절번호/수치를 강제하지 않는다 — recognized-spec-id *패턴*(ITU-T X-series·
+      ISO/IEC·ETSI EN 등 editioned-external body 정규식)과 unit
+      *패턴*(`(\d+)[\s-]*(옥텟|octets?|bytes?|bits?|비트)`) 에 따라 검사하므로 한 케이스 전용(38.523/X.691/23.032
+      리터럴 화이트리스트) 아님. (a)는 editioned-external spec-id+clause token이 본문에 함께 있을 때만 켜져
+      `editions_clause_map` 판본별 절 대응 기록과 edition 일관 reconcile을 요구; clause가 ≥2 edition을 강제하면 각
+      editioned 절번호가 *MM/YYYY edition token과 같은 라인*에 있어야 통과. (b)는 `decode_checks[]`가 있을 때만 켜져 본문
+      모든 unit-bearing 수치가 grounded set의 substring인지 검사 — 부정문이어도 'N옥텟' 리터럴이 인접 unit과 함께 있으면 검사
+      대상(그래서 '7옥텟 아님'도 BLOCK; 정밀을 아예 드롭해야 통과). 양 파일(primary+audit_trail) 모두에서 검사.
+      teaching-to-the-test 회피: R31 external-normative tier와 같은 recognized-spec-id 집합 재사용,
+      code-neutrality 메타가드(AST) 통과.
+    layers:
+      - >-
+        지침: system_prompt.md §0.8a clause (vi) Peripheral-specificity grounding. 결론에 덧붙이는 절번호와 단위
+        수치도 근거와 대조한다. (a) 외부 표준의 판본과 그 판본의 절번호를 함께 기록한다. (b) 단위가 붙은 수치는 조회·디코드 결과와 대조한다. §0.4 item
+        7d의 인용 위치·원문 기록에 판본 일관성 확인을 추가한 개선이다.
+      - "enforcement(BLOCKING): audit_answer.py check_peripheral_specificity_grounding (primary+audit_trail 양쪽 검사). (a) editioned-external spec-id+clause → `editions_clause_map` 판본별 절 대응 기록 필수·각 본문 절 pinned-edition reconcile·≥2 edition이면 절번호-edition 동일 라인 강제. (b) decode_checks[] present → 본문 모든 unit-bearing 수치 substring-ground. _BLOCKING_RULE_TOKENS에 'PERIPHERAL-SPECIFICITY' 추가. dispatched."
+      - "skill: .claude/skills/spectra-answer/SKILL.md — H1 title 규약(`# SPECTRA 답변 —`) + §0.8a (vi) peripheral over-spec ban(edition-pin (a)·unit-grounding (b)) + 게이트 entry + ledger discipline(editioned 절·octet/bit) + PERIPHERAL-SPECIFICITY enforcement 목록. flywheel-cycle/SKILL.md Stage④ + CLAUDE.md §4.8 포인터."
+      - "answer: CP_SW_case_009 — verdict (B) 유지(cycle-18 교정 불변), 그 위 곁다리 정밀만 ground: X.691 절 전부 edition dual-label, 6옥텟 Ellipsoid-Point 명시(EPwAlt=8옥텟은 'off-topic' aside로만, 7옥텟 0건), 잔차 'within 1 LSB(실측 약 0.5 LSB)'. audit_trail row의 unit/external-normative ledger 정합."
+    self_check_questions:
+      - "verdict가 옳다고 그 주위 정밀(절번호·octet/bit 수)까지 옳다고 가정하지 않았나? load-bearing chain 외 *곁다리* 정밀도 각각 grounded인가?"
+      - >-
+        외부 표준(ITU-T X.NNN·ISO/IEC 등)의 절번호를 인용할 때 판본을 밝혔는가? 두 판본의 절번호를 구분했으며, editions_clause_map에
+        판본별 절 대응을 기록했는가?
+      - >-
+        octet/byte/bit/field-width 수치가 디코드 결과나 조회 원문에 실제로 있는가? 확인한 범위에 맞춰 수치의 정밀도를 조정하고 질문과 관계없는
+        수치는 정리했는가?
+    prevention_rule: >-
+      핵심 결론과 추가 절번호·수치의 근거를 각각 확인한다. 외부 표준의 절번호는 판본을 함께 기록하고 editions_clause_map과 대조한다. 단위 수치는
+      디코드 결과나 조회 원문에 해당 문자열이 포함되는지 확인한다. 근거가 확인된 수준에 맞춰 절번호 대신 원문 인용을 쓰거나 수치 대신 정성적 설명을 사용한다.
+    relation_to_FR_037_038: >-
+      FR-037은 결정적 근거가 부족한 결론을, FR-038은 확인 가능한 근거를 조회하지 않은 판정 유보를 검사했다. FR-039는 핵심 결론과 별도로 덧붙인
+      절번호·바이트 수의 근거를 검사한다. 당시 FR-038로 판정 (B)을 확정한 뒤에도 추가 수치나 절번호의 근거는 따로 확인해야 했다. 관련 검사는
+      check_decisive_absence_overclaim / check_decisive_evidence_exhaustion /
+      check_peripheral_specificity_grounding이다.
+    cross_links:
+      - "R34 / P-038. system_prompt §0.8a-vi · check_peripheral_specificity_grounding · _BLOCKING_RULE_TOKENS 'PERIPHERAL-SPECIFICITY'. cycle-18 FR-038(판정 근거 확인) / cycle-16 FR-036(external-normative tier — editioned 인용의 locator+verbatim 기반, §0.8a-vi(a)가 edition-consistency 확장) / cycle-15 FR-035(disputed-artifact corroboration). recognized-spec-id·unit 패턴을 사용하고 리터럴 화이트리스트를 피하며, 판본별 절 번호를 원문에서 확인하고 정밀한 주장과 근거를 대조한다."
+
+  - id: FR-040
+    name: "Gate-artifact contract-mismatch triage — BLOCKING RED를 '아티팩트 결함 vs 게이트 스키마 blind-spot'으로 재현 분기 (게이트 fix vs 재작성, 날조 0)"
+    applies_to_patterns: [P-039]
+    cycle_introduced: "cycle-20 (2026-06-17, answer_audit 전체 클래스 fix — 사용자 '지금 전체 클래스 fix' 승인. `--all --strict` exit=1, 12 blocking fail/11 파일)"
+    cycle_succeeded: "cycle-20 (직접 재측정: `audit_answer.py --all --strict` exit=0, BLOCKING 484/484 passed, 0 blocking fail / `run_all_integrity_checks.py --strict` exit=0, 15/15. case_010 audit_trail 단독 `--answer` 9/9 blocking exit=0(FR-022·CLAIM-GROUNDING·§0.8a-v ✅). ledger 18행 auditor 함수로 Qdrant-OFF 재검 — 11 적재 Tier-1 결정적 + 7 정황 membership 전부 PASS.)"
+    times_applied: 1
+    times_regressed: 0
+    generality_note: >
+      🔴 한 케이스 통과용 리터럴 패치가 아니다 — §0.8a-v fix는 모듈레벨 `_grounding_fingerprint(log)`가 retrieval_log를
+      *재귀적으로* 걸어 chunkId를 지닌 모든 노드를 스키마와 무관하게 수집(특정 키·중첩 깊이 가정 없음)하므로 retrieval_log의
+      어떤 형태에도 일반화한다. 도메인 instance 리터럴 0(`.get("chunkId")` dict-access만) → `check_pipeline_code_neutrality`(P-031/FR-032)
+      AST 메타가드 통과. case_010 fix는 ledger를 파서가 강제하는 *canonical 계약*(4컬럼)에 맞춘 재작성이지 파서를 case에 맞춰
+      느슨하게 한 게 아니다(파서 계약은 모든 ledger에 동일 적용 유지). 핵심 일반화: 게이트 RED → 답변 수정이 아니라 *재현 triage*가
+      디폴트 첫 수.
+    layers:
+      - "triage 절차(default): 게이트 RED 시 게이트가 의존하는 함수를 아티팩트에 직접 재현(Qdrant/web 등 외부 의존 OFF로 결정적 부분만 monkeypatch) → RED가 아티팩트의 실 결함(ungrounded/날조/잘못된 컬럼)인지 게이트의 스키마 인식 누락인지 판정. 답변을 고치기 전에 이 분기부터."
+      - "enforcement(게이트 fix, (a)): audit_answer.py check_decisive_evidence_exhaustion의 corpus_blob을 모듈레벨 `_grounding_fingerprint(log)` 스키마-agnostic 재귀수집기로 재배선 — chunkId 보유 노드만 카운트, retrieval_log 스키마 형태 무관. 단일 스키마 가정 제거가 false-positive(false-alarm)를 닫음."
+      - "artifact fix((b)): audit_trail ledger를 canonical 4컬럼 `| claim | chunkId | verbatim span | status |`로 재작성(`_parse_ledger_rows` 계약 — cells[1]=chunkId, 헤더 skip 조건 'chunkid' in low[1]). C-번호는 claim 텍스트로 접어 §D 참조 보존, 멀티-chunk 행은 분할(C17→C17a/b), 모든 span은 chunk body의 contiguous slice(…/**bold** 금지). FR-022 마커 누락분(`## Operation × Layer Grid`·`## Spec-structure axis derivation`)도 실데이터로 삽입."
+      - "regression gate: 부류 fix 후 `audit_answer.py --all --strict`(전체) + `run_all_integrity_checks.py --strict`(15/15) 둘 다 exit=0 확인 — code-neutrality·doctrine-neutrality 포함. 단일 케이스 통과만으로 종결 금지."
+    self_check_questions:
+      - "게이트가 RED인데 곧장 *답변*을 고치려 하지 않았나? 게이트 함수를 아티팩트에 직접 재현해 '진짜 결함 vs 게이트 blind-spot'을 먼저 가렸나?"
+      - "게이트를 고쳤다면 스키마-agnostic한가(특정 키·컬럼 수·중첩 깊이 하드코딩 0)? 한 케이스만 통과시키는 리터럴 패치가 아닌가? code-neutrality(P-031) 통과하나?"
+      - "아티팩트를 고쳤다면 canonical 계약(컬럼/마커)에 맞췄고 날조 0(실 chunkId·실 span만)인가? 계약을 case에 맞춰 느슨하게 한 게 아니라 아티팩트를 계약에 맞춘 건가?"
+      - "전체 `--all` + integrity 15/15로 회귀 0을 확인했나? 단일 케이스 PASS로 끝내지 않았나?"
+    prevention_rule: "BLOCKING 게이트의 RED는 'ground truth'가 아니라 *게이트의 판정*일 뿐이다 — 게이트도 데이터 스키마를 한 형태로 가정하면 false-alarm을 낸다. 답변을 고치기 전에 게이트 함수를 아티팩트에 직접 재현해 (a)게이트 스키마 과소커버(→스키마-agnostic 게이트 fix) vs (b)아티팩트 계약 위반(→계약대로 재작성, 날조 0)을 가르고, 둘 다 끝나면 전체 게이트+integrity로 회귀 0을 확인하라. 게이트를 case에 맞춰 느슨하게 푸는 teaching-to-the-test는 금지(P-031 메타가드)."
+    relation_to_FR_032: >
+      FR-032(2026-06-10 게이트 일반화 감사)는 게이트 코드의 *teaching-to-the-test*(instance 리터럴로 false-confidence —
+      게이트가 특정 케이스만 통과시킴)를 AST 메타가드로 막았다. FR-040은 그 dual — 게이트의 *under-coverage*(단일 스키마
+      가정으로 false-alarm — 게이트가 멀쩡한 아티팩트를 RED) 축. 둘 다 '감사자도 감사받는다'는 메타-가드 원칙의 두 실패
+      모드이며, FR-040은 그것을 *RED triage 디폴트*(고치기 전에 게이트 vs 아티팩트부터 가른다)로 운영화한다.
+    cross_links:
+      - "R35 / P-039. audit_answer.py `_grounding_fingerprint`(스키마-agnostic 재귀수집) · check_decisive_evidence_exhaustion(corpus_blob 재배선) · `_parse_ledger_rows`(4컬럼 계약) · check_claim_grounding · check_audit_trail_artifacts(FR-022 마커). 2026-06-10 FR-032/P-031(게이트 teaching-to-the-test 메타가드 — 이 fix의 dual) / cycle-18 FR-038·§0.8a-v(검사 조건 대조) / FR-022(ledger·grid 계약). 스키마에 독립적인 수집과 컬럼 계약 준수를 확인하고 사례별 리터럴 패치를 피하며, 검사 구현도 검토한다."
+
+  - id: FR-041
+    name: "Co-equal-normative over-reconciliation 검사 (§0.8a-vii) — 값 판정과 규칙 간 불일치를 구분해 설명"
+    applies_to_patterns: [P-040]
+    cycle_introduced: "cycle-21 (2026-06-17, CP_SW_case_009 재재지적 — 원질문자=사내 표준화·LPP owner 리뷰어가 cycle-18~20 답변의 '두 규칙은 사실 충돌하지 않습니다'·offset='흔한 오해'·(A)='틀린 규칙 아니라 다른 계층...PER 디코드에서 제거'를 지적. UE 모뎀은 생성된 ASN.1 디코더 호출, 네이티브 LPP Ellipsoid-Point INTEGER 경로엔 OCTET STRING opacity escape가 없어 conformant PER 디코더가 23.032 prose와 0x800000 어긋난 offset-binary 산출 → 회피 불가 defect)"
+    cycle_succeeded: "cycle-21 (system-upgrade 검증 — `_COEQUAL_OVERCLAIM_RE` 충돌/모순/상충 통합으로 '충돌하지 않습니다' 검출, `_CONFLICT_VERDICT_RE` govern participle(governing/governed) 확장; py_compile OK; 합성 10/10 케이스 기대 일치(demote+deny+no-residual=BLOCK incl. English+participle, residual-named/layer-site/codec-divergence/value-commit-only/demote-only/deny-only/not-a-conflict-frame=PASS); 29 SPECTRA 답변 cross-answer 회귀 — COEQUAL 게이트가 case_009 1건만 BLOCK(genuine defect), 0 collateral false-positive·CONFLICT adjudication 0 false-positive. 기존 결함 답변은 demotion='흔한 오해'·overclaim='충돌하지 않'·residual=None으로 정확히 BLOCK. 답변 재생성(case_009)은 본 system-upgrade 종료 후 실 SPECTRA 파이프라인 경유 — 그 단계에서 게이트 PASS 재확인.)"
+    times_applied: 1
+    times_regressed: 0
+    generality_note: >
+      🔴 한 케이스 통과용 패치가 아니다 — 게이트 `check_coequal_normative_demotion`은 (A)/(B) value-conflict
+      *frame*이 감지될 때만(has_a∧has_b∧has_verdict) 검사하고, 그 안에서 demotion(흔한 오해/틀린 규칙/
+      misconception/myth/misread 등 *패턴*) ∧ overclaim(충돌·모순·상충+없/아니/않, no conflict, fully/cleanly
+      reconcile 등 *패턴*) ∧ ¬residual(잔여 불일치 명명/layer-site scope/codec-vs-prose divergence 부재)일 때만
+      BLOCK한다. 38.331/23.032/X.691/NTN 같은 케이스 리터럴은 detector에 0 — `check_pipeline_code_neutrality`(AST
+      메타가드) 통과. detector 일반화의 핵심 두 fix는 *공유* 정규식을 넓힌 것이라 인접 게이트도 함께 강건해졌다:
+      (i) `_CONFLICT_VERDICT_RE`(check_conflict_adjudication과 SHARED)의 `governs?\b`→`govern(?:s|ing|ed)?\b`로
+      participle verdict('governing'/'governed')까지 — 29 답변 0 false-positive 확인, (ii) `_COEQUAL_OVERCLAIM_RE`를
+      충돌/모순/상충 한 분기로 통합해 '충돌하지 않습니다'(이전엔 상충만 잡던 누락)까지. residual escape 3형이
+      *값 commit을 막지 않는다* — 정답((B))을 확정하면서 잔여를 이름 대면 PASS이므로, 게이트는 honesty를 강제할 뿐
+      verdict 방향을 강제하지 않는다(teaching-to-the-test 아님).
+    layers:
+      - >-
+        지침: system_prompt.md §0.8a clause (vii) Co-equal-normative conflict. 값을 확정하는 것과 두 규칙의 적용 범위·일관성을 확인하는 것을 구분한다. (A)/(B) 값이 충돌하면 선택한 값을 명시하고, 규칙 사이에 남은 불일치를 설명하며, codec의 내용 해석 범위와 실제 구현 경로를 각각 확인한다. §0.8a-iv의 R32는 근거보다 강한 단정을, §0.8a-v의 R33은 필요한 조회 시도의 누락을 검사한다.
+      - "enforcement(BLOCKING): audit_answer.py check_coequal_normative_demotion — `_CONFLICT_LABEL_A_RE`/`_CONFLICT_LABEL_B_RE`/`_CONFLICT_VERDICT_RE`(SHARED, check_conflict_adjudication과 공용)로 frame 게이팅, has_a∧has_b∧has_verdict일 때만 검사. demotion(`_COEQUAL_DEMOTION_RE`) ∧ overclaim(`_COEQUAL_OVERCLAIM_RE`) ∧ ¬residual(`_COEQUAL_RESIDUAL_RE`)이면 BLOCK. _BLOCKING_RULE_TOKENS에 'COEQUAL-NORMATIVE'. primary+trail 양쪽 dispatched. 두 정규식 generalization(govern participle / 충돌·모순·상충 통합)은 SHARED라 인접 게이트도 강건화."
+      - "skill: .claude/skills/spectra-answer/SKILL.md — §0.8a (vii) co-equal-normative ban(value commit + rule-level residual 명명 + codec-reality 축) + COEQUAL-NORMATIVE 게이트 entry. flywheel-cycle/SKILL.md Stage④ + CLAUDE.md §4.8 포인터."
+      - "answer: CP_SW_case_009 — verdict (B) 유지하되 (A)를 '오해/틀린 규칙'으로 격하·'충돌하지 않음' 단정 제거; 잔여 표준-내부 불일치(23.032 prose vs PER constrained-INTEGER offset, 3GPP가 한 artifact 개정 필요)를 *이름* 대고, codec/구현 현실(OCTET STRING NTN 필드는 opacity escape로 (B) 산출 vs 네이티브 LPP INTEGER 경로는 escape 없어 conformant 디코더가 prose와 모순)을 명시. (system-upgrade 후 실 SPECTRA 파이프라인으로 재생성)"
+    self_check_questions:
+      - "(A)/(B)의 *값*을 확정했다고 두 규칙이 *서로 일관하다*고 비약하지 않았나? value-determinacy(어느 값이 wire에)와 rule-consistency(두 조항이 서로 모순 아닌가)를 독립 질문으로 분리했나?"
+      - "패배한 (A)를 '흔한 오해/틀린 규칙'으로 *격하*하지 않았나? 한 사이트에서 wrapper opacity로 값이 (B)로 떨어진다고 표준 본문의 불일치가 *소멸*했다 단정하지 않았나(마스킹 ≠ 소멸)?"
+      - "잔여 표준-내부 불일치를 *이름* 댔나(3GPP가 두 artifact 중 하나를 개정해야 함)? codec/구현 현실 축(opacity escape 있는 사이트 vs 없는 네이티브 디코드 경로 → genuine defect)을 명시했나?"
+    prevention_rule: "두 co-equal 정규 조항이 한 값에서 충돌할 때, 그 값이 결정된다고(시험 벡터·wrapper opacity로 wire 바이트가 한쪽으로) 규칙-수준 불일치가 사라지는 게 아니다 — 값은 *그 사이트에서* 마스킹될 뿐 표준 본문엔 불일치가 잔존한다. 정직한 답은 (a) 값을 commit하고 (b) 잔여 불일치를 *이름* 대며(3GPP 한 artifact 개정 필요) (c) codec/구현 현실(opacity escape 있는 사이트 vs 없는 네이티브 디코드 경로)을 명시한다. 확정값으로 패배 규칙을 '오해'로 격하하고 '충돌 없음'을 선언하는 over-reconciliation은 잔여 불일치와 구현 현실을 지우는 부분 할루시네이션이다."
+    relation_to_FR_037_039: >-
+      FR-037은 결정적 근거가 없을 때의 판정, FR-038은 조회 가능한 근거의 확인, FR-039는 추가 절번호·수치의 근거를 다뤘다. FR-041은 판정
+      (A)/(B)을 확정한 뒤에도 두 규칙의 적용 범위와 남은 불일치를 별도로 설명하도록 요구한다. check_coequal_normative_demotion은
+      하나의 값을 확정했다는 이유만으로 다른 규칙을 오해로 격하하고 불일치가 전부 해소됐다고 단정하는 표현을 검사한다.
+    cross_links:
+      - "R36 / P-040. system_prompt §0.8a-vii · check_coequal_normative_demotion · `_CONFLICT_VERDICT_RE`(공유하는 판정 표현) · `_COEQUAL_OVERCLAIM_RE`(충돌/모순/상충 표현) · `_COEQUAL_DEMOTION_RE` · `_COEQUAL_RESIDUAL_RE` · _BLOCKING_RULE_TOKENS 'COEQUAL-NORMATIVE'. cycle-15 FR-035는 시험 벡터를 다른 근거와 대조하도록 하고, cycle-16 FR-036은 X.691 PER 조항의 규범적 권위를 다룬다. cycle-17~19 FR-037~039는 확실성 제한·근거 조회·추가 수치를 각각 다룬다. 적용 원칙: 공유 정규식과 일반적인 라벨 패턴을 사용하고, §0.8a-vii와 blocking 검사를 연결한다. codec·구현 설명도 원문에 근거하며, 불일치를 확인하기 전에 충돌이 없다고 단정하지 않는다."
+  - id: FR-042
+    name: "Co-equal-normative over-escalation 검사 (§0.8a-viii, FR-041 보완) — 전송 방식·적용 범위의 차이와 동일 조건의 모순 구분"
+    applies_to_patterns: [P-041]
+    cycle_introduced: "cycle-22 (2026-06-17, CP_SW_case_009 GPT-comment adjudication — 외부 평가가 cycle-21 답변을 '80점'으로 평하며 OCTET STRING→PER-offset 미적용 추론과 0x567176→+121.5608° 벡터연산은 '반박 불가'로 인정, 단 '표준-내부 잔여 불일치 실재 / 3GPP가 artifact 정정' framing을 OVERCLAIM으로 지적. 4-각 adversarial adjudication(HIGH confidence): 값 verdict (B) 유지·(A) PER offset-binary는 네이티브-PER 한정 VALID(격하 금지)·잔여를 'same-wire 모순+3GPP artifact-fix 필요'에서 'transport-binding 구분 + cross-reference 명확성-갭 + cross-application hazard, 각 표준 internally consistent'로 RECLASSIFY)"
+    cycle_succeeded: "cycle-22 (system-upgrade 검증 — `check_coequal_normative_overescalation` 신설; py_compile OK; 합성 4/4 케이스 기대 일치(cycle21-shape=BLOCK, refined-floor-honest=PASS, genuine-same-wire-established=PASS via escape, non-conflict-frame=n/a); 실 cycle-21 production 답변에 R37 FIRES(verbatim '분리된 층위' scope + '표준 사이에 실재하는 규칙-수준 불일치' escalation, same-wire establish 부재 → BLOCK = 강한 validation); `--code-neutrality` 0 violations exit 0·`--doctrine-scan` 0 violations exit 0. 답변 재생성(case_009)은 본 system-upgrade 종료 후 실 SPECTRA 파이프라인 경유 — 그 단계에서 R37 PASS 재확인.) // cycle-23 (TWO-SIDED 확장 — GPT 85점 평가가 cycle-22 upgraded 답변의 disposition under-claim 극 지적; `_DISPOSITION_DISMISSAL_RE`/`_DISPOSITION_DEFERRAL_RE`/`_DISPOSITION_CLARITY_RE` 신설 + dismissal 극 BLOCK path; py_compile OK; 합성 firing/escape 확인; 실 cycle-22 답변에 disposition under-claim 극 🔴 FIRES = GPT가 짚은 결함을 게이트가 독립 재현; over-escalation baseline엔 여전히 over-escalation 극 🔴 = two-pole 경험 증명; `--code-neutrality`·`--doctrine-scan` 0 violations.)"
+    times_applied: 2
+    times_regressed: 0
+    application_note: >
+      아래 answer·self_check_questions·prevention_rule의 cycle-22 판단은 당시 기록이다.
+      disposition을 판단할 때는 후속 two_sided_floor_cycle_23을 함께 적용한다.
+      clarification/CR의 필요 여부는 표준화 주체의 판단에 맡기며, 과거의 'artifact-fix 불요'
+      표현을 현재 결론으로 재사용하지 않는다.
+    generality_note: >-
+      🔴 한 케이스 통과용 패치가 아니다 — 게이트 `check_coequal_normative_overescalation`은 FR-041과 동일한 (A)/(B)
+      value-conflict *frame*(has_a∧has_b∧has_verdict)에서만 검사한다. 그 안에서 scope(규칙을 *분리 가능한*
+      transport/계층/네이티브 경로/래퍼·컨테이너로 한정하는 *패턴* — '분리된 층위', 'valid in its own transport', 'opaque
+      container', 'carried natively', 'context-dependent' 등) ∧ escalation(그 구분을 *동시에 만족 불가능*·
+      *충돌 살아있음*·*표준 사이 실재 불일치*·*3GPP가 한 artifact 정정해야* 같은 same-context 모순+phantom fix-요구로 *패턴*
+      격상) ∧ ¬same-wire-established(단일 conformant transport가 동일 옥텟에 두 규칙을 *각 규칙 자기 조항대로* 동시 적용함을
+      *적극 입증*하는 문장 부재)일 때만 BLOCK한다. 38.331/23.032/X.691/NTN 케이스 리터럴은 detector에 0 —
+      `check_pipeline_code_neutrality`(AST 메타가드) 통과. 핵심 비대칭: same-wire-established escape는 *적극
+      입증*을 요구하므로(단순 '충돌한다' 단정으론 escape 불가) over-escalation을 막되, 실제 동일 옥텟 적용 충돌(R36의 확실성 제한 조건)은
+      그 입증 문장으로 PASS — 즉 게이트는 *증명되지 않은 격상*만 막고 verdict 방향을 강제하지 않는다(teaching-to-the-test 아님).
+      escalation 정규식은 의도적으로 명확화/추가/clarify/add를 제외 — 명확화 권고는 허용.
+    layers:
+      - >-
+        지침: system_prompt.md §0.8a clause (viii) Co-equal-normative over-escalation. 두 규칙의 적용 전송
+        형식과 범위를 구분하고, 동일 전송의 동일 옥텟에 두 규칙이 함께 적용되는지 확인한다(same-wire co-application test). 분리된 적용
+        범위에서 성립하는 규칙을 동일 조건의 모순으로 단정하는 것을 검사한다. FR-041(§0.8a-vii)의 남은 불일치 확인과 함께 적용한다. R32/R33도 각각
+        확실성 제한과 근거 조회 요건을 구분한다.
+
+      - "enforcement(BLOCKING, TWO-POLE): audit_answer.py check_coequal_normative_overescalation — `_CONFLICT_LABEL_A_RE`/`_CONFLICT_LABEL_B_RE`/`_CONFLICT_VERDICT_RE`(SHARED)로 frame 게이팅. (i) over-escalation 극: `_OVERESCALATION_SCOPE_RE`(분리 transport/네이티브/opaque-container 패턴) ∧ `_OVERESCALATION_ESCALATION_RE`(same-context 모순+phantom artifact-fix 패턴) ∧ ¬`_SAME_WIRE_ESTABLISH_RE`([\\s\\S] 윈도로 wrap-tolerant, 동일 옥텟에 두 규칙 동시적용 *적극 입증*)이면 BLOCK. (ii) disposition under-claim 극(cycle-23): `_DISPOSITION_DISMISSAL_RE`('본문 고칠 일 아님'/'편의 사항'/'no CR needed'/'정정 불필요' 패턴) ∧ (floor_residual ∨ `_DISPOSITION_CLARITY_RE`(clarity-gap/cross-reference/명확화 anchor)) ∧ ¬`_DISPOSITION_DEFERRAL_RE`(clarification·CR로 해소될 수 있음 + warrant를 표준화 body로 defer/'이 답변의 범위 밖')이면 BLOCK. _BLOCKING_RULE_TOKENS에 'COEQUAL-OVERESCALATION'(동일 함수라 토큰 1개로 두 극 커버). primary+trail 양쪽 dispatched(check_coequal_normative_demotion 바로 다음 invoke)."
+      - >-
+        skill: .claude/skills/spectra-answer/SKILL.md — §0.8a (viii) 적용 범위 구분(same-wire
+        co-application test + transport-scope 구분은 defect 아님) + COEQUAL-OVERESCALATION 게이트 entry.
+        flywheel-cycle/SKILL.md Stage④ + CLAUDE.md §4.8 포인터.
+
+      - "answer: CP_SW_case_009 — verdict (B) 유지·(A) PER offset-binary를 네이티브-PER 한정 VALID로 유지(격하 금지, FR-041 non-regress)하되, 잔여를 'same-wire 모순+3GPP artifact-fix 필요'에서 'transport-binding 구분(plain OCTET STRING transport엔 X.691 §16 content-verbatim으로 offset 미적용 → 23.032 2's-complement만 구속 / 네이티브 LPP PER INTEGER wire는 X.691 offset이 독립 구속, 동일 value-range로 같은 +121.56° 복원) + 37.355 cross-reference 명확성-갭 + cross-application hazard(한 transport 규칙을 다른쪽 옥텟에 잘못 적용 시에만 180° 오차)'로 RECLASSIFY. 각 표준 internally consistent, 3GPP artifact-fix 불요(많아야 clarifying note). (system-upgrade 후 실 SPECTRA 파이프라인으로 재생성)"
+    self_check_questions:
+      - >-
+        두 규칙이 서로 다른 전송 형식이나 적용 범위에서 각각 성립하는가? 동일 조건의 충돌로 판단할 때는 하나의 적합한 전송에서 동일 옥텟에 두 규칙이 함께 적용되는지
+        확인했는가? 해당하면 R36의 남은 불일치 검사, 해당하지 않으면 R37의 적용 범위 구분을 확인한다.
+
+      - "3GPP가 한 artifact를 *정정/개정*해야 한다고 phantom fix를 요구하지 않았나? 각 표준이 internally consistent하면 해소책은 정정이 아니라 (많아야) cross-reference clarifying note다 — 정정-요구 자체가 over-escalation tell."
+      - >-
+        적용 범위의 구분을 설명하면서 (A) 규칙 자체를 틀렸다고 처리하지 않았는가? 당시 (A) PER offset-binary는 네이티브-PER 적용 범위에서는
+        유효했다. FR-041의 검토 기준에 따라 값의 판정과 각 규칙의 유효 범위를 따로 설명한다.
+
+      - "(cycle-23 disposition under-claim 극) clarity-gap을 명명한 뒤 그 disposition을 '표준 본문 고칠 일 아님/표준화 편의 사항/no CR needed'로 *반대 극단까지 격하*하지 않았나? clarifying note는 그 자체가 문서-CR이고 warranted 여부는 표준화 body의 결정 영역(§3.1)이다 — 답변이 'CR 불요'를 단정하면 over-escalation('CR 강요')과 *같은 warrant*를 반대편에서 가로챈 것. 정직 disposition=gap *명명* + clarification/CR로 해소될 *수 있음* note + warrant는 표준화 body로 *defer*('이 답변의 범위 밖'). value-determinacy(값 commit) ⊥ documentation-disposition(defer)."
+    prevention_rule: >-
+      cycle-22에서는 plain OCTET STRING과 네이티브 PER INTEGER의 전송 형식을 구분해 두 규칙의 적용 범위를 정리했다. 같은 조건의 모순을
+      주장할 때는 하나의 적합한 전송에서 동일 옥텟에 두 규칙이 함께 적용되는지 확인한다(same-wire co-application test). FR-041에 따라
+      각 규칙의 유효 범위도 유지한다. 당시의 정정 불요 판단은 후속 two_sided_floor_cycle_23과 함께 해석하며, 명확화나 CR의 필요 여부는 해당
+      표준화 주체가 판단한다.
+
+    relation_to_FR_041: >-
+      FR-041(§0.8a-vii)은 값을 확정한 뒤에도 두 규칙의 적용 범위와 남은 불일치를 확인하도록 요구한다. FR-042(§0.8a-viii)는 서로 다른
+      전송 형식에서 각각 유효한 규칙을 동일 조건의 모순으로 취급하는 것을 검사한다. 공통 확인 절차는 same-wire co-application test다.
+      case_009의 cycle-21에서는 동일 옥텟의 충돌을 주장했으나 cycle-22에 전송 형식의 차이를 확인해 R37의 적용 범위 구분으로 재분류했다.
+      R36의 기준은 유지하면서 해당 사례의 전송 형식 해석을 정정한 기록이다. R32/R33도 각각 근거보다 강한 단정과 필요한 조회 시도의 누락을 구분한다.
+    two_sided_floor_cycle_23: >-
+      cycle-23의 후속 정정 기록이다. cycle-22 답변은 동일 조건의 충돌이라는 주장을 전송 형식별 적용 범위의 차이로 정정했으나, 이어서 "표준 본문을 고칠 일이 아니다 / 표준화 편의 사항 / 필수라 단정하지 않습니다"라고 서술했다. 당시 GPT 85점 평가에서는 명확화나 CR의 필요 여부를 답변이 대신 결정한 점을 지적했다. §3.1에 따라 그 결정은 해당 표준화 주체에게 맡긴다. 답변에는 (1) 남은 문서 해석상의 공백, (2) 명확화나 CR로 다룰 수 있는 사항, (3) 필요 여부의 결정 주체를 구분해 적는다. 값(B)의 확정과 문서 정정의 필요 여부는 별도로 설명하며, R33의 근거 조회 요건도 유지한다. 당시 검사 조건은 `_DISPOSITION_DISMISSAL_RE` ∧ (floor_residual ∨ `_DISPOSITION_CLARITY_RE`) ∧ ¬`_DISPOSITION_DEFERRAL_RE`였다. 과거 `01_answer_overescalation_baseline.md`(cycle-21)에서는 정정을 요구하는 표현을, cycle-22 답변에서는 정정이 필요 없다고 단정하는 표현을 검출했다. 이 기록의 세 답변은 over-escalation baseline / cr-dismissal baseline / canonical upgraded로 구분한다.
+    cross_links:
+      - "R37 / P-041. system_prompt §0.8a-viii · check_coequal_normative_overescalation · `_OVERESCALATION_SCOPE_RE` · `_OVERESCALATION_ESCALATION_RE`(명확화/clarify 의도 제외) · `_SAME_WIRE_ESTABLISH_RE`([\\s\\S] 줄바꿈 허용) · `_CONFLICT_VERDICT_RE`(공유) · _BLOCKING_RULE_TOKENS 'COEQUAL-OVERESCALATION'. FR-041은 R36의 남은 불일치 확인을 다루며, FR-037·FR-038·FR-039는 각각 R32의 확실성 제한·R33의 근거 조회·R34의 추가 수치 검사를 다룬다. cycle-16 FR-036은 X.691 §16 OCTET STRING의 내용 보존과 PER 조항을, cycle-15 FR-035는 시험 벡터 38.523의 annotation과 규범 원문을 대조하는 절차를 다룬다. 적용 원칙: same-wire 검사·일반적인 라벨 패턴·AST 검사를 사용하고, §0.8a-viii와 blocking 검사를 연결한다. R36과 R37을 함께 적용하며 근거 확인 전에 표준 정정을 요구하지 않는다."
+  - id: FR-043
+    name: "Worst-case normalization 검사 (§0.8b) — 표준이 허용하는 최악 조건의 구현 가능성 분석"
+    applies_to_patterns: [P-042]
+    cycle_introduced: "cycle-24 (2026-06-18, CP_SW_case_010 후속 Q1/Q2 — 사용자가 원답의 8×20ms=160ms '오해 해소' framing을 '직역에 그친 표층 답'으로 지적: worst case(최대 8 LTM candidate 전부 구성→Early DL sync TCI 8개 동시 활성→각 cell SSB fine TO/FO 재추정 ≥20ms·순차 HW 가정 8순차=최소 160ms→8번째 종료 시 1번째 cell 'T_first-RS=0 ∧ T_RS-proc=0' 침범 가능=잠재 모순)를 재검증·단말 feasibility 분석·표준 보정 필요 여부까지 요구. Q2: 네트워크가 소수만 DL/UL-sync 가정은 합리적이나 구현 관점에선 8개 전체 TCI 활성 + 8개 전체 Early UL sync/TA worst case를 배제 못 함 → 향후 답변은 논리적 worst case 가정 + 실제 구현 관점. spec은 max-8 capacity + 절차 순서 *부재* 명세 = 허용 모든 상황 처리 의무)"
+    cycle_succeeded: "cycle-24 (system-upgrade 검증 — `check_worstcase_feasibility_normalization` 신설; py_compile OK; 합성 dual: baseline-shape(feasibility+worstcase+verdict+typical dismissal·anchor 부재)→passed=False FIRES·upgraded-shape(동일 frame + worst-case 분석 anchor + 분석 *후* typical contextualize)→passed=True PASSES·plain encoding answer→n/a True inert; `--code-neutrality` 0 violations(regex schematic·count \\d+·case 리터럴 0)·기존 board 답변 53개 FP 0건. 답변 재생성(case_010 후속)은 본 system-upgrade 종료 후 실 SPECTRA 파이프라인 경유 — 그 단계에서 baseline specimen FIRES + 업그레이드 답변 PASSES 경험적 dual 재확인)"
+    times_applied: 1
+    times_regressed: 0
+    generality_note: >
+      🔴 한 케이스 통과용 패치가 아니다 — 게이트 `check_worstcase_feasibility_normalization`은
+      implementation-feasibility *frame*(has_feas ∧ has_worst ∧ has_verdict — '구현 관점/단말 입장' ∧
+      'worst-case/최대 \\d+/모든 후보/permission envelope' ∧ 'feasible/infeasible/모순/조건 깨짐' 어휘가 함께
+      존재)에서만 검사한다. 그 안에서 typical-deployment dismissal(`_TYPICAL_DISMISSAL_RE` — '일반적이지 않음'·
+      '드묾'·'네트워크가 소수만/선택적으로 sync'·'지연 길어짐' *패턴*) ∧ ¬worst-case-analysis-anchor
+      (`_WORSTCASE_ANALYSIS_ANCHOR_RE` — '허용 최대 가정'·'corner에서 success condition 검사'·'UE가 순차/병렬/분할로
+      *어떻게*'·'표준 본문 gap/모순/명확화 필요'·'조건부 가능' *패턴* 부재)일 때만 BLOCK한다. 'LTM'/'8'/'160'/'38.133'
+      같은 case 리터럴은 detector에 0 — count는 `\\d+`로만 매칭하고 IE/숫자/spec-id를 하드코딩하지 않으므로
+      `check_pipeline_code_neutrality`(AST 메타가드) 통과. 핵심 비대칭: anchor escape는 worst-case를 *실제로
+      분석*했다는 흔적(허용 최대 가정 + spec success-condition 검사 + 처리 방식/조건/gap 명명)을 요구하므로 단순
+      typical 일축은 escape 불가하되, 분석을 마치고 typical을 *맥락*으로 덧붙인 답은 anchor 충족으로 PASS — 즉 게이트는
+      *분석 없는 처분*만 막고 verdict 방향(feasible/infeasible)을 강제하지 않는다(teaching-to-the-test 아님).
+    layers:
+      - "doctrine: system_prompt.md §0.8b Implementer worst-case feasibility — normative permission(UE를 BIND) ⊥ typical deployment(BIND 안 함) 분리 + 4 forcing functions(① permission envelope 식별: max cardinality·per-element independence·ToC-swept ordering-absence를 *positive finding*으로 기록 ② permitted worst-case corner에서 spec-prescribed operation 돌려 spec 자기 success condition 성립 검사 ③ 3-갈래 outcome 중 하나 commit: feasible(HOW)/infeasible-self-contradictory(gap 명명→clarification/CR note→warrant defer via §0.8a-viii)/conditionally-feasible(조건 명명, mandate/permit/silent 명시) ④ typical-behavior 호소는 분석 *후* CONTEXTUALIZE만, NEVER DISPOSE). §0.1 archetype 표에 'Implementation-feasibility / capability-envelope' 행 → §0.8 forcing functions + §0.8b 라우팅. §0.8a-viii disposition-defer 극의 구성적 dual(conflict 축이 아니라 implementation 축)."
+      - >-
+        enforcement(BLOCKING): audit_answer.py check_worstcase_feasibility_normalization —
+        `_FEASIBILITY_FRAME_RE`/`_WORSTCASE_FRAME_RE`/`_FEASIBILITY_VERDICT_RE`로 frame 게이팅(셋 다 있어야
+        검사, 아니면 n/a PASS). dismissal(`_TYPICAL_DISMISSAL_RE`) ∧
+        ¬analysis-anchor(`_WORSTCASE_ANALYSIS_ANCHOR_RE`)이면 BLOCK. 전부 schematic 어휘·count는 \d+·case
+        리터럴 0. _BLOCKING_RULE_TOKENS에 'WORSTCASE-FEASIBILITY'. both-files level에서
+        results.append(is_primary 분기 밖 — primary+trail 양쪽 dispatched).
+      - "skill: .claude/skills/spectra-answer/SKILL.md — §0.8b worst-case feasibility forcing functions + WORSTCASE-FEASIBILITY 게이트 entry. flywheel-cycle/SKILL.md Stage④ + CLAUDE.md §4.8 포인터."
+      - "answer: CP_SW_case_010 후속 질문 — 기존 답(8×20=160 '오해 해소'·네트워크 소수-선택 가정)을 baseline specimen으로 보존(FIRES) + 업그레이드본 재생성: permission envelope(최대 8 candidate·per-candidate TCI 독립 활성·활성 순서 규정 부재) 식별 → 8개 동시 활성 worst case에서 순차 SSB 재추정 ≥160ms가 첫 candidate validity window 침범 여부를 spec success condition으로 분석 → 3-갈래 outcome commit + 표준 보정 필요 여부는 §0.8a-viii로 defer. (system-upgrade 후 실 SPECTRA 파이프라인으로 재생성)"
+    self_check_questions:
+      - "implementation/단말 feasibility를 묻는 답에서, 표준이 *허용하는* worst-case corner를 '네트워크가 소수만/일반적이지 않음/지연 길어짐'으로 처분하지 않았나? permission-envelope binding test(인용 normative 본문이 max cardinality·요소별 독립성·절차 순서 부재로 이 corner를 허용?)가 YES면 UE는 그 corner에서 동작해야 하므로 *분석*이 의무다 — deployment typicality는 어떤 normative 의무도 BIND하지 않는다."
+      - "worst-case corner를 spec *자기* success condition으로 실제로 돌려봤나? (예: 8개 동시 활성 시 첫 candidate의 validity window가 깨지는지) — 돌려보지 않고 'typical하지 않으니 문제 없다'로 넘어갔다면 그것이 worst-case normalization tell이다."
+      - "3-갈래 outcome 중 하나를 commit했나 — feasible이면 *어떻게*(순차/병렬/시분할/파이프라인)와 worst-case 지연을 정량했나 / infeasible·self-contradictory면 gap을 *명명*하고 clarification/CR로 해소될 *수 있음* note + warrant는 표준화 body로 *defer*(§0.8a-viii disposition 극)했나 / conditionally-feasible이면 필요 조건을 *명명*하고 spec이 mandate/permit/silent 중 무엇인지 밝혔나?"
+      - "typical-behavior 호소를 분석 *전*에 써서 corner를 *DISPOSE*하지 않았나? typical은 분석을 마쳐 outcome을 commit한 *뒤* '실무에선 통상 더 적게 트리거' 식으로 CONTEXTUALIZE만 허용된다."
+    prevention_rule: "implementation/단말 feasibility를 묻는 답('동작 가능한가/모순 없나')에서 표준이 *허용하는* worst-case corner를 deployment typicality로 처분하지 말 것. normative permission(max cardinality·요소별 독립성·절차 순서 부재)은 conformant UE를 그 envelope의 *모든* corner에서 BIND하나, '네트워크가 통상 그렇게 안 함'은 아무것도 BIND하지 않는다. permission-envelope binding test(인용 본문이 corner를 허용? YES→분석 의무)를 거쳐 그 corner를 spec 자기 success condition으로 돌려본 뒤 3-갈래(feasible-how / infeasible-name-gap-then-defer-warrant / conditionally-feasible-name-condition) 중 하나를 commit. typical은 분석 후 contextualize만(NEVER DISPOSE). §0.8a-viii disposition-defer 극의 구성적 dual — conflict 축이 fix를 강요/부정 말고 표준화 body로 defer하듯, implementation 축은 worst-case를 *지우지* 말고 분석 후 잔여 gap의 warrant를 defer."
+    relation_to_FR_042: >
+      FR-042(§0.8a-viii)는 *conflict 축* — 두 co-equal 정규 조항이 한 값에서 어긋나 보일 때 그것을 same-context 모순으로
+      *과장*(over-escalation 극)하거나 disposition을 'CR 불요'로 *과소*(disposition under-claim 극)하는 양 극을 막고,
+      잔여 gap의 warrant를 표준화 body로 defer하게 한다. FR-043(§0.8b)은 그 disposition-defer 극의 *구성적 dual을
+      implementation 축으로* 옮긴 것 — *충돌이 없어도* 단일 표준이 *허용하는* worst-case corner가 있을 때, 그것을
+      typical deployment로 *지우지* 말고 spec 자기 success condition으로 분석한 뒤, 잔여 gap이 있으면 FR-042와 동일한
+      defer 경로(clarification/CR note + warrant를 표준화 body로 defer)를 쓴다. 즉 FR-042가 'A vs B 어느 규칙이 지배'를
+      다룬다면 FR-043은 'A라는 한 규칙이 허용하는 N-fold corner에서 UE가 동작 가능한가'를 다루며, 두 recipe는 outcome (b)
+      infeasible 경로에서 같은 §0.8a-viii disposition-defer 메커니즘을 공유한다(중복 카테고리 아님 — 입력 frame이
+      conflict-pair vs single-spec capability-envelope로 직교).
+    cross_links:
+      - "R38 / P-042. system_prompt §0.8b · check_worstcase_feasibility_normalization · `_FEASIBILITY_FRAME_RE` · `_WORSTCASE_FRAME_RE` · `_FEASIBILITY_VERDICT_RE` · `_TYPICAL_DISMISSAL_RE` · `_WORSTCASE_ANALYSIS_ANCHOR_RE`(escape) · _BLOCKING_RULE_TOKENS 'WORSTCASE-FEASIBILITY'. dual=FR-042(§0.8a-viii disposition 극, infeasible 경로 defer 메커니즘 공유). 형제 §0.8 implementation forcing functions(FR-031 algorithm-correctness 원형). frame 조건·일반적인 정규식·수량 패턴·AST 검사를 사용하고, §0.8b와 blocking 검사를 연결한다. worst-case 분석도 코퍼스·표준 본문을 근거로 한다."
+
+  - id: FR-044
+    name: "Cross-RAT/series 질문 분류 절차 (§0.8c) — 질문의 RAT·표준 계열 식별 및 관련 외부 표준 확인"
+    applies_to_patterns: [P-043]
+    cycle_introduced: "cycle-25 (2026-06-18, CP_SW_case_012 — PDCCH REG interleaving 첫 OFDM symbol mapping 질문. CFI/PCFICH/PHICH는 LTE(36.211) 전용, NR에 CFI 없음 — 그러나 원답이 'CFI는 NR 메커니즘이 아니며 NR 본문에 애초에 존재하지 않습니다'로 전제 기각 + NR PDCCH로 unilaterally resolve. 사용자 지적: corpus에 없다고 그게 전부인 양 단정 금지, 외부 검색으로 검증해야 하는데 그게 제대로 동작 안 했고 generation Skill에 능동 RAT-분해/외부-retrieve step 자체가 없었음. corpus-fetishism(cycle-18)의 재발)"
+    cycle_succeeded: "cycle-25 (system-upgrade 검증 — `check_crossrat_premise_dismissal` 신설; py_compile OK; 결함 답변(case_012 primary)이 baseline specimen으로 FIRES(dismiss∧cross_series ∧ extnorm·fork disclosure 부재)·`--code-neutrality` 0 violations(`_RAT_LTE_RE`/`_RAT_NR_RE`/`_PREMISE_DISMISS_RE`/`_EMPHATIC_NONEXIST_RE`/`_RAT_FORK_DISCLOSURE_RE` 전부 schematic·spec literal 0)·기존 board 답변 FP 0건(emphatic-nonexist + RAT-token 80자 co-location 게이트로 loose-absence FP 제거)·doctrine-scan 0. 답변 재생성(case_012)은 본 system-upgrade 종료 후 실 SPECTRA 파이프라인 + LTE 36.211 external-normative web-retrieve 경유 — baseline FIRES + RAT-fork 답변 PASSES 경험적 dual 재확인 단계)"
+    times_applied: 1
+    times_regressed: 0
+    generality_note: >
+      🔴 한 케이스 통과용 패치가 아니다(CFI/36.211/PCFICH 리터럴 detector에 0) — 게이트
+      `check_crossrat_premise_dismissal`은 **dismiss ∧ cross_series** frame에서만 검사한다: dismiss =
+      `_PREMISE_DISMISS_RE`('질문 전제 정정/틀림/오해/성립 안 함' *패턴*) ∨ rat_scoped_nonexist(`_EMPHATIC_NONEXIST_RE`
+      '애초에 없다/단 한 건도/전혀 존재하지 않/개념상 존재하지 않' 강조형 비존재가 `_RAT_LTE_RE`/`_RAT_NR_RE`
+      토큰과 80자 window 내 co-located), cross_series = LTE-token ∧ NR-token이 함께 등장. 그 frame에서
+      extnorm-marker(`_EXTNORM_MARKER_RE`, 기존 R31 재사용) ∨ RAT-fork disclosure(`_RAT_FORK_DISCLOSURE_RE` —
+      '두 RAT/어느 RAT/RAT 모호/cross-RAT/LTE 기준·관점·이라면/external-normative' *패턴*)가 *둘 다* 없을 때만
+      BLOCK. RAT/series·dismiss·fork·nonexist는 전부 schematic 어휘 패턴이고 'CFI'/'36.211'/'PCFICH'/'38.211'
+      같은 case 리터럴은 0 → `check_pipeline_code_neutrality`(AST 메타가드) 통과. 핵심 비대칭: escape는
+      *engage 또는 fork를 표면화*했다는 흔적(external-normative 인용 마킹 또는 RAT 모호성 disclosure)을 요구하므로
+      단순 전제-기각은 escape 불가하되, RAT를 fork하거나 외부 표준을 external-normative로 engage한 답은 escape로
+      PASS — 즉 게이트는 *dismiss-without-engage*만 막고 최종 verdict 방향(NR/LTE/both)을 강제하지 않는다
+      (teaching-to-the-test 아님). 80자 co-location은 cycle-25 초판의 loose `_RAT_SCOPED_ABSENCE_RE`가 일으킨
+      3건 FP를 제거한 FP-fix(emphatic 양화사 + RAT 토큰 근접 동시 요구).
+    layers:
+      - "doctrine: system_prompt.md §0.8c Cross-RAT/series premise routing — 모든 external-verification 장치가 reactive(receipt-on-disclosure)임을 명시하고, 전제 기각이 gap을 안 만들어 전부 우회함을 진단 + 능동 3-step(intake RAT/series 분해 → engage-or-fork-never-dismiss → 닫기 압력=트리거). §0.8a-v decisive-evidence-exhaustion의 proactive dual로 명명. archetype 표 'Cross-RAT/series premise' 행 + checklist item. CLAUDE.md §0.8 통합 닫기-압력 도리(premise-dismissal/서명 위조/속도-tell 한 뿌리) + §4.8 게이트 1줄."
+      - "enforcement(BLOCKING): audit_answer.py check_crossrat_premise_dismissal — dismiss∧cross_series 게이트(아니면 n/a PASS), extnorm-marker ∨ RAT-fork disclosure 없으면 BLOCK. `_RAT_LTE_RE`/`_RAT_NR_RE`/`_PREMISE_DISMISS_RE`/`_EMPHATIC_NONEXIST_RE`/`_RAT_FORK_DISCLOSURE_RE`·기존 `_EXTNORM_MARKER_RE` 재사용·전부 schematic·case 리터럴 0. _BLOCKING_RULE_TOKENS에 'CROSS-RAT-PREMISE'. results.append(is_primary 분기 밖 — primary+trail 양쪽 dispatched)."
+      - "skill: .claude/skills/spectra-answer/SKILL.md — Stage 0(RAT/series 능동 분해 + cross-series/모호면 fork 표면화 + recognized-spec-id면 pending_external_retrieve[] 등록) + Stage 3(out-of-corpus 능동 web-retrieve, dismiss/판정 *전에* 의무, web_verification[] 조회 기록) + Stage 7(CROSS-RAT-PREMISE 게이트 entry) + enforcement list. flywheel-cycle/SKILL.md Stage④ + CLAUDE.md §4.8 포인터."
+      - "answer: CP_SW_case_012 — 기존 답(CFI를 'NR에 애초에 없다'로 전제 기각)을 baseline specimen으로 보존(FIRES) + 재생성: RAT 모호성(CFI/BW framing = LTE 36.211 의도 가능)을 fork로 표면화 → LTE PDCCH는 36.211 §6.7(PCFICH)/§6.8(PDCCH mapping·interleaving)/§6.9(PHICH)를 external-normative 티어로 web-retrieve(exact locator+verbatim, symbol-0 REG가 PCFICH+PHICH로 소진되는 corner) → NR은 38-series로 라벨 분리. (system-upgrade 후 실 SPECTRA 파이프라인 경유)"
+    self_check_questions:
+      - "질문이 명명한 핵심 개념(IE·신호·메커니즘·약어)을 어느 RAT/series가 지배하는지 intake에서 분류했나? corpus(NR/38)와 다른 series에 살거나 두 series에 걸쳐 모호하면, 그 모호성을 fork로 *표면화*했나 — 아니면 in-corpus RAT로 silently resolve하며 전제를 기각했나?"
+      - >-
+        질문의 전제가 성립하는지 판단하기 전에 해당 개념을 규정한 표준을 확인했는가? recognized spec-id(3GPP
+        36-series·ITU-T·ETSI·ISO-IEC·RFC)라면 external-normative 근거에 조회 위치와 원문을 기록했는가? 코퍼스에 없다는 사실과
+        표준에 존재하지 않는다는 판단을 구분했는가?
+      - "'개념 X는 존재하지 않습니다' 류 강조형 비존재 단정을, surfaced fork나 external-normative engagement 흔적 없이 쓰지 않았나? (강조형 비존재 = tell)"
+      - "답이 빠르고 깔끔하고 자신만만하게 닫혔나? 그 체감 자체가 reactive 게이트를 우회한 신호일 수 있다 — 닫기 직전 §0.8c 능동 트리거(RAT 분해·외부 retrieve)를 먼저 돌렸나?"
+    prevention_rule: >-
+      질문이 가리키는 RAT와 규격 계열을 먼저 구분한다. 예를 들어 NR/38 코퍼스에서 LTE/36 개념을 묻는 경우에는 질문의 전제를 판단하기 전에 해당 RAT의
+      표준을 조회하거나 해석이 나뉘는 지점을 밝힌다. recognized-spec-id는 external-normative 근거로 조회 위치와 원문을 남긴다. 코퍼스의
+      수집 범위와 개념의 존재 여부를 각각 설명한다.
+    relation_to_FR_038: >-
+      FR-038(§0.8a-v)은 근거 공백을 명시한 답변에서 해당 표준의 조회·디코드 시도를 확인한다. FR-044(§0.8c)는 질문의 전제를 기각하는 답변에서도
+      그 전에 RAT·규격 계열을 구분하고 관련 표준이나 해석 분기를 확인하도록 요구한다. 두 절차의 차이는 확인 시점이다: FR-038은 근거 공백을 명시한 뒤,
+      FR-044는 전제를 판단하기 전에 적용한다.
+    cross_links:
+      - "R39 / P-043. system_prompt §0.8c · CLAUDE.md §0.8·§4.8 · check_crossrat_premise_dismissal · `_RAT_LTE_RE` · `_RAT_NR_RE` · `_PREMISE_DISMISS_RE` · `_EMPHATIC_NONEXIST_RE` · `_RAT_FORK_DISCLOSURE_RE` · `_EXTNORM_MARKER_RE`(R31 재사용) · _BLOCKING_RULE_TOKENS 'CROSS-RAT-PREMISE'. FR-038(§0.8a-v)은 코퍼스 밖의 근거도 필요한 경우 조회하도록 요구하고, FR-036(R31, §0.4 7d)은 외부 규범 문서의 근거 취급을 다룬다. 적용 원칙: 코퍼스에 없는 자료와 확인할 수 없는 자료를 구분하고, 입력 문맥·일반적인 정규식·AST 검사를 사용한다. §0.8c와 blocking 검사를 연결하며, 외부 규범은 원문을 인용한다."
+  - id: FR-045
+    name: "Reading-collapse over-claim 검사 (§0.8d) — 여러 해석이 가능한 질문의 해석별 결론·적용 범위 명시"
+    applies_to_patterns: [P-044]
+    cycle_introduced: "cycle-26 (2026-06-18, CP_SW_case_012 — 같은 케이스의 LTE 가지 안에서 한 단계 더 내려간 재발. cycle-25가 cross-RAT 축(NR/LTE)을 fork로 해소한 뒤, 같은 답의 LTE 분기 안에 'CFI·BW 어떤 조합에서도 첫 OFDM symbol에 mapping 안 되는 case는 없습니다'라는 emphatic categorical 단정이 남음. 표준화 엔지니어 지적: 그 단정은 control-region/resource-pool 읽기(제어영역은 항상 symbol 0에서 시작 — 참)와 individual-PDCCH/CCE 읽기(특정 CCE의 quadruplet들이 인터리빙·shift 후 symbol 0에 단 하나도 안 떨어질 수 있음 — corner 존재)를 합쳐 닫은 것. 질문이 'CCE 단위·REG 단위 인터리빙·예시 부탁'으로 element 읽기를 명시했으므로 답은 반대(corner 존재 + worked 예시 = 1.4 MHz·N_RB^DL=6·Ng=2·CFI=2 → symbol-0 PDCCH-usable REG≈2 < CCE 수 → pigeonhole). cycle-25 fix(RAT fork)가 한 축을 닫자 같은 over-claim이 한 수준 아래에서 재발 — teaching-to-the-test 아닌 신규 부류 증거)"
+    cycle_succeeded: "cycle-26 (system-upgrade 검증 — `check_reading_collapse_overclaim` 신설; py_compile OK; 결함 답변(case_012 primary)이 baseline specimen으로 FIRES(categorical_denial∧multi_reading_frame ∧ reading-fork·granularity-scope 부재)·`--code-neutrality` 0 violations(`_CATEGORICAL_DENIAL_RE`/`_INSTANCE_REQUEST_RE`/`_GRANULARITY_AXIS_RE`/`_READING_FORK_RE` 전부 schematic·spec literal 0)·기존 board 답변 FP 0건(subject-position 명사형 '조합은…없' 게이트로 동사형 '구성될 수 없다' loose-absence FP 제거)·doctrine-scan 0. 답변 재생성(case_012)은 본 system-upgrade 종료 후 실 SPECTRA 파이프라인 + LTE 36.211/36.212 external-normative web-retrieve 경유 — baseline FIRES + 두-읽기 fork 답변 PASSES 경험적 dual 재확인 단계)"
+    times_applied: 1
+    times_regressed: 0
+    generality_note: >
+      🔴 한 케이스 통과용 패치가 아니다(case 리터럴 detector에 0) — 게이트 `check_reading_collapse_overclaim`은
+      **categorical_denial ∧ multi_reading_frame** frame에서만 검사한다: categorical_denial =
+      `_CATEGORICAL_DENIAL_RE`(subject-position 명사형 '…은/는 …없습니다 / 존재하지 않습니다 / 어떤 조합에서도
+      …되지 않' 강조형 비존재 *패턴*, 동사형 '구성될 수 없다' 류는 제외), multi_reading_frame =
+      `_GRANULARITY_AXIS_RE`(aggregate vs element granularity 어휘 동시 등장 '단위/개별/낱개/element-level/풀/집합
+      전체' *패턴*) ∨ `_INSTANCE_REQUEST_RE`(명시적 예시·사례 요청 '예시를 들어/사례를/보여 주' *패턴*). 그 frame에서
+      `_READING_FORK_RE`(reading-fork ∨ granularity-scoped verdict — '두 읽기/aggregate 읽기에선·element
+      수준은·관점에 따라·해석에 따라/제어영역 전체로는·개별 …로는' *패턴*)가 없을 때만 BLOCK. denial·granularity·
+      instance-request·fork는 전부 schematic 어휘 패턴이고 case 리터럴('CFI'/'CCE'/'REG'/'36.211')은 0 →
+      `check_pipeline_code_neutrality`(AST 메타가드) 통과. 핵심 비대칭: escape는 *두 읽기를 fork했거나 verdict를
+      성립 granularity로 scope했다*는 흔적을 요구하므로 단순 categorical 붕괴는 escape 불가하되, 두 읽기를 명시한
+      답은 escape로 PASS — 즉 게이트는 *collapse-without-fork*만 막고 최종 verdict 방향을 강제하지 않는다
+      (teaching-to-the-test 아님). subject-position 명사형 anchor는 초판 loose denial regex가 일으킨 FP를 제거한
+      FP-fix(주어 위치 명사 '…은/는' + 비존재 양화사 동시 요구).
+    layers:
+      - >-
+        지침: system_prompt.md §0.8d Reading-collapse over-claim. 같은 메커니즘을 aggregate와 element 단위로 해석할 수 있는 질문에서는 각 해석의 적용 범위를 구분한다. 질문에서 해석 단위를 확인하고, 조건별 결론 또는 답변 범위를 명시한 뒤, 해당 예시를 계산하거나 원문과 대조한다. §0.8c는 RAT 간 차이를, §0.8a-iv는 근거 부족에 따른 확실성 제한을 별도로 다룬다. archetype 표의 'Multi-reading / interpretation-granularity' 행, §0.6 checklist, CLAUDE.md §0.8의 a2 reading-collapse 항목과 §4.8의 검사 경로를 함께 확인한다.
+      - "enforcement(BLOCKING): audit_answer.py check_reading_collapse_overclaim — categorical_denial∧multi_reading_frame 게이트(아니면 n/a PASS), reading-fork ∨ granularity-scoped verdict 없으면 BLOCK. `_CATEGORICAL_DENIAL_RE`/`_INSTANCE_REQUEST_RE`/`_GRANULARITY_AXIS_RE`/`_READING_FORK_RE`·전부 schematic·case 리터럴 0. _BLOCKING_RULE_TOKENS에 'READING-COLLAPSE'. results.append(is_primary 분기 밖 — primary+trail 양쪽 dispatched)."
+      - "skill: .claude/skills/spectra-answer/SKILL.md — Stage 0(질문이 같은 메커니즘의 aggregate vs element 읽기로 갈리는지 탐지 + granularity 어휘·예시 요청 tell 등록) + Stage 4(두 읽기 fork 또는 verdict scope + element 읽기가 corner 허용 시 worked 예시 생성) + Stage 7(READING-COLLAPSE 게이트 entry) + enforcement list. flywheel-cycle/SKILL.md Stage④ + CLAUDE.md §4.8 포인터."
+      - "answer: CP_SW_case_012 — 기존 답(LTE 분기의 'CFI·BW 어떤 조합에서도 …없습니다' categorical 단정)을 baseline specimen으로 보존(FIRES) + 재생성: control-region/resource-pool 읽기(제어영역은 항상 symbol 0 시작 — 참)와 individual-PDCCH/CCE 읽기(특정 CCE가 인터리빙·shift 후 symbol 0에 REG 0 — corner 존재)를 fork로 명시 → element 읽기에 worked 예시(1.4 MHz·N_RB^DL=6·Ng=2·CFI=2 → symbol-0 PDCCH-usable REG≈2 < CCE 수 → pigeonhole)를 36.211/36.212 external-normative 티어로 web-retrieve(exact locator+verbatim) → NR은 38-series 분리. (system-upgrade 후 실 SPECTRA 파이프라인 경유)"
+    self_check_questions:
+      - "질문의 yes/no가 한 granularity(자원 풀·제어영역 전체)에선 참이고 다른 granularity(개별 전송 인스턴스·채널 요소 1개)에선 거짓인가? 그렇다면 질문은 구성적으로 multi-reading이고 categorical 답은 사실로 위장한 *읽기-선택*이다 — 두 읽기를 fork했나, 아니면 한 읽기로 silently 붕괴했나?"
+      - "asker 어휘에 granularity tell(단위/개별/낱개/element-level/per-element)이나 명시적 예시 요청이 있었나? 있었다면 element 읽기를 지목한 것 — 그 읽기에서 답이 *반대*(corner 존재)일 수 있으므로 worked 예시(구체 구성 + 메커니즘 trace)를 실제로 생성했나, 아니면 aggregate 읽기로 닫으며 corner를 소거했나?"
+      - "'그런 case는 없습니다 / 존재하지 않습니다 / 어떤 조합에서도 …되지 않습니다' 류 강조형 비존재 단정을, 두 읽기를 fork하거나 verdict를 성립 granularity로 scope한 흔적 없이 쓰지 않았나? (강조형 categorical 비존재 = tell)"
+      - "답이 빠르고 깔끔하고 자신만만하게 닫혔나? categorical '없습니다'가 *완결된 느낌*을 주는 그 순간이 reading 분해를 우회한 신호일 수 있다 — 닫기 직전 §0.8d 능동 트리거(granularity 축 탐지·fork·worked 예시)를 먼저 돌렸나?"
+    prevention_rule: "한 표준의 *같은 메커니즘*이 aggregate/system 읽기와 element/instance 읽기로 동시에 defensible하게 읽히는 multi-reading 질문(특히 asker가 granularity 어휘나 예시 요청으로 element 읽기를 지목한)을, 깔끔히 닫히는 aggregate 읽기로 silently 붕괴해 categorical 비존재 단정으로 답하며 요청된 corner/예시를 소거하지 말 것. 능동 도리: intake에서 해석/granularity 축 탐지 → 두 읽기 fork 또는 verdict를 성립 granularity로 scope + element 읽기가 corner 허용 시 worked 예시 생성(spec 본문 또는 out-of-corpus면 external-normative) → 닫기 압력 자체가 트리거. 아무 datum도 안 빠지고 두 읽기 다 가지인데 답이 한 읽기로 narrowing하는 것이 결함이다."
+    relation_to_FR_044: >-
+      FR-044(§0.8c)는 질문의 RAT/series가 코퍼스의 RAT/series와 다를 때 질문의 전제를 수집 범위만으로 기각하는 문제를 다룬다. FR-045(§0.8d)는 같은 표준의 같은 메커니즘을 aggregate 또는 element 단위로 해석할 수 있는데 한 해석만으로 결론을 일반화하는 문제를 다룬다. 두 절차 모두 결론을 쓰기 전에 해석별 적용 범위와 근거를 확인하도록 요구한다. 당시 cross-RAT 사례(cycle-25)를 정정한 뒤 LTE 분기 안에서 해석 단위의 차이가 다시 드러나 별도 항목으로 기록했다. §0.8a-iv의 근거 부족과도 구분한다. 이 사례에서는 자료의 누락보다 이미 확인된 두 해석 중 하나만 답변에 반영한 점을 다룬다.
+    cross_links:
+      - "R40 / P-044. system_prompt §0.8d · CLAUDE.md §0.8(a2)·§4.8 · check_reading_collapse_overclaim · `_CATEGORICAL_DENIAL_RE` · `_INSTANCE_REQUEST_RE` · `_GRANULARITY_AXIS_RE` · `_READING_FORK_RE` · _BLOCKING_RULE_TOKENS 'READING-COLLAPSE'. FR-044(§0.8c)는 RAT별 적용 범위를, FR-036(R31, §0.4 7d)은 외부 규범의 근거 취급을, FR-038(§0.8a-v)은 코퍼스 밖의 필요한 근거 조회를 다룬다. 적용 원칙: 질문의 RAT별 적용 범위와 입력 문맥을 확인하고, 일반적인 정규식·AST 검사와 §0.8d의 blocking 검사를 함께 유지한다."
+  - id: FR-046
+    name: "Categorical-corner over-claim 공통 검사 (§0.8, R36~R40 통합) — 언급한 경계 조건을 분석하고 결론의 범위 명시"
+    applies_to_patterns: [P-045]
+    cycle_introduced: >-
+      cycle-27 (2026-06-18, CP_SW_case_012). cycle-25(cross-RAT R39)와 cycle-26(reading-collapse
+      R40)의 개선 이후, R36~R40에서 공통으로 다루는 경계 사례 확인을 통합하도록 요청받았다('Root 메타게이트로 통합', 승인). 당시 사용자 지적('아
+      뭐야 장난하나')에 따라 정규식의 검출 범위와 원문을 읽는 절차를 구분했다. 각 경계 사례는 그 사례를 설명한 구간의 계산·조건 구분·규범 근거로 확인하며,
+      앞에서 다룬 다른 사례의 계산을 대신 사용하지 않는다.
+
+    cycle_succeeded: "cycle-27 (system-upgrade 검증 — `check_categorical_corner_overclaim` 신설(frame-INDEPENDENT); py_compile OK; 결함 specimen `01_answer_unworkedcorner_baseline.md`가 strict EXIT 1(14/15 blocking — UNWORKED-CORNER FIRES: corner '경계 사례' 명명+concessive-then-negate dismiss, corner-local E1/E2/E3 escape 부재) / 재생성 `01_spectra_answer.md` strict EXIT 0(15/15 — §1.2a corner를 resolved arithmetic E1로 work) / trail strict EXIT 0(16/16). `--code-neutrality` 0 violations(`_ROOT_CORNER_RE`/`_ROOT_CORNER_DISMISSAL_RE`/`_ROOT_ARITHMETIC_ESCAPE_RE`/`_ROOT_FORK_SCOPE_ESCAPE_RE`/`_ROOT_BINDING_LOCATOR_ESCAPE_RE` 전부 schematic·spec literal 0)·기존 board 답변 FP 0건·doctrine-scan 0. 경험적 dual = baseline FIRES + worked-corner 답변 PASSES 직접 실측)"
+    times_applied: 1
+    times_regressed: 0
+    refined_in: "cycle-28 (2026-06-19, CP_SW_case_012 새 외부 리뷰어 — LTE-proximity defect: cycle-27 재생성이 strict EXIT 0(UNWORKED-CORNER n/a)으로 게이트를 통과했는데도 새 리뷰어가 'LTE 실제 정답 근접도' 최하(3위)로 평가. root cause = 게이트는 corner 절 안에 *어떤* resolved arithmetic('=…')이 있는지 FORM만 본다 — cycle-27 §1.2a는 인접 수량 '16>12(=2·m_i·⌈N_g·N_RB/8⌉=12 PHICH REG > capacity 12)'를 work했지만 이는 'extended PHICH duration이 강제됨'만 증명할 뿐 verdict가 *실제로 turn하는* deciding-quantity(= 모든 config에서 symbol-0 PDCCH 잔여의 전역 최소; grounded §6.9.3: residual=2·N_RB−4(PCFICH)−X, N_RB=6 capacity 12에서 normal-duration 2 groups → X=6 → 잔여 2가 binding 최소, extended non-MBSFN l'_i=i → 잔여≥4 → 전역 최소 2 REG, 0 아님)를 끝까지 산출 안 함 = non-sequitur. [인계 '6→잔여 2 via extended'는 regime 오귀속 정정: 6은 normal-2-group 값(3·2)이고 extended는 잔여 4; verdict ≥2 불변] 'gate EXIT 0 ≡ correct'가 반복 실패의 ENGINE. 신규 R/P/FR id 0 — R41/P-045/FR-046 정련(게이트 수 비증가). 정련 3축: (A) **E1 격상(form→substance)** — E1은 corner 절에 산술이 있다고 만족되는 게 아니라 그 산술이 verdict가 turn하는 *deciding-quantity Q*일 때만 만족; binding triple `verdict ← Q ← binding-clause C`(Q 명명→C cite→Q 값 산출→verdict 따름); Q corpus 밖이면 C에서 external-normative web verbatim. (C) **center-of-gravity routing** — 질문 무게중심이 corpus 밖(LTE/36)이면 그 외부 표준이 PRIMARY·depth-first, corpus(NR/38)는 supporting; 'balance' 금지(corpus-gravity가 deciding 가지를 굶김 — 사용자 지적 '억지로 코퍼스 쓰려는 거 아니냐'). (B) **완료기준 = 독립 re-derivation** — gate EXIT 0 ≠ adequacy; 완료 = deciding-quantity 명명·위치·해소 ∧ 별도 blind pass가 binding-clause 수량에서 verdict 재유도해 확인(flywheel self-eval ⑥). (D) **솔직 reframe** — UNWORKED-CORNER 게이트는 coarse tripwire(GROSS miss만)이지 완료 기준 아님; 완료=binding triple+독립 re-derivation) | cycle-29 (2026-06-20, CP_SW_case_012 동일 리뷰어 m_i 코멘트 — worked-example regime-fidelity defect: cycle-28 재생성이 deciding-quantity Q(전역 최소 잔여)를 named+computed 했는데도 새 리뷰어가 m_i 산술 오류로 LTE 결론이 *반대*라 지적. root cause 두 겹: ① Q를 *예시*하는 대표 config 자체가 grounding인데 교정된 grounding receipt와 regime-faithful하지 않음 — §1.2가 'TDD config 0(m_i=2)로 2 그룹, normal duration, 잔여 2'라 적었으나 receipt(_external_normative_36211.json): config 0·N_RB=6 → m_i=2면 base=⌈2·6/8⌉=2 → groups=m_i·base=4(2 아님); 잔여-2 최소는 *m_i=1*의 2-group normal-duration 값; receipt의 correction_note가 *대체한* 라벨('extended → symbol-0 PHICH=6 → 잔여 2')이 prose에 재등장. 명명 param이 명시 derived count를 안 내면 최종 수가 맞아도 binding-triple 결함(verdict 근거가 우연=유도 아님; 재계산 리뷰어가 다른 count 착지 → prose-label slip을 '결론 반대'로 과일반화할 foothold). ② Q가 extremum(전역 min)이면 표준이 허용하는 *모든* feasibility branch에서 성립 입증해야 — m_i=2(4 그룹)는 normal 수요 4·3+PCFICH 4=16 > capacity 12 → over-subscription → 표준이 extended duration 강제 → symbol-0 PHICH=4·1=4 → 잔여 12−4−4=4(0 아님). un-illustrated branch(over-subscription-forced-extended)의 corner를 안 보이면 날카로운 리뷰어에게 categorical claim의 false counterexample로 읽힘. 신규 R/P/FR id 0 — R41/P-045/FR-046 정련(게이트 수 비증가, regex 변경 없음). 정련 2축: (A2) **worked-example regime-fidelity** — deciding-quantity Q를 예시하는 대표 config는 교정된 grounding receipt에 faithful해야(명명 param이 실제 derived count·동작 regime 산출, correction_note가 대체한 라벨 재등장 금지). (B2) **extremum-across-all-feasibility-branches** — Q가 extremum이면 'min/max over {normal-feasible ∧ over-subscription-forced-extended ∧ …}'로 진술, 표준 제약이 sub-region에서 regime 전환을 강제하면 그 강제 branch 안에서도 extremum 재확인; 독립 re-derivation이 전 branch sweep(regex는 regime 라벨도 branch coverage도 못 봄)) | cycle-30 (CP_SW_case_012 — corner-discipline 대칭(denial ∧ affirmation): cycle-29 재생성(parent 1.4 MHz + ≥3 MHz follow-up)이 둘 다 strict EXIT 0(UNWORKED-CORNER GREEN)이었으나, 게이트 token regex가 *denial* 어휘(없다/존재하지 않는다)에만 key되어 있어 verdict의 *반대 극*인 affirmative categorical 단정('개별 LTE·NR에 case가 존재한다')의 corner는 미트립. 같은 form/substance 누수(corner 명명 후 미-work)가 polarity만 뒤집혀 재발 가능 — asymmetric corner-discipline. 도리 = corner-discipline은 verdict polarity 무관 = **denial ∧ affirmation 대칭**: *부재* 단정은 전역 extremum으로, *존재* 단정은 그 X를 구성하는 worked-config(예: LTE 1.4 MHz N_CCE=4 비둘기집 → ≥2 REG 첫 심볼 회피)로 EARN. 게이트 token regex는 denial-keyed로 남되(coarse tripwire, §0.8 ROOT가 substance), doctrine이 polarity-무관 강제. 신규 R/P/FR id 0·게이트 수 비증가 — R41/P-045/FR-046 정련)"
+    generality_note: >-
+      R36~R40의 5개 상황별 검사와 함께, 경계 사례를 언급한 뒤 근거 확인 없이 제외하는 표현을 검사하도록 추가한 기록이다.
+      check_categorical_corner_overclaim은 _ROOT_CORNER_RE로 찾은 경계 사례 뒤의 구간에서
+      _ROOT_CORNER_DISMISSAL_RE에 해당하는 표현을 찾는다. 현재 구현에는 별도의 categorical_verdict 검사가 없다. 해당 경계
+      사례부터 제외 표현 뒤의 짧은 구간에서 E1(_ROOT_ARITHMETIC_ESCAPE_RE: 산술 결과),
+      E2(_ROOT_FORK_SCOPE_ESCAPE_RE: 해석·조건의 구분), E3(규격 번호·절/표·값의 연결)을 확인하고, 세 조건 모두 없으면 위반으로
+      기록한다. 다른 곳에 있는 산술 결과는 해당 구간의 검사에 사용하지 않는다. 당시 CFI/CCE/36.211/PHICH 등 사례 식별자를 판정 조건에 직접 넣지
+      않은 구현으로 check_pipeline_code_neutrality를 통과했다(사례 리터럴 0). 자동 검사는 정규식 조건을 확인하며, 실제 계산과 규범적
+      의미는 §0.8에 따라 원문과 대조한다.
+    layers:
+      - >-
+        지침: system_prompt.md §0.8 및 CLAUDE.md §0.8의 UNWORKED-CORNER 항목. 결론을 쓰기 전에 언급한 경계 사례마다
+        E1(계산), E2(해석·조건 구분), E3(규격 번호·절/표·값의 근거) 중 해당하는 방식으로 확인한다. 설명한 사례와 결론의 적용 범위를 맞추고, 다른 사례의
+        확인 결과로 대신하지 않는다. R36~R40의 5개 상황별 검사와 함께 사용하는 공통 절차이며, 자동 정규식 검사와 실제 근거 검토를 구분한다. CLAUDE.md
+        §4.8에 검사 경로를 안내했다.
+
+      - "enforcement(BLOCKING): audit_answer.py check_categorical_corner_overclaim — frame-INDEPENDENT(어느 §0.8x frame 어휘에도 key 안 됨); categorical_verdict∧named_corner∧concessive_dismissal 게이트(아니면 n/a PASS), corner-LOCAL window 안 E1/E2/E3 escape 없으면 BLOCK. `_ROOT_CORNER_RE`/`_ROOT_CORNER_DISMISSAL_RE`/`_ROOT_ARITHMETIC_ESCAPE_RE`/`_ROOT_FORK_SCOPE_ESCAPE_RE`/`_ROOT_BINDING_LOCATOR_ESCAPE_RE`·전부 schematic·case 리터럴 0. _ARCHETYPE_GATES 등록 + _BLOCKING_RULE_TOKENS에 'UNWORKED-CORNER'. results.append(primary+trail 양쪽 dispatched)."
+      - "skill: .claude/skills/spectra-answer/SKILL.md — Stage 4(categorical/universal verdict 작성 전, 답이 명명한 모든 corner를 raise한 그 자리에서 work-or-scope) + Stage 7(UNWORKED-CORNER 게이트 entry) + enforcement list. flywheel-cycle/SKILL.md Stage④ + CLAUDE.md §4.8 포인터."
+      - "answer: CP_SW_case_012 — `01_answer_unworkedcorner_baseline.md`(corner '경계 사례'를 괄호 안 concessive-then-negate로 dismiss한 채 categorical 단정)를 baseline specimen으로 보존(strict EXIT 1, UNWORKED-CORNER FIRES) + `01_spectra_answer.md` 재생성(§1.2a corner를 resolved arithmetic E1로 raise한 그 자리에서 work — strict EXIT 0). external-normative worked 예시는 `_external_normative_36211.json` sidecar(TS 36.211 V13.4.0 verbatim, PyMuPDF, worked_tdd_corner: config 0/subframe 0/N_g=2/N_RB=6 → m_i=2 → 12 PHICH REG > capacity 12 → extended PHICH duration 강제)."
+    self_check_questions:
+      - "categorical/universal verdict('없습니다/존재하지 않습니다/항상/어떤 …에서도 …되지 않')를 쓰기 전, 답이 *명명한* corner(경계 사례·특정 구성·worst-case·개별 인스턴스)가 있나? 있다면 그 corner를 raise한 *바로 그 자리에서* work(resolved arithmetic ∨ fork/scope ∨ binding locator)했나, 아니면 'X일 수 있으나 이는 …'로 dismiss한 채 verdict로 넘어갔나?"
+      - "다른 corner를 해소한 산술이 답 어딘가에 있다고 *이* corner가 처리된 양 넘어가지 않았나? corner는 *자기 절 안*의 work로만 discharge된다 — 'work it where you raise it'. 각 corner마다 그 자리에서 따로 work했나?"
+      - "이 corner를 실제로 spec 자기 success condition에 돌려보면 verdict가 corner 범위에서 *반대*로 나오나? 그렇다면 verdict를 성립 범위로 scope하거나 corner를 별도 갈래로 fork해야 한다 — categorical로 붕괴시키며 corner를 소거하지 않았나?"
+      - "답이 빠르고 깔끔하고 자신만만하게 닫혔나? categorical verdict가 *완결된 느낌*을 주는 그 순간이 corner work를 우회한 신호 — 닫기 직전 §0.8 능동 트리거(명명한 corner 전수 work-or-scope)를 먼저 돌렸나? (게이트는 coarse tripwire일 뿐, doctrine이 진짜 fix)"
+    prevention_rule: >-
+      경계 사례·특정 수치 구성·worst-case·개별 인스턴스를 언급했다면 그 사례의 계산과 적용 조건을 확인한 뒤 결론을 작성한다. 확인 방법은 E1(해당 사례의
+      산술 결과), E2(해석·조건별 결론), E3(규격 번호·절/표·값을 연결한 원문 근거)로 구분한다. 각 사례를 확인한 구간과 결론의 적용 범위가 일치해야 한다.
+      R36~R40의 상황별 검사와 공통 정규식 검사를 함께 사용하고, 에이전트가 실제 원문과 계산을 검토한다.
+
+    relation_to_FR_045: >-
+      FR-041~FR-045(R36~R40)는 co-equal-normative·worst-case
+      feasibility·cross-RAT·reading-collapse 등 특정 어휘로 식별한 상황을 검사했다. FR-046(R41)은 특정 상황의 어휘와 별개로,
+      경계 사례를 언급한 뒤 계산·조건 구분·규범 근거 확인 없이 제외하는 표현을 검사하도록 추가됐다. 기존 검사 5종은 유지하고 공통 표현 조건을 확인하는 검사를
+      추가한 당시 개선 기록이다.
+    cross_links:
+      - "R41 / P-045. system_prompt §0.8(UNWORKED-CORNER root) · CLAUDE.md §0.8(통합 닫기-압력 root bullet)·§4.8 · check_categorical_corner_overclaim · `_ROOT_CORNER_RE` · `_ROOT_CORNER_DISMISSAL_RE` · `_ROOT_ARITHMETIC_ESCAPE_RE` · `_ROOT_FORK_SCOPE_ESCAPE_RE` · `_ROOT_BINDING_LOCATOR_ESCAPE_RE` · _BLOCKING_RULE_TOKENS 'UNWORKED-CORNER'. specialization=FR-041~FR-045(R36~R40 frame-keyed 게이트 — R41이 그 추상화/통합, 게이트 수 비증가). external-normative 티어=FR-036(R31, §0.4 7d). 통합 규칙은 사례별 패치보다 추상화된 조건·일반적인 정규식·AST 검사로 검증하며, §0.8과 blocking 검사를 연결한다."
+
+  - id: FR-047
+    name: "Delivery-register / 번역투 — proof-exhibit 로 쓰인 답을 독자-산문으로 교정 (§0.9, axis B)"
+    applies_to_patterns: [P-046]
+    cycle_introduced: cycle-30
+    cycle_succeeded: cycle-30
+    times_applied: 1
+    times_regressed: 0
+    root_cause_category: R42
+    generality_note: >
+      외부 리뷰어의 '번역기 돌리듯' 코멘트의 근본은 한 단어(어휘) 결함이 아니라 답변 *전체의 작성 의도*다:
+      R36~R41 auditability doctrine(증명 구조를 표면에 EXHIBIT)이 답을 *검증-아티팩트*(proof-exhibit)로
+      쓰게 만들었고, 그 결과 (C1) 추론-과정 메타어휘(결정 수량·binding triple·verdict·FQ·floor·corner)가
+      독자 산문에 누수되고 (C2) 문장·문단 PLAN 자체가 증명-유도 사슬(premise→lemma→bound→verdict)을
+      1:1로 미러링해 한국어가 그 증명-스텝의 직역 gloss가 된다. 두 표면, 한 뿌리 = '답이 독자-산문이 아니라
+      증명-전시물로 작성됨'. §0.5(corpus-grounded)·§0.8(earned verdict 약화 금지)와 직교 — *무엇을 말하나*는
+      불변, *어떻게 읽히나*만 교정. 정확성 축(axis A)을 건드리지 않는다(over-hedge 금지).
+    layers:
+      - "C1 (lexical, 게이트 비증가) — audit_answer.py `PRIMARY_FORBIDDEN_TERMS` 에 추론-doctrine 토큰
+         추가(결정 수량/결정수량, deciding-quantity/deciding quantity, binding triple/binding-triple,
+         verdict[IGNORECASE], FQ\\d, floor, corner). 기존 `check_audience_leak_primary` *같은 검사*에 항목만
+         추가 = 신규 blocking 게이트 0. 'case'(byte-identical H1 제목 등장)·'duplex'(도메인어) 제외.
+         self-check grep 3곳(flywheel-cycle/SKILL.md Stage④ · spectra-answer/SKILL.md · CLAUDE.md §4.5) 동기 확장."
+      - "C2 (discourse-structural, 진짜 원인) — system_prompt §0.9 fluency-pass doctrine: 답변 합성 후
+         담화 PLAN 을 독자 이해 순서로 재배치(answer-first: 결론 먼저, 근거 뒤). 증명-유도 순서
+         (premise→lemma→bound→verdict)를 문단에 1:1 미러링 금지. 직역 gloss·calque(전역 최소·단조·묶이고)
+         대신 자연스러운 도메인 한국어. blocking regex 아님(산문 register는 form 아닌 substance) — Tell +
+         Stage④ self-check. C1 이 토큰을 막아도 C2 없이는 calque 문장 구조가 남아 '번역투'가 재발."
+    detector_coherence_note: >
+      C2(독자-산문 register)로의 전환은 §0.8d READING-COLLAPSE 게이트(`check_reading_collapse_overclaim`,
+      FR-045/R40)의 fork-detector `_READING_FORK_RE` 와 상호작용한다: 그 detector 는 audit-register *명사*
+      형태('두 가지 읽기/관점/해석에 따라')에만 key 돼 있어, C2 가 답을 자연-산문 *동사* 형태('두 가지로 읽을
+      수 있고', '읽느냐에 따라 답이 갈린다')로 옮기면 합법적 fork 를 인식 못 해 false-negative BLOCK 한다.
+      → detector recall 을 자연-산문 동사-어간 fork 어휘로 일반화(per-case 패치 아님 — 진짜 collapse 는
+      '두 가지로 읽을 수 있다'를 자기모순 없이 단정할 수 없으므로 recall 확대가 실제 collapse 를 통과시키지
+      못한다). 신규 게이트 0(기존 detector recall 확장). 일반 교훈: register fix(C2)는 audit-register 어휘에
+      key 된 게이트의 recall 을 깨뜨릴 수 있다 — register 이동 시 짝 게이트의 자연-산문 recall 동반 점검.
+    self_check_questions:
+      - "결론(verdict)이 첫 문단에 독자-친화 평문으로 나오는가, 아니면 증명-스텝을 다 밟은 뒤에야 나오는가?"
+      - "'결정 수량'·'binding triple'·'verdict'·'FQ1'·'floor'·'corner' 같은 추론-메타어휘가 본문에 있는가? (있으면 도메인 평문으로)"
+      - "문단 순서가 _independent_rederivation 의 유도 순서를 그대로 따라가는가? (따라가면 독자 순서로 재배치)"
+      - "한국어 문장이 영어 증명-스텝의 직역처럼 읽히는가('전역적으로 최소 …로 묶이고')?"
+    prevention_rule: >
+      답은 증명-전시물이 아니라 표준 엔지니어가 읽는 산문이다. 검증 구조(binding triple·extremum·fork)는
+      audit_trail(별도 파일)에 두고, 본문은 결론-먼저 + 근거를 독자 순서로. C1(토큰)은 게이트가 막고
+      C2(담화 구조)는 doctrine 이 막는다 — 둘 다 있어야 번역투가 사라진다.
+    relation_to_FR_046: >
+      FR-046(R41)은 *무엇을 말하나*(정확성·corner work)를 강제하는 epistemic 축. FR-047(R42)은 그 직교 축 —
+      *어떻게 읽히나*(delivery register). R36~R41 auditability doctrine 이 정확성을 위해 증명 구조를 표면에
+      올린 것이 번역투의 원인이므로, FR-047 은 FR-046 을 약화하지 않고 '검증 구조는 audit_trail 로, 본문은
+      독자-산문으로' 분리해 둘을 양립시킨다. 게이트 수 비증가(C1=기존 검사 확장).
+    cross_links:
+      - "R42 / P-046. system_prompt §0.9(reference-register fluency-pass) · CLAUDE.md §4.5(audience separation) · audit_answer.py `PRIMARY_FORBIDDEN_TERMS`/`check_audience_leak_primary` · self-check grep flywheel-cycle/SKILL.md Stage④ · spectra-answer/SKILL.md · CLAUDE.md §4.5. 답변 본문은 독자를 위한 도메인 산문으로 작성하고, 파이프라인 실행 방식과 가독성을 구분하며 C1 검사와 C2 작성 지침을 함께 유지한다."
+
+  - id: FR-048
+    name: "Per-identifier 정의 근거 확인 — 식별자의 위치 주장을 해당 식별자를 정의한 chunk와 대조 (R43)"
+    applies_to_patterns: [P-047]
+    cycle_introduced: cycle-31
+    cycle_succeeded: cycle-31
+    times_applied: 1
+    times_regressed: 0
+    root_cause_category: R43
+    generality_note: >-
+      적용 지침은 모든 질문과 WG에서 식별자별 정의 위치·설정 단위·소속 IE를 해당 식별자의 근거로 확인하는 것이다. 같은 계열의 다른 필드에서 조회한 절번호를
+      재사용하거나, 다른 절에서 이름만 언급한 부분을 정의로 사용하는 경우를 구분한다. 자동 검사는 위치·설정 단위를 나타내는 표현과 식별자·절 인용이 함께 있는
+      구간을 조회 기록과 대조한다. 원문에서 실제로 해당 필드를 정의하는지는 Rule 31에 따라 별도로 읽고 판단한다.
+    layers:
+      - >-
+        지침: system_prompt.md Rule 31 'Per-identifier attribution discipline'. 위치 주장마다 해당 식별자의 정의
+        청크를 [primary] 근거로 연결한다. 다른 필드의 정의나 단순 언급을 구분하고, 정의를 확보하지 못한 경우에는 확인한 범위를 기록한다. self-check의
+        rule 31 및 flywheel-cycle/SKILL.md Stage④ 항목 13에 반영한 당시 개선이다.
+      - >-
+        Gate — audit_answer.py check_attribution_defining_receipts(신규 BLOCKING, token
+        'ATTRIBUTION-RECEIPT', _BLOCKING_RULE_TOKENS 22→23, primary+trail 양쪽 검사): granularity 어휘
+        (_ATTR_QUALIFY_RE = per-band/per-UE/granularity/층위)가 있는 위치-주장 라인만 대상으로, chunkId 토큰 strip 후
+        -rNN 식별자를 nearest-FOLLOWING 'TS NN.NNN §x.y' 절 주장과 페어링(미페어 = 단순 mention = skip), 그 식별자의 정의
+        청크 조회 기록(is_defining = chunkId 내 식별자 등장 ∨ ASN.1 production) sectionNumber 와 대조 — 불일치 ∨ 정의
+        청크 조회 기록 부재 = BLOCK. 결함 주입 blind 재현에서 원-결함 정확 검출 + false-positive 0.
+      - "Retrieval — capability 필드는 config-IE와 다른 검색 어휘를 사용할 수 있으므로 capability 전용 표현과 인접 IE를 함께 조회한다. 정의 본문을 확인하지 못하면 위치를 주장하지 않는다."
+    self_check_questions:
+      - "이 답변의 모든 절-소속·granularity·container 주장에 대해, cite 된 chunk 가 *그 식별자의 정의*를 담는가 — 아니면 형제 필드의 정의에 이 식별자 이름이 스쳐 지나가는가?"
+      - >-
+        같은 계열의 여러 필드에 동일한 절번호·설정 단위를 부여했다면 각 필드의 정의를 따로 확인했는가?
+      - >-
+        capability 필드를 해당 필드의 이름과 관련 용어로 검색했는가? 다른 설정 IE의 조회 결과를 해당 필드의 정의 근거로 사용하지 않았는가?
+      - "blind 독립 재유도(별도 agent, 질문+표준만)가 같은 절 귀속에 도달하는가?"
+    prevention_rule: >
+      위치 주장은 식별자 단위로 EARN 한다 — 형제가 어디 있는지는 이 식별자가 어디 있는지에 대해 아무것도
+      말하지 않고, 이름이 언급된 절은 정의된 절이 아니다. defining chunk 가 없으면 위치 주장도 없다.
+    cross_links:
+      - "R43 / P-047. system_prompt.md Rule 31 · audit_answer.py check_attribution_defining_receipts · flywheel-cycle/SKILL.md Stage④ 항목 13 · CLAUDE.md §4.8 crosswalk. 실재하는 두 조각 사이의 귀속 관계도 근거로 확인하고, 검색 표면형을 먼저 점검하며 Rule 31과 blocking 검사를 연결한다."
+
+  - id: FR-049
+    name: "Rank-1 검색 결과 처리 기록 — 채택·제외 사유를 검사하고 최초 결함을 재현해 검사 효과 확인 (R44)"
+    applies_to_patterns: [P-048]
+    cycle_introduced: cycle-32
+    cycle_succeeded: cycle-32
+    times_applied: 1
+    times_regressed: 0
+    root_cause_category: R44
+    generality_note: >
+      per-question 패치가 아니라 검색 결과 활용 내역 검사 추가: 기존 blocking 계열이 전부 '답변이 *쓴* 근거'만 검사하는
+      데 반해, 이 recipe 는 '검색이 올려 줬는데 답변이 *안 쓴* 근거'를 검사 대상으로 승격한다. 대상 =
+      모든 archetype·모든 WG·모든 질문의 rank-1 hit(특정 spec·특정 케이스 리터럴 없음; 판정은 retrieval
+      로그와 원장의 구조만으로 내려간다). 부수 규율 = 게이트를 완성으로 세기 전에 **원 사고 상태를
+      재구성해 그 게이트가 실제로 그 사고를 지목하는지** 확인한다(통과는 판별력의 증거가 아니다).
+    layers:
+      - "Doctrine — system_prompt.md Rule 33 'Retrieved-hit disposition': (a) rank-1 hit 은 채택이면
+         원장 행으로, 기각이면 사유와 함께 처분 목록으로 — 무기록 드롭 금지 (b) 드롭 사유는 그 문서를
+         실제로 열람한 뒤 쓴다(제목만 보고 기각 금지) (c) 처분은 자기가 손댄 문서만이 아니라 회수 전건을
+         덮는다 (d) probe 레코드는 probe 별 top_chunkId 를 담는다 — hit id 없는 probe 는 '평가 대상 0건'
+         이므로 통과가 아니라 공허한 통과."
+      - "Gate — audit_answer.py check_rule_33_hit_disposition(신규 BLOCKING, token 'UNTRIAGED-HIT',
+         _BLOCKING_RULE_TOKENS 24→25, primary 계열 전용): retrieval 로그의 rank-1 hit 을 문서 granularity
+         키로 모아 원장·처분 기재와 대조하고, 무기록 드롭이 하나라도 있으면 BLOCK. 3분류 집계(PASS /
+         기록 없어 검사 불가 SKIP ⬜ / FAIL)로 '검사 못 한 것'을 '검사해서 통과'와 분리해 요약줄에 노출."
+      - "Meta — 게이트 자신에 대한 반증 replay 를 완료 조건에 넣는다. 실제로 최초 랜딩본은 문서 키
+         정규화가 말미 숫자 그룹을 반복 제거해(예: TDoc 번호 전체가 한 키로 붕괴) 원 사고의 결정 문서를
+         지목하지 못했고, replay 로만 드러났다. 수정 후 같은 재구성에서 그 문서가 드롭 목록에 오른다."
+      - "Fixture — test_audit_gates.py 32 tests(Rule 33 26 + §0.8 계열 산문-전용 trigger 양방향 대조군 6).
+         후자는 trigger 는 masked 산문에서, escape/근거는 raw 본문에서 읽는 비대칭을 대조군으로 고정한다."
+    self_check_questions:
+      - "이 답변의 retrieval 로그에서 rank-1 으로 올라온 문서 전건이 원장에 채택으로 있거나 처분 목록에 사유와 함께 있는가 — 조용히 사라진 것이 없는가?"
+      - "기각 사유가 '관련 없음' 수준이 아니라 실제 열람에 근거하는가(무엇을 읽고 왜 판정에 영향이 없는지)?"
+      - "probe 레코드에 hit 식별자가 실제로 들어 있는가 — 검사 대상이 0건이라 통과한 것은 아닌가?"
+      - "이 게이트를 원 사고 상태에 걸었을 때 그 사고의 결정 문서를 지목하는가(통과 여부가 아니라 지목 여부)?"
+    prevention_rule: >
+      회수 성공을 처분 성공으로 세지 않는다. 검색이 결정 문서를 올려 준 순간 그것은 채택되거나
+      사유와 함께 기각되어야 하며, 아무 기록 없이 사라졌다면 그 답변은 근거를 손에 쥐고 놓친 것이다.
+      그리고 그것을 잡겠다는 게이트는 사고 상태에 대해 반증 replay 를 통과하기 전까지 완성이 아니다.
+    cross_links:
+      - "R44 / P-048. system_prompt.md Rule 33 · audit_answer.py check_rule_33_hit_disposition · test_audit_gates.py · cycles/cycle-32-untriaged-hit-2026-08-08/. Rule 33과 blocking 검사를 연결하며, 통과 상태와 실제 근거 확인을 구분한다."
+
+synergies:
+  - recipes: [FR-001, FR-002, FR-008]
+    description: "Retrieve layer 3 fix — domain vocab + catalog enum + cross-WG 가 함께 작동해야 thematic Q 가 정상 응답"
+  - recipes: [FR-005, FR-006, FR-007]
+    description: "Feature catalog → audit Rule 25/26 → Neo4j graph instantiation chain. cycle-02 fix 가 cycle-03 entity layer 로 정형화."
+  - recipes: [FR-004, FR-007]
+    description: "Hallucination 검출 진화: prose Rule 4/17 (cycle-01) → entity-layer count diff (cycle-03 Phase J)"

@@ -1,0 +1,1186 @@
+# feature-planning 규칙 레지스트리 — FP-R ↔ 게이트 ↔ blocking token 대응
+#
+# taxonomy.yaml 이 "무엇이 결함인가"를 정의하면, 이 파일은 "그 결함이 어디서 실제로 막히는가"를
+# 한 줄로 잇습니다. 연결이 끊긴 규칙(게이트 없음 / 토큰 없음)은 doctrine 일 뿐 강제가 아니며,
+# 그 사실을 status 로 공시합니다 — 강제되지 않는 규칙을 강제되는 것처럼 적는 것이 이 파일이
+# 막으려는 결함입니다.
+#
+# 현행 권한 경계: CLAUDE.md §3.1 에 따라 게이트·배선·검증 절차의 기술적 개선은 에이전트가
+# 근거·계약·코드를 대조해 결정하고 회귀 검증합니다. 연구 방향·평가 지표의 의미 변경은 별도
+# 범위 판단을 따릅니다. 아래 user_decision_pending 및 앞당겨 받은 유예 서술은 등재 당시의
+# 이력입니다. 현행 미구현 범위는 status 와 unmapped 의 기술 전제로 구분하며, 이 안내 정정은
+# 게이트·판정·배선을 변경하거나 당시 실측을 다시 측정한 것이 아닙니다.
+#
+# 규약
+# - 번호는 재사용·재배치 금지. 폐기 시 entry 를 지우지 말고 status 를 답니다.
+# - gate_path 는 실행되는 파일의 실제 경로입니다. 러너가 호출하지 않는 사본은 정본이 아닙니다.
+# - enforcement_path 는 그 게이트의 러너 등록 자리입니다. 저장소 검사는 소스 등록을 확인하며,
+#   실제 호출·성공 여부는 해당 러너나 게이트를 실행해 별도로 확인합니다.
+# - rules의 note에는 도입 당시 관측과 현재 지원 설명이 함께 있습니다. known_gaps의 수치·
+#   케이스별 결과는 기록 시점의 관측이며, 현행 행 집합·계수는 steps/process.md와 stats.yaml을 봅니다.
+# - 통과 규약은 exit code 0 = PASS 단일 규약입니다. 답변 트랙의 _BLOCKING_RULE_TOKENS 방식과
+#   다르며, blocking_token 은 사람이 실패를 지목할 때 쓰는 라벨입니다.
+
+schema_version: "1.0"
+last_updated: 2026-11-03
+track: feature-planning
+id_prefix: "FP-R"
+
+source_of_truth:
+  taxonomy: "docs/capability/feature-planning/flywheel/lessons/taxonomy.yaml"
+  doctrine: "docs/capability/feature-planning/steps/process.md · docs/capability/feature-planning/steps/step_0~5_*.md"
+  axis_universe: "docs/capability/feature-planning/steps/layer_axis_map.yaml"
+  corpus_membership: "docs/tsg/build/standards/spec_chapter_map.yaml (spec_registry 경유)"
+  gates: "scripts/capability/feature-planning/"
+  enforcement_runner: "scripts/common/data-integrity/run_all_integrity_checks.py"
+
+pass_convention: >
+  게이트 스크립트의 exit code 0 = PASS. 러너가 subprocess 로 호출해 exit code 를 집계한다.
+  게이트 내부의 개별 검사 id(예: axis.universe)는 사람이 실패 지점을 읽기 위한 것이며,
+  강제 여부는 그 검사가 blocking 으로 분류되어 exit code 에 반영되는가로 결정된다.
+
+rules:
+  - id: FP-R1
+    name: "레이어 커버리지 결손 — 스윕 미도달 축 소실 / 어휘 미소진 absent 승격"
+    family: retrieval
+    gate_fn: check_feature_layer_coverage
+    gate_path: "scripts/capability/feature-planning/check_feature_layer_coverage.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-LAYER-COVERAGE"
+    status: enforced
+    patterns: [FP-P-001]
+    recipes: [FP-FR-001]
+    relocated_from: "답변 flywheel taxonomy R53"
+    note: >
+      축 universe 를 layer_axis_map.yaml 에서 읽어 대조하므로 축이 늘어도 검사가 따라온다.
+      게이트 코드에 축 개수 상수를 두지 않는 것이 이 규칙의 일반성 조건이다.
+
+  - id: FP-R2
+    name: "corpus 안/밖 경계 위조 — 미적재를 부재로, 웹 보강을 회수로"
+    family: grounding
+    gate_fn: check_feature_corpus_boundary
+    gate_path: "scripts/capability/feature-planning/check_feature_corpus_boundary.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-CORPUS-BOUNDARY"
+    status: enforced
+    patterns: [FP-P-002]
+    recipes: [FP-FR-002]
+    relocated_from: "답변 flywheel taxonomy R54"
+    note: >
+      적재 판정을 spec_registry 에 위임한다. 게이트 코드에 spec 시리즈 리터럴이 등장하면
+      그 자체가 회귀 신호다.
+
+  - id: FP-R3
+    name: "WI 연결·release scope 미실측 — 연결 위조와 단계 간 계약 어긋남"
+    family: grounding
+    gate_fn: check_feature_wi_binding
+    gate_path: "scripts/capability/feature-planning/check_feature_wi_binding.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-WI-BINDING"
+    status: enforced
+    patterns: [FP-P-003]
+    recipes: [FP-FR-003]
+    relocated_from: "답변 flywheel taxonomy R55"
+    note: >
+      실측 건수 0인데 연결했다고 쓰는 것, 유사 WI 를 임의 부착하는 것, 미연결을 은폐하는 것을
+      한 검사군으로 묶는다. 시드 카탈로그의 자격 표기(validated)도 여기에 속한다.
+
+  - id: FP-R4
+    name: "flywheel 저장소 자기기록 어긋남 — 카운터·참조·강제 선언이 실제와 갈라짐"
+    family: process
+    gate_fn: check_feature_flywheel_store
+    gate_path: "scripts/capability/feature-planning/check_feature_flywheel_store.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-FLYWHEEL-STORE"
+    status: enforced
+    patterns: [FP-P-004, FP-P-032]
+    recipes: [FP-FR-004, FP-FR-027]
+    note: >
+      앞의 세 규칙이 케이스 산출물을 본다면 이 규칙은 그 판정 장치의 기억을 본다. 검사 대상은
+      저장소 6종의 내부 정합뿐이며 케이스 산출물은 보지 않는다. 가장 무거운 형태는 status
+      enforced 인데 러너가 그 게이트를 호출하지 않는 경우로, 이 파일 자신이 위조될 수 있는
+      지점이다. 저장소 게이트는 러너 AST의 문자열 상수에서 도구명 등록을 확인하며 주석과
+      docstring은 제외한다. 실제 호출과 실행 성공은 별도 실행으로 확인한다.
+  - id: FP-R5
+    name: "회수 단계의 어휘·경로를 판정에 물려씀 — 거짓 결손(귀속 경로 단수)과 거짓 정밀도(수확 어휘 승격)"
+    family: attribution
+    gate_fn: null
+    gate_path: null
+    enforcement_path: null
+    blocking_token: null
+    status: advisory
+    patterns: [FP-P-005, FP-P-006, FP-P-012]
+    recipes: [FP-FR-005, FP-FR-011]
+    note: >
+      doctrine 은 step_1/step_2/step_4 문서와 synthesize.py 의 어휘 분리(`_identity_terms` 대
+      `_base_identity_terms`)에 실려 있으나, 조인 채택 갈래·귀속 갈래를 검사하는 게이트는 없다.
+      세 번째 패턴(FP-P-012)은 같은 뿌리의 하류다 — 서술이 chunkId 인용을 붙인 채 내용이 그
+      body 와 어긋난다(형제 chunk 오귀속 = 거짓 정밀도, 한정 조건 평탄화). 처방 FP-FR-011
+      (작성 시 4단계 + 종결 시 전 축 취지 대조)은 doctrine 으로만 실려 있고 enforcement 는 없다.
+      강제되지 않는 규칙이므로 status 는 advisory 이고 unmapped 에 사유를 남긴다. 게이트 검사
+      신설 시에는 조인·귀속 계약과 실제 근거를 대조하고 양방향 회귀 검사로 검증한다.
+
+  - id: FP-R6
+    name: "산출물 표면이 수신자에게 닿지 않음 — 렌더 결과에서 항목이 병합되거나 값이 자료구조 덤프로 앉음"
+    family: delivery
+    gate_fn: audit_feature_plan
+    gate_path: "scripts/capability/feature-planning/audit_feature_plan.py"
+    enforcement_path: null
+    blocking_token: null
+    status: advisory
+    patterns: [FP-P-007, FP-P-010]
+    recipes: [FP-FR-006, FP-FR-009]
+    note: >
+      게이트 파일은 실재하고 축 섹션 계약(`case.axis_section_contract`, blocking)과 항목 라벨 대응
+      (`doctrine.section_label_parity`, advisory)을 본다. 현행 러너는 `feature_plan_audit`로
+      `audit_feature_plan.py --no-gates`를 호출해 케이스 검사와 등록 대조를 수행한다.
+      개별 게이트 재실행만 생략하며, 이 부류 전체의 화면 품질을 검사하는 것은 아니므로 advisory를 유지한다.
+      두 번째 패턴(FP-P-010 — 생산자가 f-string 에 넣은
+      리스트 repr 이 산출물 셀로 실림)은 이 게이트가 배선돼도 잡히지 않는다. 그 검사는 아직 없다.
+
+  - id: FP-R7
+    name: "규율이 금지한 경로가 유일하게 실행 가능한 경로가 됨 — 구조가 위반을 강제함"
+    family: incentive
+    gate_fn: null
+    gate_path: null
+    enforcement_path: null
+    blocking_token: null
+    status: advisory
+    patterns: [FP-P-008]
+    recipes: [FP-FR-007]
+    note: >
+      수리는 기전으로 들어갔다 — 합성 서술 지속층(synthesis.json)이 재생성이라는 허용 경로를 실재하게
+      만들었고, 재실행 후 산출물 바이트 동일성을 사람이 실측했다. 현행 Step 6은 입력·생성 코드·출력의
+      SHA256을 render_binding에 기록한다. close는 workflow 인자나 evidence_workflows가 있을 때 이를
+      재계산해 대조하며, 감사기는 evidence_workflows가 있는 케이스에서 같은 검사를 한다.
+      이 대조는 기록 뒤 변경을 검출하며 렌더러 자체를 재실행하는 검사는 아니다. 재실행 바이트 동일성과
+      정당한 근거 보존을 포괄하는 부류 전체의 강제는 advisory로 남긴다.
+
+  - id: FP-R8
+    name: "계량 근거의 모집단·매칭 단위가 라벨과 다르고 오차 방향이 반대로 공시됨"
+    family: measurement
+    gate_fn: check_feature_layer_coverage
+    gate_path: "scripts/capability/feature-planning/check_feature_layer_coverage.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-LAYER-COVERAGE"
+    status: enforced
+    patterns: [FP-P-009, FP-P-022, FP-P-033]
+    recipes: [FP-FR-008, FP-FR-020, FP-FR-028]
+    note: >
+      예고된 자리에서 실제로 발화했다. 결손을 주장하는 첫 케이스가 나오자 spec 조건이 무효인 채로
+      네 축이 자기 spec 이 아닌 근거로 회수를 세웠고, spec 만 다른 두 축이 같은 계수를 받았다.
+      뿌리는 질의 로직이 아니라 계약이었다 — `collection_contracts` 의 세 kind 가 `spec_field` 를
+      적지 않았고, 코드는 키 부재와 null 을 같은 값으로 읽어 조건을 빈 리스트로 만든다. 사라진
+      필터는 예외를 던지지 않으므로 질의는 성공하고 hit 도 나온다. blocking 두 행과 advisory 한 행이 나눠 본다 —
+      계약 완결성(모든 kind 가 `spec_field` 를 명시 보유) · 프로브 되짚기(회수된 hit 이 스스로 밝힌
+      spec 이 조회한 spec 과 같은가) · census 되짚기(같은 컬렉션·같은 토큰인데 spec 만 다른 두 행의
+      (matched,total) 이 동일한가 — 동률은 advisory 추가 대조 후보이며 실제 hit/spec 또는 필터 근거 기록으로 판정한다). 되짚기가 서려면 hit 이 질의값이 아니라 회수값을 실어야 해서
+      lexical 프로브가 chunk 자신의 spec 을 싣도록 함께 고쳤다 — 그 전에는 판정 불가였고, 판정
+      불가는 통과로 세지 않는다. 근본 수리인 body 필드 full-text payload index 신설은 VDB 재적재를
+      건드리므로 여전히 별도이며, 그 몫(어절 경계 없는 부분문자열 매칭·오차 방향 공시)은 advisory 로
+      남는다. 판정 행: contract.spec_field_declared · probe.spec_discrimination ·
+      census.spec_discrimination.
+  - id: FP-R9
+    name: "검증 장치가 검증 대상의 진부분집합만 입력으로 받아, 부분 통과가 전수 통과로 읽힘"
+    family: verification
+    gate_fn: check_feature_span_provenance
+    gate_path: "scripts/capability/feature-planning/check_feature_span_provenance.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-SPAN-PROVENANCE"
+    status: enforced
+    patterns: [FP-P-011, FP-P-034]
+    recipes: [FP-FR-010, FP-FR-029]
+    note: >
+      현행 step_5_synthesis.md는 본문 인용과 렌더 표를 원장에 합치고, 미사용 hit의 개별 기록과
+      드롭·채택 집계도 보존한다. 본문이 인용한 근거는 원장에서 되짚되 모든 주장과 원장 행을
+      일대일로 대응시키지는 않는다. 그 왕복을 전수로 세는 검사가 없던 동안,
+      원장이 본문 생산자 둘 중 하나(렌더러 표)만 입력으로 받는 상태가 게이트 4종·케이스 감사기 전부
+      exit 0 인 채로 성립했다(발화한 케이스는 이후 삭제됨 · LTM_probe 0건). 앞의 규칙들이 산출물의 계약·
+      저장소의 기억을 본다면 이 규칙은 **되짚기 장치 자신의 커버리지**를 본다 — 장치가 대상을 덜
+      덮으면 그 영역은 반증 시도 자체가 성립하지 않는다. 인용을 뜨는 자리는 코드가 아니라 축 지도
+      선언(`evidence_ledger.body_citation`)이 정하고, 한 건도 뜨지 못한 상태(0건)도 위반으로 센다 —
+      렌더러와 선언이 어긋나 0건이 되면 위반 없음과 구분되지 않기 때문이다. 게이트가 세우는 것은
+      한 방향(본문 인용 ⊆ 원장)이다. 원장에만 있는 행은 미사용 hit 기록일 수 있으므로
+      그 존재만으로 결함으로 세지 않는다. 종전 문면의 충돌은 known_gaps에 역사 기록으로 남긴다.
+      판정 행: span.body_citations_in_ledger · span.body_citations_recorded(본문이 든 chunkId 가
+      회수 기록 안에 있는가 — 앞 행은 원장에 실린 자리만 보므로, 원장이 회수 기록 밖 chunkId 를
+      애초에 싣지 않으면 그 자리는 위반이 통과로 보이는 것이 아니라 없는 것처럼 보인다).
+  - id: FP-R10
+    name: "수신자 어휘 계약 위반 — 한 개념이 독자가 아는 표면과 다른 표면으로 선다(생산 장치 어휘 유출 · 출처 표기 과번역 · 표면 분열, 양방향)"
+    family: delivery
+    gate_fn: check_feature_reader_contract
+    gate_path: "scripts/capability/feature-planning/check_feature_reader_contract.py"
+    gate_paths:
+      - "scripts/capability/feature-planning/check_feature_reader_contract.py"
+      - "scripts/capability/feature-planning/check_feature_absence_vocabulary.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-READER-CONTRACT"
+    status: enforced
+    patterns: [FP-P-013, FP-P-030, FP-P-037, FP-P-069]
+    recipes: [FP-FR-012, FP-FR-025, FP-FR-032, FP-FR-060]
+    note: >
+      조어 목록을 게이트 코드에 두지 않고 glossary.md 의 [SPECTRA-coined] 표시에서 읽는 것이 이
+      규칙의 일반성 조건이다 — 용어집에 표제어가 늘면 검사 대상이 저절로 늘고, 반대로 코드에 박으면
+      용어집이 자라도 검사가 따라오지 않는다. 판정 어휘도 같은 이유로 layer_axis_map.yaml 의 선언
+      표면에서 읽는다.
+      금지 목록만으로는 계약의 한쪽 면만 선다 — 조어를 막으려다 표준이 정해 둔 영문 표기를
+      한국어로 옮기면 독자는 같은 개념을 더 못 알아본다(검토자가 17낱말을 짚어 '오히려 알아보기
+      힘들다' 고 적은 자리다). 그래서 계약은 보호 목록을 함께 두고 낱말마다 처분(출처 표기 유지 ·
+      첫 등장 병기 · 표면 단일화)을 선언하며, 게이트는 그 선언을 훑어 산출물 두 지면 전량을 대조한다.
+      대조 규칙(어절 경계 · 꼬리 결합 · 허용 조사)도 선언에서 읽어야 코드가 낱말을 알지 못한 채로
+      목록이 자란다.
+      판정 행: vocab.coined_term_in_body · vocab.verdict_surface · vocab.glossary_sync ·
+      vocab.machine_token · vocab.protected_declaration · vocab.protected_keep_source ·
+      vocab.protected_unify · vocab.protected_pair_first_mention · vocab.match_rule_declared ·
+      artifact.unmapped_axis_grounded.
+      부재를 적는 표기의 갈래는 이 규칙의 두 번째 게이트가 받는다 —
+      `check_feature_absence_vocabulary.py`(실측 7행)이고, 러너에는
+      `feature_absence_vocabulary` 로 배선돼 있다. 한 규칙이 두 게이트로 강제되는 자리는
+      `gate_paths` 목록으로 적는다 — `gate_path` 한 자리에 안 들어간다는 이유로 산문에만
+      적어 두면 케이스 감사기의 훑기에서 빠지고, 그 감사의 "검사 N건 PASS" 는 돌지 않은
+      검사를 통과로 세게 된다. 케이스를 받는 게이트가 등재에서 닿는지는
+      `gate.registry_reaches_case_gates` 가 한 행으로 받는다. "없다" 를 적는 자리가 열 군데였고 각자 제 말로 적어 독자가 세 뜻(표준이
+      안 정했나 · 우리가 못 찾았나 · 이 자리에 해당하지 않나)을 가를 수 없었다 — 셋 중
+      무엇이냐에 따라 독자가 다음에 할 일이 갈리므로, 표기가 축을 가리지 못하면 그 자리는
+      아무 지시도 주지 못한다. 축 표기 · 조립 규칙 · 연결 · 물러난 표기 목록은 선언
+      `absence_vocabulary` 한 자리에 있고, 게이트는 산출물만 걷지 않고 그 표기를 아직
+      **쓰라고 적어 둔 선언 자리**도 함께 본다(`absence.retired_surface_not_prescribed`).
+      산출물만 걷으면 다음 재생성에서 되살아난다.
+      이 게이트의 한계 하나를 공시한다. 물러난 표기가 표의 **칸 전체**로 선 자리만 붉힌다 —
+      산문 안에서 같은 글자가 지나가는 것은 막지 않으므로 문장 속에서 뜻이 갈리는 자리는
+      대상 밖이다.
+      제어 요소 표의 빈 자리는 축 배정의 **옳음** 까지 받는다(`artifact.unmapped_axis_grounded`).
+      「근거 못 찾음」 은 표준 원문을 열라는 지시이고 「해당 없음」 은 열 것이 없다는 말이라,
+      성립하지 않는 자리에 앞의 축을 달면 독자는 없는 것을 찾으러 간다 — 틀린 축은 빈 칸보다
+      나쁘다. 그래서 빈 자리 표기는 선언(`control_artifact_map.unmapped_axes`)이 짓고, 못
+      찾았다고 적은 칸은 무엇을 못 찾았는지 이름을 들며 그 이름이 정의 자리 등재부에 실재해야
+      하고, 성립하지 않는다고 적은 칸은 단계 서술이 그 종류의 이름을 부르지 않아야 한다.
+
+  - id: FP-R11
+    name: "독자 분해축 부재 — 독자가 자기 일을 집어내는 축이 산출물 구조에 자리가 없다(접혀 있거나, 갈렸어도 이어지지 않는다)"
+    family: delivery
+    gate_fn: check_feature_reader_contract
+    gate_path: "scripts/capability/feature-planning/check_feature_reader_contract.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-READER-CONTRACT"
+    status: enforced
+    patterns: [FP-P-014, FP-P-019, FP-P-042]
+    recipes: [FP-FR-013, FP-FR-037]
+    note: >
+      외부 리뷰의 두 지적(절차 갈래 미분리 · 단말/망 챕터 미분리)이 한 뿌리라서 규칙 하나로 묶였다 —
+      둘 다 "골격에 독자의 축이 없다"이고 수리도 계약 한 곳에서 난다. 한 축이 여러 역할 챕터에 렌더될
+      수 있으므로 대조는 집합으로 하고 건수로 하지 않는다(건수 대조는 정상 중복을 결함으로 읽는다).
+      챕터 제목·lane 접두·단계 열 이름은 전부 layer_axis_map.yaml 선언에서 읽는다.
+      두 번째 발현은 축이 없어서가 아니라 **축이 이어지지 않아** 같은 피해가 난다 — 갈래는 옳게
+      갈렸는데 단계마다 그것을 움직이는 제어 수단(RRC IE · MAC CE · 단말 능력)이 다른 절에 목록
+      으로만 있어 독자가 세 목록을 머릿속에서 조인해야 한다. 파이프라인은 그 조인을 이미 계산해
+      두고 렌더 직전에 버리고 있었으므로 수리는 새 회수가 아니라 조직의 변경이다. 본체가 커서
+      읽을 자리를 못 찾겠다는 요구에 답한 분할 뷰도 같은 계약 아래 있다 — 뷰는 요약이 아니라
+      본체를 UTF-8로 읽고 개행을 정규화한 문자열의 부분열이다. 조각별 경계와 이어 붙인
+      텍스트를 정본 분할에 대조하며, 판정명 parts.byte_identical은 기존 API 이름을 유지한다.
+      판정 행: skeleton.role_chapters · skeleton.actor_chapter_placement · lane.declared ·
+      lane.trigger_grounded · lane.step_assignment · lane.step_means_declared · parts.present ·
+      parts.byte_identical · parts.index_current. 이음(제어 아티팩트 표)의 강제는 세 게이트에
+      나뉜다 — 짝 검사가 확인하는 자리는 gate_path 하나뿐이므로 나머지를 여기 적는다.
+      check_feature_reader_contract: artifact.unmapped_stated(빈 칸이 선언한 미확보 표기로
+      서는가 — 빈칸을 그냥 비워 두면 독자는 '없다' 와 '안 봤다' 를 구분하지 못한다) ·
+      artifact.coverage_stated(표가 적어 둔 대응 확보 수가 표를 다시 세어 나오는 수와 같은가).
+      check_feature_decidability: artifact.linked_in_step_evidence(칸이 그 단계에 걸린다는
+      주장을 그 단계의 회수 근거로 되짚는다). check_feature_span_provenance:
+      artifact.name_at_definition_site · artifact.kind_from_definition_site(표기가 정의 자리에서
+      실제로 서는가, 그 자리가 그 종류의 자리인가 — 둘 다 corpus 를 직접 열어 판정한다).
+      이 다섯 행을 세우기 전에는 control_artifact_map 선언이 "검사가 셀을 원문에 대조한다" 고
+      적고 있었고 그 대조를 하는 행이 하나도 없었다.
+
+  - id: FP-R12
+    name: "release 귀속 오류 — 서술 단위가 복수 release 근거를 구분 없이 인용하거나, 행이 자기 식별자가 요구하는 release 와 다른 묶음에 선다"
+    family: grounding
+    gate_fn: check_feature_reader_contract
+    gate_path: "scripts/capability/feature-planning/check_feature_reader_contract.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-READER-CONTRACT"
+    status: enforced
+    patterns: [FP-P-015, FP-P-039]
+    recipes: [FP-FR-014, FP-FR-034]
+    note: >
+      release 접사는 인용 식별자에 이미 기계 판독 가능한 형태로 붙어 있다 — 검사는 특정 release
+      문자열(Rel-18/Rel-19)을 알지 못하고, 한 서술 단위 안에서 접사 값이 2종 이상인지만 본다.
+      그래서 다른 feature·다른 release 조합에도 그대로 성립한다.
+      앞의 세 행은 판정 단위가 **묶음**(release 헤딩)이라, 두 release 근거가 섞인 묶음 안에서 한
+      행만 반대쪽 release 의 것이면 전부 통과한다 — 검토자가 짚은 자리가 그것이다(R19 식별자를
+      설명하는 행이 R18 묶음에 서 있었다). 그래서 판정을 행 단위로 내리고, 대조 상대를 산출물
+      밖에 둔다: ASN.1 IE 이름과 단말 능력 이름은 `-rNN` 접사를 이름의 일부로 가지므로 그 이름
+      자체가 행의 최소 release 를 산출물과 무관하게 정한다. 접사 등록부는 corpus 실측에서 오고
+      게이트는 release 문자열을 알지 못한다. 표 칸·문장 안에 손으로 적힌 라벨도 같은 등록부에
+      대고 판정한다 — 헤딩만 보면 그 자리는 어느 행도 읽지 않는다.
+      판정 행: release.split_required · release.base_then_delta · release.untagged_claim ·
+      release.row_own_evidence · release.row_identifier_release · release.inline_label_identifier.
+
+  - id: FP-R13
+    name: "경계값 불완전 — 한쪽 끝만 적고 다른 끝의 상태를 말하지 않는다"
+    family: decidability
+    gate_fn: check_feature_decidability
+    gate_path: "scripts/capability/feature-planning/check_feature_decidability.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-DECIDABILITY"
+    status: enforced
+    patterns: [FP-P-016]
+    recipes: [FP-FR-015]
+    note: >
+      두 칸(최소·최대)을 강제하는 것이 검사의 본체다 — 칸이 있으면 결측이 표면에 보이고, 산문으로
+      두면 반쪽 값이 그냥 짧은 문장으로 읽힌다. 칸 어휘(수치·규정 없음·근거 못 찾음)는 계약 선언에서
+      읽으므로 어휘가 바뀌면 검사도 따라온다. "근거 못 찾음"은 프로브 이력을 요구해 결손 위조를 막는다.
+      판정 행: bounds.table_form · bounds.cell_domain · bounds.unrecovered_requires_probe.
+
+  - id: FP-R14
+    name: "종결 조건 부재 — 회수에 성공한 서술 단위가 무엇이 끝인지 말하지 않는다"
+    family: decidability
+    gate_fn: check_feature_decidability
+    gate_path: "scripts/capability/feature-planning/check_feature_decidability.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-DECIDABILITY"
+    status: enforced
+    patterns: [FP-P-017, FP-P-040]
+    recipes: [FP-FR-016, FP-FR-035]
+    note: >
+      요구 대상이 "회수에 성공한 서술 단위"인 것이 일반성 조건이다 — 회수하지 못한 단위는 그 사실이
+      판정으로 서 있으므로 종결 조건을 만들어 내면 오히려 위조가 된다. 두 독해(절차/구현)를 모두
+      요구하는 것은 CLAUDE.md §0.8 의 reading-collapse 금지를 이 트랙 계약으로 옮긴 것이다.
+      블록이 서는 것만으로는 판정이 서지 않는다 — 판정 문장이 서로 달라도 **어느 갈래의 어느
+      단계에서 판정하는가**가 없으면 독자에게는 같은 말이고(검토자가 '대부분의 완료 판정 내용이
+      동일' 이라 적은 자리다), 축 이름만 바꾼 되풀이는 블록을 형식으로만 채운다. 그래서 절차
+      독해에는 갈래·단계 연결을 의무로 두고, (독해·판정·관측·연결) 네 값이 축을 넘어 겹치는 행은
+      위반으로 센다. 겹침의 조치는 문장을 바꿔 쓰는 것이 아니라 — 그것은 같은 판정을 다른 말로
+      적어 검사만 조용하게 만든다 — 연결이 정말 같은지 확인하고 같으면 행을 합치는 것이다.
+      회수 성공 대상의 판정 기준도 '축 verdict' 가 아니라 '그 축 자신의 본문 근거를 가진 spec'
+      으로 다시 키를 잡는다(common.own_body_specs).
+      판정 행: completion.recovered_axis_block · completion.entry_form · completion.cell_vocabulary ·
+      completion.failure_paired · completion.both_readings · completion.anchored_to_lane_step ·
+      completion.rows_distinguishable.
+      연결을 의무로 둔 것만으로는 연결이 근거로 받쳐지지 않는다 — 연결 칸이 실재하는 갈래·단계를
+      가리켜도 그 갈래를 고른 이유가 행의 근거에 없으면 형제 갈래를 골라 같은 인용으로 같은 판정을
+      적을 수 있고, 그러면 연결은 표기로만 서고 판정은 여전히 갈리지 않는다. 7단계 blind 재유도가
+      같은 근거로 형제 갈래를 고른 자리가 실제로 나왔다.
+      completion.anchor_lane_discriminated(advisory: 단계 표의 근거 칸이 갈래마다 세우는 chunkId 를
+      모아 두고, 완료 판정 행의 인용 가운데 연결한 갈래에만 서는 것이 하나라도 있는지 묻는다.
+      advisory 인 이유 둘 — 규격이 두 갈래를 함께 규정하는 자리를 적을 표기가 completion_criteria.table
+      에 아직 없고, 두 표가 모두 같은 합성 주체의 산물이라 대조가 회수 본문 밖으로 나가지 못한다
+      (FP-R25 자기참조의 옅은 판). blocking 으로 올릴 조건: 그 표기가 서면).
+
+  - id: FP-R15
+    name: "규범적 주체 대체 — 행위 항목의 주체가 인용 출처의 소속으로 배정된다"
+    family: attribution
+    gate_fn: check_feature_decidability
+    gate_path: "scripts/capability/feature-planning/check_feature_decidability.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-DECIDABILITY"
+    status: enforced
+    patterns: [FP-P-018, FP-P-038]
+    recipes: [FP-FR-017, FP-FR-033]
+    note: >
+      앞의 세 행(태그가 있는가 · 계약 어휘인가 · 태그와 축이 대응하는가)은 전부 **선언과 선언을**
+      맞댄다 — 렌더러가 같은 선언으로 태그를 붙이는 한 어긋날 수 없고, 실제로 외부 검수가 잡은
+      레이어 오배정(MAC · RRM)은 셋 다 통과한 채로 나갔다(FP-R25 의 발현). 그래서 대조 상대를
+      선언 밖으로 옮긴 행을 하나 세운다 — 회수 기록의 chunk 본문에 대고 그 주체를 가리키는 단서
+      가 실제로 있는지 본다. 태그가 설 수 있는 길은 셋(직접 주어 · 소유 축 인용 · 시험 목적 틀)
+      이고 전부 선언에서 오며, 어느 길도 밟지 못한 항목은 미대조로 세어 보고에 남긴다. 대조 대상
+      0건은 통과가 아니다. 남는 자리는 단서 실재가 아니라 **단서의 유일성**이다 — 한 본문에 두
+      주체 단서가 함께 있으면 어느 쪽이 이 행의 주어인지는 이 행이 가르지 않는다.
+      판정 행: actor.tag_present · actor.tag_vocabulary · actor.axis_correspondence ·
+      actor.cue_in_evidence_body.
+
+  - id: FP-R16
+    name: "인용 출처 미검증 — 원장의 verbatim 이 그 chunk 본문에서 나오는지 되짚지 않는다"
+    family: grounding
+    gate_fn: check_feature_span_provenance
+    gate_path: "scripts/capability/feature-planning/check_feature_span_provenance.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-SPAN-PROVENANCE"
+    status: enforced
+    patterns: [FP-P-020]
+    recipes: [FP-FR-018]
+    note: >
+      되짚기는 corpus 를 실제로 조회해야만 서는 검사라, 산출물 안에서 형식만 보는 검사로는
+      메타데이터를 본문인 척 올린 span 도 지어낸 인용도 통과한다. 게이트가 잡는 것은 "이 문장이
+      이 chunk 본문에 있다"까지이고 "이 문장이 이 주장을 지지한다"가 아니다. verbatim 을 세우지
+      못한 행은 대상 밖이며 그 건수는 요약에 실린다. corpus 미도달·조회 실패는 실행 전체의
+      corpus.retrieval_complete blocking FAIL로 구분하고, 실패가 낀 다른 판정은 보류한다.
+      표 계약(열 이름·공란 문구)은 축 지도에서 읽어 렌더러와 게이트의 리터럴 이중화를
+      막는다 — 한쪽만 다듬으면 검사가 조용히 0행이 되고 0행은 위반 없음과 구분되지 않는다.
+      판정 행: ledger.receipt_resolvable · ledger.chunk_present · ledger.span_in_body ·
+      artifact.ledger_tables(advisory) · corpus.chunk_id_unique(advisory) ·
+      artifact.name_at_definition_site · artifact.kind_from_definition_site. 뒤의 두 행은
+      제어 아티팩트 표의 칸을 같은 방식으로 되짚는다 — 표기를 corpus 에 다시 물어 그 이름이
+      선언된 정의 자리(제목 · 이름 자리 · 부모 IE 본문)에서 실제로 서는지, 그 자리가 그 종류에
+      선언된 spec · 절 번호 묶음 안인지를 본다. 산출물 안에서 형식만 보면 표기를 지어내도
+      남의 종류 칸에 옮겨 적어도 통과한다. 표가 이름을 하나도 싣지 않은 케이스는 SKIP 이지
+      통과가 아니다.
+
+  - id: FP-R17
+    name: "식별 어휘 오염 — 수확 앵커가 검사 없이 식별 어휘로 승격돼 결손 축이 회수 축으로 뒤집힌다"
+    family: grounding
+    gate_fn: check_feature_span_provenance
+    gate_path: "scripts/capability/feature-planning/check_feature_span_provenance.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-SPAN-PROVENANCE"
+    status: enforced
+    patterns: [FP-P-021, FP-P-023]
+    recipes: [FP-FR-019, FP-FR-020]
+    note: >
+      이 결함은 없는 것을 있다고 말하는 방향으로 틀리므로 형식 검사·원장 왕복·경계 검사가 전부
+      통과한다 — 인용된 chunk 도 문장도 진짜고, 다만 다른 주제다. 검산 어휘는 Step 0 산물에서
+      다시 세운다. 스윕이 실어 둔 어휘로 검산하면 순환이라 어떤 오염도 잡지 못한다. 식별 판정
+      함수는 게이트가 재구현하지 않고 스윕 모듈에서 가져와 단일 출처를 지킨다. 게이트가 잡는 것은
+      "이 축이 feature 에 귀속되는가"까지다 — 귀속은 맞는데 spec 필터가 무효라 다른 spec 의 chunk 로
+      회수가 선 경우(FP-R8)는 이 행의 소관이 아니다. Step 0 산물이 없으면 SKIP 이지 통과가 아니다.
+      판정 행: axis.verdict_grounded.
+  - id: FP-R18
+    name: "범위 귀속 오류 — 실재하는 chunk 의 실재하는 값이 엉뚱한 이름에 붙는다"
+    family: grounding
+    gate_fn: check_feature_span_provenance
+    gate_path: "scripts/capability/feature-planning/check_feature_span_provenance.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-SPAN-PROVENANCE"
+    status: enforced
+    patterns: [FP-P-025, FP-P-026]
+    recipes: [FP-FR-022]
+    note: >
+      이 결함은 인용 되짚기를 전부 통과한다 — chunkId 도 본문 왕복도 성립하고 그 수는 실제로 그
+      자리에 있으며, 다만 다른 이름의 것이다. 그래서 수리는 검사를 하나 더 얹는 것이 아니라
+      **이름과 값을 잇는 규칙을 선언으로 올리는 것**이다: 이름과 범위 사이에 무엇이 끼어도 되는지
+      (`attachment_gap`), 무엇을 정의로 인정하는지(`constant_definition_forms`), 그 상수를 어떤
+      형식에서 참조로 되물을 수 있는지(`symbol_reference_forms`)를 축 지도가 정하고 되짚기가
+      그 선언을 기준으로 조회한다. 임계값("몇 글자까지")은 금지다 — 실측 근거 없는 수는 그 자체가 결함이다.
+      게이트가 잡는 것은 "표의 수가 인용지에서 그 이름의 선언으로 다시 나오는가"까지다. 해소되지
+      않은 심볼은 수로 메우지 않고 `symbolic` 부류로 남기며, 그 상태에서 발행하려 하면
+      `synthesize.assert_bounds_recovered` 가 멈춰 세운다.
+      판정 행: bounds.numeric_in_cited_evidence · bounds.symbolic_out_of_corpus.
+
+  - id: FP-R19
+    name: "부재 주장의 모집단 결손 — 표본에서 못 본 것을 corpus 에 없다고 말한다"
+    family: retrieval
+    gate_fn: check_feature_span_provenance
+    gate_path: "scripts/capability/feature-planning/check_feature_span_provenance.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-SPAN-PROVENANCE"
+    status: enforced
+    patterns: [FP-P-024]
+    recipes: [FP-FR-021]
+    note: >
+      부재를 결론으로 삼는 조회에서는 페이지 상한이 곧 모집단의 크기가 된다. 조회는 성공하고
+      결과는 비어 있으며 오류도 없으므로 "본 데까지는 없다" 와 "corpus 에 없다" 가 표면에서
+      구별되지 않는다. 수리는 부재 결론 경로를 전량 훑기(`common.qscroll_all()`)로 돌리고 되짚기
+      기록에 무엇을 훑었는지(`scan`)를 남기는 것이다. 게이트는 산출물이 부재를 주장한 표기를
+      지금 다시 물어 hit 0건인지 확인한다 — 지금 나오면 그 주장은 거짓이다. corpus 에 닿지 못한
+      실행은 corpus.retrieval_complete blocking FAIL이며, 개별 판정을 보류한다.
+      조회 오류(`probe_error`)는 부재로 접지 않는다.
+      판정 행: bounds.not_recovered_absent.
+
+  - id: FP-R20
+    name: "적어 둔 수가 인용지에서 다시 나오지 않는다 — 환산·오프레이밍·지어낸 표기"
+    family: grounding
+    gate_fn: check_feature_span_provenance
+    gate_path: "scripts/capability/feature-planning/check_feature_span_provenance.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-SPAN-PROVENANCE"
+    status: enforced
+    patterns: [FP-P-027, FP-P-028]
+    recipes: [FP-FR-023]
+    note: >
+      값 칸은 구현자가 가장 신뢰하는 자리이고 서술과 달리 의심 없이 코드로 옮겨진다. 인용 채널만
+      있으면 이 자리는 비어 있다 — 인용은 실재해도 그 수가 그 자리에 있는지는 아무도 묻지 않는다.
+      그래서 **값 되짚기 채널을 인용 채널과 별개로** 세운다: 항목 칸의 표기로 corpus 를 다시 물어
+      실재와 범위를 회수하고, 표의 수와 대조한다. 표기는 라벨이 아니라 되물을 수 있는 키다 —
+      실재하지 않는 표기는 발행 단계에서 막힌다. 환산은 금지하지 않되 행을 가른다(원 단위 행은
+      표준 문면 그대로, 환산 행은 환산의 근거를 가리킨다). 게이트가 잡는 것은 "이 수가 이 자리에서
+      다시 나오는가"까지이고 "이 수가 이 제약을 옳게 서술하는가"는 아니다 — 후자는 known_gaps 다.
+      판정 행: bounds.numeric_in_cited_evidence.
+
+  - id: FP-R21
+    name: "판정 단위가 선언 단위를 덮어, 선언된 대상의 결손이 판정 뒤에 숨는다"
+    family: retrieval
+    gate_fn: check_feature_layer_coverage
+    gate_path: "scripts/capability/feature-planning/check_feature_layer_coverage.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-LAYER-COVERAGE"
+    status: enforced
+    patterns: [FP-P-029, FP-P-036]
+    recipes: [FP-FR-024, FP-FR-031]
+    note: >
+      판정은 축 단위로 서고 선언은 spec 단위로 되어 있어, 나열된 spec 중 근거 0건인 것이 축 판정
+      뒤에 숨는다. 규모가 작을수록 더 잘 숨는다 — 큰 결손은 축 판정이 absent 로 뒤집혀 드러나지만
+      한 spec 만 비면 표면에 아무 흔적도 남지 않는다. 수리는 밝힘이고, 밝힘 문구는 렌더러와 게이트가
+      **같은 선언**(`census.zero_recovery_spec`)에서 읽는다 — 문구를 양쪽에 박으면 한쪽만 다듬어도
+      검사가 조용히 0행이 되고 0행은 위반 없음과 구분되지 않는다. 이미 out_of_corpus 로 공시된
+      대상은 중복해 밝히지 않는다. 대상이 0건이면 SKIP 이 아니라 '대상 없음' 을 명시한다.
+      발현이 둘이다 — 근거가 아예 0건인 spec 과, 근거는 섰으나 전량 범-축 컬렉션(기고·CR·TR)에서만
+      온 spec. 뒤엣것은 적재 spec 이 hit 을 하나라도 가지면 앞 검사를 빠져나가므로 CR 청크 한 건이
+      TS 본문 결손을 덮는다(실측 l2_rlc_pdcp/38.322 · conformance/38.508-1). 두 발현은 확인 방식이
+      같아 술어를 `_disclosure_check` 하나로 공유하고 밝힐 대상과 문구만 가른다. 범-축으로 치는
+      kind 목록은 축 지도 `cross_cutting[].collection_kind` 선언에서만 읽는다.
+      세 번째 발현은 다른 게이트에 있다 — release 귀속을 행 단위로 내린 두 검사가 각자 자기
+      대상만 보아, 접사 근거도 registry 가 아는 이름도 없는 행은 어느 쪽에서도 세지 않은 채
+      두 PASS 뒤로 지나간다. 여기서도 덮는 쪽은 판정 단위(근거의 생김새)이고 덮이는 쪽은
+      선언 단위(release 를 주장하는 행 전량)다. 7단계 blind 재유도가 같은 자리를 세 번 짚어
+      (근거만 보고 release 를 판정불가로 적었다) 침묵이 독자에게 실제로 보이는 결손임이 섰다.
+      수리는 앞의 둘과 같은 밝힘이며, 행 단위 release 근거 표기 계약과 반례·회귀 검증이
+      아직 필요하므로 그 행은 advisory 로 둔다.
+      판정 행: axis.zero_recovery_disclosed · axis.cross_axis_only_disclosed ·
+      release.row_unadjudicated(advisory, check_feature_reader_contract.py).
+
+  - id: FP-R22
+    name: "저장소의 자기기술이 갱신되지 않는다 — 없다고 적어 둔 자리가 생긴 뒤에도, 세어서 적어 둔 수가 움직인 뒤에도 그대로 남는다"
+    family: process
+    gate_fn: check_feature_flywheel_store
+    gate_path: scripts/capability/feature-planning/check_feature_flywheel_store.py
+    enforcement_path: scripts/common/data-integrity/run_all_integrity_checks.py
+    blocking_token: FEATURE-FLYWHEEL-STORE
+    status: enforced
+    patterns: [FP-P-031, FP-P-060]
+    recipes: [FP-FR-026, FP-FR-052]
+    note: >
+      FP-R4 의 거울상이다. 저장소 게이트는 "있다고 적었는데 없다" 방향만 본다 — enforced 행의
+      gate_path 실재와 러너 배선을 대조하는 검사가 그것이다. 반대 방향은 훑을 것이 없다고 보아
+      검사 대상에서 빠지고, 그래서 검사가 실제로 선 뒤에도 "없다" 는 진술이 저장소에 남는다.
+      틀리는 방향이 비관적이라 산출물을 붉히지 않는 대신 다음 회전의 할 일 목록을 부풀린다 —
+      이미 선 검사를 다시 세우는 작업이 계획에 오르기 때문이다.
+      부류 이름은 촉발 사례("없다" 진술)보다 넓다. 세어서 적어 둔 수 — 게이트 행 계수, 하네스
+      변이 건수 — 도 같은 이유로 굳는다. 자기 자신을 다시 읽지 않는 진술이라는 점이 같고,
+      그 갈래는 실제로 저장소 안에서 두 자리가 서로 다른 수를 들고 있는 형태로 관측됐다.
+      🟡 부분 강제다. check_feature_flywheel_store.py 의 contract.figures_current(blocking)가
+      계수 갈래를 붙든다 — 실측으로 도출되는 계수를 stats.cumulative.gate_rows 한 자리에만
+      두게 하고 어긋나면 붉힌다. 부재 주장 갈래("없음" 칸이 실제로 생겼는지)는 여전히 강제
+      짝이 없다: 후보를 어떻게 지목할지가 규약 문제(각 행에 candidate_row 를 달지 여부)이고
+      해당 필드 규약과 검출 반례가 아직 서지 않아 unmapped 에 남긴다. 산문이 같은 수를 다시 적은 사본도
+      검사 밖이다 — 아래 known_gaps 에 뒤집을 조건과 함께 적어 둔다.
+      갈래가 하나 더 섰다 — 저장소가 아니라 **도구**가 자기에 대해 적는 말이다. 게이트와
+      하네스는 자기 판을 두 자리에 적는다(`__version__` 선언 · docstring `## Changelog`).
+      같은 사건을 두 자리에 적으므로 한쪽만 손대면 조용히 갈리고, 실측에서 스물둘 중 넷이
+      갈려 있었다(두 방향 다 나왔다 — 이력이 앞서면 도구가 실제보다 낡아 보이고, 선언이
+      앞서면 그 판에서 무엇이 늘었는지 되짚을 길이 지워진다). 강제 짝은 같은 게이트의
+      contract.gate_version_current(blocking)이고, 대조 대상이 0건이면 통과가 아니라 FAIL 이다.
+      이 갈래에도 남는 자리가 있다 — 이력과 선언을 함께 둔 채 코드만 고친 변경은 두 자리가
+      서로 맞으므로 보이지 않는다. 판정 행이 늘어난 경우에 한해 contract.gate_rows_documented
+      가 절차 문서 표와의 대조로 잡고, 행을 늘리지 않은 변경은 여전히 강제 밖이다.
+      이 갈래는 두 모듈이 자기 이력에 이미 적어 두고도(reader_contract 1.3.0 ·
+      layer_coverage 1.4.0) 강제 짝 없이 넘어가 네 자리가 더 생긴 자리다 — 공시는 검사가 아니다.
+
+  - id: FP-R23
+    name: "지침 문면이 게이트 술어보다 약하다 — 규칙대로 도출한 판정과 게이트가 통과시킨 판정이 갈린다"
+    family: process
+    gate_fn: check_feature_flywheel_store
+    gate_path: scripts/capability/feature-planning/check_feature_flywheel_store.py
+    enforcement_path: scripts/common/data-integrity/run_all_integrity_checks.py
+    blocking_token: FEATURE-FLYWHEEL-STORE
+    status: enforced
+    patterns:
+      - FP-P-035
+    recipes:
+      - FP-FR-030
+    note: >
+      판정 규칙이 산문과 코드 두 자리에 살고, 게이트 쪽만 조용히 좁아진다. 문서는 틀린 말을 하지
+      않고 덜 말할 뿐이라 어느 대조에도 걸리지 않는다. 어긋남은 문서만 보고 같은 입력을 재유도할
+      때만 드러나고, 그 재유도가 이 루프의 최종 검증이므로 결함이 **검증을 오탐으로 만든다** —
+      멀쩡한 판정이 뒤집힌 것처럼 보고된다. 실측: step_1 결정표가 absent 를 "census matched 0" 으로만
+      적는 동안 게이트는 식별 어휘 행의 matched 만 세고 있었고, blind 재유도가 세 축을 inconclusive
+      로 냈다. 강제는 **부분**이다 — 판정 행: contract.gate_rows_documented 가 이름 집합의 어긋남을
+      양방향으로 막는다(게이트 소스가 내는 blocking 행 중 절차 문서 표에 없는 것 · 표에만 남고
+      게이트가 더는 내지 않는 것). 세는 자리와 대조 자리가 갈려 있어야 이 판정이 성립하므로 계수는
+      게이트 소스 AST 에서 뽑고 대조 상대는 손으로 적은 문서다(FP-R25). 닫히지 않은 절반은 **술어
+      동일성** 이다 — 이름이 양쪽에 다 있어도 산문이 말하는 조건과 코드가 세는 조건이 같은지는
+      산문 대 코드 비교라 기계로 닫히지 않는다. 이 절반은 여전히 blind 재유도로만 드러난다.
+      실측 동기: 이 행을 세우기 전 절차 문서 표는 blocking 100종 중 58종만 싣고 게이트 한 종을
+      통째로 빠뜨린 채, 같은 문서에 "게이트를 고칠 때는 이 표도 같은 커밋에서 갱신합니다" 라고
+      적고 있었다.
+
+  - id: FP-R24
+    name: "부류 이름이 촉발 사례의 모양으로 좁아지고 게이트가 그 좁은 이름을 구현해, 같은 ROOT 의 형제 발현이 전량 통과한다"
+    family: process
+    gate_fn: null
+    gate_path: null
+    enforcement_path: null
+    blocking_token: null
+    status: advisory
+    patterns: [FP-P-036]
+    recipes: [FP-FR-031]
+    note: >
+      부류를 처음 이름 붙이는 순간이 촉발 사례 하나뿐인 순간이고, 그 하나의 모양이 이름에 굳는다.
+      게이트는 이름을 구현하므로 좁음이 술어로 내려가고, 그 뒤로 같은 ROOT 의 형제 발현은 게이트를
+      통과한다. 이 결함은 저장소가 **부류를 이미 다뤘다고 말하는 상태**를 만들어, 형제 발현이 부류가
+      없어서가 아니라 있어서 숨는다. 실측: FP-R21 의 ROOT 는 '판정 단위가 선언 단위를 덮는다' 인데
+      이름·게이트가 '근거 0건' 으로 좁아져 있었고, 두 번째 발현(범-축 전용 회수)이 한 사이클을
+      통과했다. FP-R23 의 거울상이다 — 저쪽은 문면이 술어보다 약해 blind 재유도를 오탐 생성기로
+      만들고, 이쪽은 술어가 ROOT 보다 좁아 진짜 결함을 조용히 통과시킨다.
+      강제 짝 없음(advisory). 이름과 ROOT 문장의 폭 비교가 산문 대 산문이라 기계로 닫히지 않는다.
+      부분적으로 기계화되는 것은 "부류가 배제하는 입력을 열거해 게이트에 넣어 보는" 흔들기까지이며,
+      이번 회전에서는 축 지도 선언을 흔들어 게이트가 선언을 따라 움직이는지 확인했다.
+
+  - id: FP-R25
+    name: "자기참조 판정 — 검사가 읽는 자리가 생성기의 입력과 같아, 판정이 '산출물이 계약을 지켰는가' 가 아니라 '생성기가 자기 입력을 옮겼는가' 를 묻는다"
+    family: process
+    gate_fn: check_feature_layer_coverage
+    gate_path: "scripts/capability/feature-planning/check_feature_layer_coverage.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-LAYER-COVERAGE"
+    status: enforced
+    patterns: [FP-P-038, FP-P-041]
+    recipes: [FP-FR-033, FP-FR-036]
+    note: >
+      선언은 생성기의 입력이면서 검사기의 기준이라, 두 자리를 맞대는 판정은 언제나 참이 된다 —
+      게이트를 거짓으로 통과시키는 것이 아니라 **정보를 갖지 않는 통과**를 만든다. 그래서 반증
+      픽스처도 초록이 뜬다(변이가 선언과 산출물을 함께 흔들면 검사는 여전히 일치를 본다). 앞의
+      process 부류 둘과는 자리가 다르다 — FP-R23 은 문면이 술어보다 약하고, FP-R24 는 술어가 ROOT
+      보다 좁으며, 여기는 술어가 아무리 넓어도 대조 상대가 생성 입력이라 어떤 발현도 통과한다.
+      수리는 새 자료를 만드는 것이 아니라 이미 파이프라인 안에 있는 자료(회수 기록의 chunk 본문 ·
+      크로스레이어 조인 · 회수 로그의 hit별 spec · corpus 실측 접사 등록부)로 대조 상대를 옮기는
+      것이다. 반증 픽스처도 케이스 디렉토리가 아니라 그 독립 자료의 실제 자리에 둔다 — 케이스 안에
+      두면 시험 자체가 같은 자기참조가 된다.
+      강제는 두 게이트에 나뉜다. 이 항목의 짝 검사(store.doctrine_enforcement_pair)가 확인하는 것은
+      `gate_path` 하나뿐이므로 나머지 자리를 여기 적는다 —
+      판정 행: axis.declared_spec_cited · axis.absence_stated(check_feature_layer_coverage: 소절
+      제목이 내건 spec 을 그 소절이 실제로 인용했는지를 **렌더된 근거 칸**에서 재고, 한 줄도 서지
+      않았으면 그 사실을 소절이 적었는지까지 본다 — 축 verdict 는 판정에 들어오지 않는다) ·
+      actor.cue_in_evidence_body(check_feature_decidability: 주체 태그를 회수 기록의 chunk 본문에
+      대고 되짚는다).
+      부류 전체가 닫힌 것은 아니다. 등재 시점에 열거한 발현 여섯 중 (a)(b)(c) 만 판정 행을 얻었고
+      (d)(e)(f) 는 여전히 선언 대 선언이거나 부분적으로만 독립이다 — 무엇이 덮이지 않았는지는
+      taxonomy 의 "이 게이트가 덮는 범위" 와 known_gaps 에 적어 둔다(부분 검사가 전수인 척하지
+      않도록 — FP-FR-029 와 같은 규율).
+
+  - id: FP-R26
+    name: "판정 수량의 권위를 손으로 잇는 선언에 두어, 선언이 corpus 를 뒤따르지 못하는 만큼 판정이 어긋난다"
+    family: process
+    gate_fn: check_feature_corpus_boundary
+    gate_path: "scripts/capability/feature-planning/check_feature_corpus_boundary.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-CORPUS-BOUNDARY"
+    status: enforced
+    patterns: []
+    recipes: [FP-FR-038, FP-FR-039]
+    note: >
+      강제가 두 게이트에 나뉜다. 짝 검사(store.doctrine_enforcement_pair)가 확인하는 것은
+      `gate_path` 하나뿐이므로 나머지 자리를 여기 적는다 —
+      판정 행: census.partitions_exhausted(check_feature_corpus_boundary: 부재 주장의 분모가 그
+      spec 이 **실제 적재된** 전 파티션을 덮는지 corpus 에 직접 물어 판정한다. 축 지도의 선언은
+      읽지 않는다 — 읽으면 선언이 다시 권위가 되어 같은 부류로 돌아간다) ·
+      actor.axis_correspondence(check_feature_decidability: 주체 태그의 허용 축을 선언
+      `normative_actors[].axes` 와 **회수 본문에서 그 주체가 실제로 규범 주어로 선 축**의 합집합으로
+      판정하고, 실측이 연 자리를 판정문에 적는다).
+      actor.uncontrasted_subject_absent(check_feature_decidability, advisory: 미대조로 센 항목의
+      근거를 **이름 자리를 연 주어 꼴**로 다시 물어, 규범 주어가 서면 그 항목을 짚는다. 손으로 적은
+      주체 이름 목록이 corpus 를 뒤따르지 못하는 만큼 "주어가 아예 서지 않은 근거" 통에 "이름이
+      어휘 밖인 근거" 가 섞여 들고, 섞인 자리는 지침이 오귀속으로 분류하는 항목을 해당 묶음에 넣어 통과시킨다.
+      advisory 인 이유는 열린 이름 자리가 행위 주체와 기전을 가르지 못하기 때문이고, blocking 으로
+      올릴 조건은 뜬 이름을 담는 주체 표기가 선언에 서는 것이다).
+      앞 두 행의 방향이 반대라는 것이 이 부류의 등재 사유다 — 앞은 선언이 덜 세어 거짓 PASS 를,
+      뒤는 선언이 좁아 거짓 FAIL 을 냈다. 뒤의 거짓 FAIL 은 더 나빴다: blocking 을 통과하는 유일한
+      길이 같은 선언 파일의 연결(`logical_ownership_not_stack_layer`)이 금지한 행위였으므로,
+      게이트가 규칙 위반을 **강제하고** 있었다. 외부 리뷰 FB-09·FB-13 이 그 자리를 지적했다.
+      부류 전체가 닫힌 것은 아니다. 등재 시 열거한 다른 발현(보호 어휘 목록 · 축 목록 · spec↔축
+      지도 · 파티션 이름 · release 접사 목록)은 아직 판정 행이 없고 known_gaps 에 적는다.
+
+  - id: FP-R27
+    name: "근거 기록에 규범 조건 트리가 포함되지 않아, 조건부 동작을 주장하는 행이 주제 관련성만 증거한다"
+    family: evidence
+    gate_fn: check_feature_span_provenance
+    gate_path: "scripts/capability/feature-planning/check_feature_span_provenance.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-SPAN-PROVENANCE"
+    status: enforced
+    patterns: [FP-P-045, FP-P-046, FP-P-047, FP-P-048, FP-P-049]
+    recipes: [FP-FR-043]
+    note: >
+      판정 행은 ledger.condition_in_tree 하나다 — 원장 행의 chunkId 본문을 corpus 에서 회수해
+      규범 조건 트리 보유 여부를 가르고, 트리를 가진 행의 `조건` 칸이 본문의 연속한 줄 구간이며 그
+      구간이 트리 줄을 담고 담긴 가장 얕은 깊이가 1 인지를 본다. 트리 보유 인용이 0건이면 통과가
+      아니라 SKIP 이다.
+      짝은 부류 전체가 아니라 **자리** 까지만 받는다. 이 행이 판정하는 것은 근거 기록에 원문 조건 트리의 줄이 포함됐는지이며,
+      그 조건이 그 행의 주장과 일치하는지는 별도로 확인한다 — 앵커를 가장 가까운 트리
+      줄로 투영하는 규칙이 긴 트리에서 이웃 분기를 고를 수 있으며, 그 자리는 사람이 읽는 것 말고
+      검출 경로가 없다. 그 한계는 known_gaps 에 적는다.
+      트리 줄 형식과 자리표 문구는 게이트 코드가 아니라 축 지도 선언에서 읽는다 — 코드에 박으면
+      곧바로 FP-R25(자기참조 판정)로 돌아간다.
+
+  - id: FP-R28
+    name: "식별의 권위를 대상의 선언이 아니라 파일 트리 배치에 두어, 자리를 옮기면 짝이 예외 없이 0건으로 끊긴다"
+    family: process
+    gate_fn: check_feature_layer_coverage
+    gate_path: "scripts/capability/feature-planning/check_feature_layer_coverage.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-LAYER-COVERAGE"
+    status: enforced
+    patterns: [FP-P-050]
+    recipes: [FP-FR-044]
+    note: >
+      `gate_path` 에 적은 것은 러너가 실제로 부르는 자리 하나다. 이 부류의 판정 행
+      (artifact.name_resolves)이 사는 곳은 그 파일이 아니라 공용 모듈 planning_common.py 이고, 그것을 케이스 게이트 6종과 감사기가 케이스 행 묶음 맨 앞에 끼워 넣는다. 짝 검사
+      (store.doctrine_enforcement_pair)가 확인하는 것은 `gate_path` 하나뿐이므로 나머지 자리를 여기
+      적는다 — check_feature_{corpus_boundary,decidability,layer_coverage,reader_contract,
+      span_provenance,wi_binding}.py 와 audit_feature_plan.py 가 같은 행을 싣고, blocking_token 도
+      각 게이트의 것으로 여섯 갈래다(위 필드에는 러너가 먼저 부르는 하나만 적었다).
+      판정 계열을 전제(`artifact`)로 둔 것은 의도다 — 이 행의 PASS 가 무검증 가드
+      (case.nothing_adjudicated)를 열어서는 안 된다. 무엇을 검증했는지가 아니라 무엇을 검증하려는지를
+      세우는 행이기 때문이다.
+      부류가 닫힌 것은 아니다. 이번 회전이 훑은 것은 **케이스 식별** 여섯 자리이고, 같은 뿌리의 다른
+      얼굴(산출물 파일명 규약 · 로그 경로 규약처럼 배치로 대상을 짚는 자리)에는 검사가 없다.
+      케이스 트리 밖을 직접 지목한 실행은 되물을 트리가 없어 SKIP 이라는 것도 선언된 한계다.
+      계수기가 이 행을 세지 못했던 것이 같은 회전의 FP-P-034 네 번째 재발이다 — 계수 대상 파일
+      집합이 `check_feature_*.py` 로 못 박혀 공용 모듈이 내보내는 행이 보이지 않았고, 그 상태에서도
+      잔여 0건 · 미포착 0건 이 보고됐다. 계수기의 자기 커버리지 보고는 자기가 읽기로 한 파일
+      안에서만 참이다.
+
+  - id: FP-R29
+    name: "근거 저장 키가 출처 식별 키의 일부만 사용해, 서로 다른 출처의 본문이 덮어써진다"
+    family: infrastructure
+    gate_fn: check_feature_span_provenance
+    gate_path: "scripts/capability/feature-planning/check_feature_span_provenance.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-SPAN-PROVENANCE"
+    status: enforced
+    patterns: [FP-P-051]
+    recipes: [FP-FR-045]
+    note: >
+      짝은 `span.body_cache_receipted` 다 — 본문에 인용된 chunkId 마다 원장 근거 기록이 이름한
+      컬렉션에서 본문을 다시 떠, 케이스가 들고 있는 본문과 글자로 대조한다. 대조에 쓰는 본문은
+      같은 게이트의 원장 검사가 이미 뜬 것을 재사용하므로 회수 왕복이 늘지 않는다.
+      부류가 닫힌 것은 아니다. ① 판정 대상이 **인용된** chunkId 로 좁다 — 인용되지 않은 캐시
+      항목의 어긋남은 강제 밖이고, 대상을 캐시 전량으로 넓히면 회수 왕복이 수천 건이 된다.
+      ② 두 본문이 바이트 동일인 어긋남은 글자 대조로 갈라 내지 못한다(읽는 글이 근거 기록이 이름한
+      글과 같으므로 근거로서는 해가 없다 — 이번 회전의 49종 중 47종이 그 경우였다).
+      ③ 컬렉션을 적지 않은 옛 캐시 기록은 "근거 기록 밖 컬렉션" 갈래를 판정하지 못한다.
+      쓰기 쪽(캐시의 키를 두 짝으로 만드는 것)에는 판정 행이 없다 — 키 모양을 직접 보는 검사가
+      아니라 그 결과가 어긋났을 때 붉어지는 검사이므로, 한 짝 키로 되돌아가도 인용 자리가 어긋나기
+      전까지는 표면에 흔적이 없다.
+
+  - id: FP-R30
+    name: "근거 자리에 원문이 아니라 다른 용도로 만든 축약 표상이 앉는다 — 앞부분만 담긴 글이 본문 행세를 하면 뒤에 서 있는 근거는 '없는 것' 이 된다"
+    family: evidence
+    gate_fn: check_feature_span_provenance
+    gate_path: "scripts/capability/feature-planning/check_feature_span_provenance.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-SPAN-PROVENANCE"
+    status: enforced
+    patterns: [FP-P-052]
+    recipes: [FP-FR-046]
+    note: >
+      짝은 FP-R29 와 같은 판정 행(`span.body_cache_receipted`)이다. 한 행이 두 부류를 함께 가르는
+      것은 의도다 — 둘 다 "든 글이 근거 기록이 이름한 자리의 글과 다르다" 로만 표면에 뜨고 길이로는
+      갈리지 않기 때문이다. 대신 사유를 두 모양으로 갈라 적어 수리처를 지목한다(`_mismatch_shape`):
+      든 글이 기록이 스스로 적어 둔 자리의 본문 **전량**이면 글은 성하고 근거 기록이 빠진 것(FP-R29)
+      이고, 어느 자리의 전량도 아니면 회수 경로가 가공한 글(이 부류)이다.
+      부류가 닫힌 것은 아니다. ① 대상이 **인용된** chunkId 로 좁다 — 인용되지 않은 채 잘려 담긴
+      본문이 "이 축에는 없다" 라는 판정을 뒤에서 밀었어도 강제 밖이다. ② 자른 주체가 적재인지
+      회수 경로인지를 가르는 길이 분포 측정은 게이트가 아니라 사람이 도는 진단 절차다 — 컬렉션
+      전량 순회는 판정마다 돌릴 비용이 아니다. ③ 가공이 자르기가 아닌 모양(정규화 · 요약 · 필드
+      병합)이면 사유가 "다른 글이다" 로만 서고 어느 가공인지는 이름하지 못한다.
+      쓰기 쪽에는 판정 행이 없다. 본문 필드의 권위를 컬렉션 계약(`common.body_of`) 한 자리로 모은
+      것은 코드 배치이지 검사가 아니라서, 다른 트랙의 회수 헬퍼를 다시 거치더라도 인용 자리가
+      어긋나기 전까지는 표면에 흔적이 남지 않는다.
+
+  - id: FP-R31
+    name: "무엇을 만들 것인가는 계약이 정하는데 그것을 어디에 둘 것인가는 아무도 정하지 않는다 — 트랙 문서가 한 번에 하나씩 루트에 쌓여 정본과 메모가 같은 층에 선다"
+    family: process
+    gate_fn: check_feature_docs_layout
+    gate_path: "scripts/capability/feature-planning/check_feature_docs_layout.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-DOCS-LAYOUT"
+    status: enforced
+    patterns: [FP-P-054]
+    recipes: [FP-FR-047]
+    note: >
+      판정은 관장 문서(`docs/capability/feature-planning/README.md`)의 배치 계약 표와 실제 트리 루트를 양방향
+      으로 맞추는 네 행이다 — `artifact.docs_root` · `contract.placement_declared` ·
+      `layout.root_undeclared`(표에 없는 것이 트리에 있다) · `layout.declaration_resolves`(표에 있는
+      것이 트리에 없거나 종류가 다르다). 한 방향만 보면 절반이 통과하므로 두 방향을 모두 둔다.
+      계수는 파일 시스템에서 걷고 대조 대상은 사람이 적은 문서다(FP-R25 — 세는 자리와 대조 자리가
+      같으면 판정이 "옮겨 적었는가" 로 무너진다).
+      한계 셋을 그대로 공시한다. ① 판정이 **루트 한 층**이라 선언된 디렉토리 안에서 같은 쌓임이
+      일어나는 것은 보지 못한다. ② 자리가 맞는지만 보고 그 자리에 맞는 **내용**인지는 묻지 않는다.
+      ③ 자리를 옮길 때 함께 갈리는 다른 자리들(코드 상수 · 산출물에 박힌 문자열 · 문서 사이 상대
+      링크)은 이 게이트 밖이다 — 이번 회전에서도 그 갈림은 사람이 찾았고, 수리는 게이트가 아니라
+      경로 권위를 한 자리로 모으는 것(`common.AXIS_MAP_PATH` ↔ `AXIS_MAP_REL`)이었다.
+      이 규칙의 게이트 신설은 FP-R23 선례대로 앞당겨 받은 유예다 — 검사 절차 신설은 본래 사용자
+      결정 영역이므로, 사용자가 되돌리라 하면 러너 배선과 함께 물린다.
+
+  - id: FP-R32
+    name: "회수 실패를 부재로 읽는다 — 물어보지 못한 자리와 없는 자리가 코드에서 같은 값이 되어, 판정 분모가 조용히 줄고 남은 것만으로 통과가 선다"
+    family: measurement
+    gate_fn: check_feature_span_provenance
+    gate_path: "scripts/capability/feature-planning/check_feature_span_provenance.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-SPAN-PROVENANCE"
+    status: enforced
+    patterns: [FP-P-055, FP-P-058]
+    recipes: [FP-FR-048, FP-FR-050]
+    note: >
+      판정은 한 행이다 — `corpus.retrieval_complete`. 공통 회수 함수(`Corpus.points`)가 예외를
+      `(컬렉션, 자리) → 사유` 로 장부에 남기고, 케이스 판정 wrapper 가 그 케이스를 판정하는 동안
+      쌓인 실패를 확인한다. 없으면 왕복 건수를 사유에 적어 PASS, 있으면 같은 실행의 다른 모든 행을
+      SKIP 으로 보류하고(원래 판정을 사유에 남긴다) 이 행만 FAIL 로 세운다. 그래서 붉음의 뜻이
+      "산출물이 틀렸다" 가 아니라 "이 실행은 판정이 아니다" 로 사유에서 갈린다.
+      반증은 산출물 층이다 — 근거 기록에 실재하지 않는 컬렉션을 하나 더 달아 왕복 자체를 실패시키는
+      변이(`m_dead_receipt`)로, 옛 코드에서 통과하던 산출물이 새 코드에서 이 행으로 붉어진다.
+      한계 셋을 그대로 공시한다. ① 붙잡는 것은 **예외로 드러난** 실패뿐이다 — 저장소가 조용히 부분
+      결과를 돌려주는 실패(잘린 페이지 · 색인 지연)는 예외가 아니므로 이 행 밖이다. ② 보류 단위가
+      케이스라 한 자리의 실패가 그 케이스 전체를 무검증으로 만든다(정확성 쪽으로 기운 선택이며,
+      자리별 보류로 좁히려면 다른 계약이 필요하다). ③ 형제 훑기 결과 — 외부 저장소를 부르는 다른
+      게이트에 대한 당시 형제 훑기는 실패 처리를 blocking SKIP으로 기록했다. 현행
+      corpus_boundary의 census.partitions_exhausted는 조회 실패를 blocking FAIL로 구분하고,
+      flywheel_store는 저장소·소스 정합을 검사한다. 이 기록은 당시 9종의 관측이며, 새 게이트의
+      실패 처리 전반을 자동으로 검증하는 상위 검사에 대한 근거는 아니다.
+      같은 뿌리의 두 번째 발현이 뒤이어 드러났다(FP-P-058) — 물어보지 **못한** 자리를 막고 나니,
+      물어보지 **않은** 자리가 남아 있었다. 되짚기가 본문 인용을 따라가는 모양이라 근거 기록이 이름한
+      컬렉션 가운데 인용되지 않은 것은 한 번도 조회되지 않았고, 실재하지 않는 컬렉션을 단 근거 기록이
+      그대로 통과했다. 수리(FP-FR-050)는 케이스 판정 전에 근거 기록이 이름한 컬렉션을 전부 한 번씩
+      두드리는 것이며, 이 자리는 사람의 통독이 아니라 반증 하네스가 낸 **미확인 건수**로 드러났다.
+      이 행의 신설은 FP-R23 선례대로 앞당겨 받은 유예다 — 검사 절차 신설은 본래 사용자 결정 영역
+      이므로, 사용자가 되돌리라 하면 러너 배선과 함께 물린다.
+
+  - id: FP-R33
+    name: "부류를 사람이 짚어 준 항목의 집합으로 대신한다 — 표본을 목록으로 삼아, 짚이지 않은 같은 부류가 계속 통과한다"
+    family: generalization
+    gate_fn: check_feature_reader_contract
+    gate_path: "scripts/capability/feature-planning/check_feature_reader_contract.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-READER-CONTRACT"
+    status: enforced
+    patterns: [FP-P-056, FP-P-057, FP-P-059, FP-P-061]
+    recipes: [FP-FR-049, FP-FR-051, FP-FR-053]
+    note: >
+      판정은 한 행이다 — `vocab.protected_candidates_adjudicated`. 선언(`candidate_detection`)이
+      후보를 뽑는 규칙을 쥐고, 검사는 세 갈래로 후보를 세운다. ① 본문이 스스로 병기해 준 라틴
+      표기 — 표준 표기를 알면서 한국어로 적기로 한 자리다. ② 인용 원문 칸에 서는데 본문에는 한 번도
+      나타나지 않는 여러 낱말짜리 표기 — 병기조차 없이 옮겨 적어 앞 갈래로는 보이지 않는 자리다.
+      ③ 보호 표기 앞에 다른 말이 붙어 한 어절이 된 자리 — 옮겨 적기를 잡는 행의 경계가 어절 앞머리
+      이므로 그 행은 지나가고, 병기도 없으며 원문 표기는 본문 어딘가에 이미 서 있어 앞 두 갈래로도
+      보이지 않는 자리다(FP-P-059).
+      뽑힌 후보가 목록에도 `non_terms` 에도 없으면 FAIL 한다. 미판정이 남은 산출물은 무엇을 옮겨
+      적었는지 아직 모르는 상태이므로 통과가 아니다. 판정 칸은 두 가지다 — 라틴 표기로 판정하는
+      갈래는 `en`, 한국어 표기로 판정하는 갈래(③)는 `ko` 다.
+      선언한 갈래와 코드가 도는 갈래가 같은지도 이 행이 함께 본다. 선언만 늘고 코드가 잠잠하면
+      후보 수가 줄어드는데, 줄어든 까닭이 결함이 없어서인지 검사가 덜 보아서인지는 산출물로
+      갈라지지 않는다.
+      코드에 서는 것은 후보를 뽑는 **모양**뿐이고 이 도메인의 항목은 전부 선언에 있다(FP-R33 —
+      게이트가 산출물을 외우면 다음 산출물에서 침묵한다). 면제도 표기의 모양으로만 준다.
+      한계 셋을 그대로 공시한다. ① 세 갈래가 보는 표면 밖은 여전히 밖이다 — 갈래 ③ 이 앞말 융합을
+      덮었지만 후보는 보호 목록에 이미 오른 표기에서만 자라므로, 목록 밖 개념이 병기도 인용 원문도
+      없이 선 자리는 어느 갈래에도 걸리지 않는다. ② 판정의 **질**은 보지 않는다. 사유를 적기만
+      하면 통과하므로 사유가 옳은지는 사람이 읽어야 하며, 이 행이 막는 것은 "판정하지 않고 지나가는
+      것" 이지 "잘못 판정하는 것" 이 아니다. ③ 면제를 넓히면 이 행은 조용해진다 — 실제로 약어를
+      통째로 면제하던 동안 갈래 ①의 전제가 무력화돼 있었다(FP-P-057). 면제는 늘 검출 전제와의
+      겹침을 확인한 뒤에만 준다.
+      한계 ① 은 공시로 닫히지 않는다. 앞 회전이 같은 문장을 적어 두고 형제 항목을 훑지 않은 탓에
+      FP-P-059 가 여섯 판본을 통과했다 — 공시는 검사가 아니므로, 이 한계는 회전마다 목록 표기를
+      본문에 직접 훑는 일과 짝지어야 뜻을 갖는다.
+      이 행의 신설은 FP-R23 선례대로 앞당겨 받은 유예다 — 검사 절차 신설은 본래 사용자 결정 영역
+      이므로, 사용자가 되돌리라 하면 러너 배선과 함께 물린다.
+
+  - id: FP-R34
+    name: "검사 경계가 산출물에서 끊겨, 그 산출물을 만들어 내는 선언은 검사 밖에 남는다"
+    family: verification
+    gate_fn: check_feature_translation_lexicon
+    gate_path: "scripts/capability/feature-planning/check_feature_translation_lexicon.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-TRANSLATION-LEXICON"
+    status: enforced
+    patterns: [FP-P-061, FP-P-062]
+    recipes: [FP-FR-053]
+    note: >
+      판정은 여섯 행이다. `lexicon.present`·`body.readable` 이 대조의 전제(단어집과 본문이 실재
+      하는가)를 세우고, `lexicon.every_stem_adjudicated` 가 본문에서 뽑은 어간마다 판정이 있는지를
+      본다 — 목록에 없는 어간은 통과가 아니라 미판정이며, 기본 판정을 두지 않는 것이 이 행의 핵심
+      이다. `lexicon.no_flagged_term_in_body` 는 과번역·조어로 판정된 표기가 본문에 남았는지,
+      `lexicon.coined_term_boundary` 는 접두사가 붙어 대조를 빠져나가는 자리가 있는지,
+      `lexicon.declared_surface_clean` 은 렌더러가 독자에게 찍는 선언 값 자체에 조어가 앉았는지를
+      본다.
+      뒤의 두 행이 이 규칙의 몸통이다. 경계 행은 앞말이 붙은 자리를 덮는다 — 어절 앞머리만 보던
+      경계 탓에 `미결박` 이 60회, 여섯 판본 연속으로 실린 채 게이트 전량이 녹색이었다(FP-P-061).
+      선언 행은 대상 경계를 넓힌다 — 그 표기의 출처가 본문 작성이 아니라 `anchor_absent_surface`
+      선언 값이었고, 선언 파일은 검사의 입력으로만 열려 판정 대상이 아니었다(FP-P-062).
+      코드에 서는 것은 대조 술어뿐이고 어간·접두사·최소 길이·판정은 전부 선언에 있다(FP-R33).
+      추출·대조 술어는 `plan_doc.py` 한 곳에만 두어 단어집 생성기와 게이트가 같은 함수를 부른다.
+      한계 셋을 공시한다. ① 판정의 질은 보지 않는다 — 사유를 적기만 하면 통과하므로 사유가 옳은지는
+      사람이 읽어야 한다. ② 어간 추출은 선언된 형태소로만 자라므로 선언 밖 형태로 붙은 자리는
+      대상 밖이다. ③ 독자 표면 선언 필드는 이름 규약(`*_surface`)으로 고르므로, 규약 밖 이름으로
+      독자에게 찍히는 값은 여전히 보이지 않는다.
+      이 행의 신설은 FP-R23·FP-R33 선례대로 앞당겨 받은 유예다 — 검사 절차 신설은 본래 사용자
+      결정 영역이므로, 사용자가 되돌리라 하면 러너 배선과 함께 물린다.
+
+  - id: FP-R35
+    name: "계약의 적용 범위가 기계가 읽을 수 없는 산문으로만 선언돼, 검사가 범위를 자기 리터럴로 다시 짓는다"
+    family: verification
+    gate_fn: check_feature_translation_lexicon
+    gate_path: "scripts/capability/feature-planning/check_feature_translation_lexicon.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-TRANSLATION-LEXICON"
+    status: enforced
+    patterns:
+      - FP-P-064
+    recipes:
+      - FP-FR-054
+    note: >
+      짝의 몸통은 게이트 파일이 아니라 접근자다 — `plan_doc.audience_body_files()` 가 선언
+      `audience_vocabulary.applies_to` 를 읽고, 목록이 아니거나 비어 있으면 `sys.exit` 한다.
+      어휘 계약을 거는 검사가 파일 이름을 스스로 갖지 않고 이 접근자를 부르므로, 선언과 검사가
+      갈릴 자리 자체가 없어진다. 러너가 태우는 판정 행은 `body.readable` 이다 — 선언된 산출물이
+      실물로 없으면 붉다. 대조 대상이 0 건이어서 위반을 못 본 것을 "위반 없음" 으로 세지 않는
+      자리이며, 등재의 gate_path 는 러너가 부르는 게이트 한 자리만 받으므로 접근자가 사는 곳은
+      이 note 에 적는다.
+      한계 둘을 공시한다. ① 선언이 **빠뜨린** 산출물은 여전히 밖이다 — 목록의 완전성은 이 짝이
+      아니라 산출물 목록을 짓는 자리가 책임진다. ② 이 짝은 어휘 계약 하나의 범위만 받는다.
+      다른 계약이 같은 모양으로 범위를 산문에 두고 있는지는 검사 밖이며, 형제 훑기로만 닿는다.
+      이 부류가 드러난 경위도 함께 적어 둔다 — 범위를 선언대로 넓히자마자 종전 통과본에서
+      미판정 어간 95 종이 나왔다(`00_feature_scope.md` 38 · `02_evidence_ledger.md` 57).
+      검사가 좁았던 동안 그 95 종은 판정 없이 여섯 판본을 통과했다.
+
+  - id: FP-R36
+    name: "한 사실이 산출물의 두 자리에 적히는데 두 자리를 맞대는 판정이 없다 — 각 자리는 선언을 지키므로 전량 녹색인 채 서로 어긋난다"
+    family: verification
+    gate_fn: check_feature_layer_coverage
+    gate_path: "scripts/capability/feature-planning/check_feature_layer_coverage.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-LAYER-COVERAGE"
+    status: enforced
+    patterns:
+      - FP-P-067
+      - FP-P-068
+      - FP-P-070
+    recipes:
+      - FP-FR-058
+      - FP-FR-059
+      - FP-FR-061
+    note: >
+      러너가 태우는 판정 행은 셋이다. `overview.count_column_matches_log` 는 한눈에 보기 표의
+      숫자 칸을 선언된 기록 자리(`overview_table.count_columns[].log_path`)와 맞대고,
+      `axis.state_matches_evidence` 는 근거 상태 표기를 그 레이어가 실제로 댄 것과 맞대며,
+      `scope.state_reason_paired` 는 기본값 아닌 상태로 선 행의 이유 칸을 본다. 셋 다 맞댈
+      자리가 사라진 경우를 각각 구분한다. scope.state_reason_paired는 표·필수 선언 부재나
+      의무 이유 누락이면 FAIL, 표가 기본 상태로만 구성되어 의무 대상이 0건이면 사유 있는
+      SKIP이다. 앞의 두 판정 행도 각 대상·선언 조건을 steps/process.md와 함께 확인한다.
+      등재의 gate_path 는 러너가 부르는 자리 하나만 받으므로 같은 부류의 형제 행 둘은 여기에
+      적는다 — `check_feature_corpus_boundary.py` 의 `boundary.declared_marker_recognized`
+      (축 지도가 처방한 corpus-밖 표기를 게이트 자신의 인식 어휘가 알아보는가)와
+      `check_feature_wi_binding.py` 의 `cr.harvested_value_repaired`(선언된 되돌리기를 단계
+      기록의 값이 통과한 꼴인가). 앞의 행은 인식 어휘를 선언에서 읽어 오지 **않는** 것이 요건이다.
+      읽어 오면 두 자리가 한 자리가 되어 대조 자체가 사라진다.
+      한계 셋을 공시한다. ① 이 짝이 받는 것은 **이름이 붙은 다섯 자리**뿐이다. 한 사실이 두 자리에
+      적히는 다른 자리들은 여전히 판정 밖이고, 형제 훑기로만 닿는다. ② 관측된 발현 중 하나가 강제
+      밖으로 남았다 — 절차 표의 방향 칸과 같은 행 서술의 불일치는 서술에서 주체·상대를 뽑아야
+      가릴 수 있고, 그 추출은 `check_feature_decidability.py` 에서 아직 advisory 다. ③ 맞댐의
+      **옳음** 은 보지 않는다 — 두 자리가 같은 값을 들고 나란히 틀린 경우는 이 방향으로 잡히지
+      않는다.
+      이 부류의 등재는 FP-R23·FP-R33·FP-R35 선례대로 앞당겨 받은 유예다 — 검사 절차 신설은 본래
+      사용자 결정 영역이므로, 사용자가 되돌리라 하면 러너 배선과 함께 물린다.
+  - id: FP-R37
+    name: "산출물이 근거 붙은 전사이고 판정이 없다 — 검색한 근거에서 필요한 판정을 도출하지 않는다"
+    family: verification
+    gate_fn: check_feature_judgment_output
+    gate_path: "scripts/capability/feature-planning/check_feature_judgment_output.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-JUDGMENT-OUTPUT"
+    status: enforced
+    patterns: []
+    recipes: []
+    note: >
+      fp-cycle-07 접수·진단에서 이름 붙인 부류. 판정 범주 다섯(순서·신규성·영향·미결·라우팅)을
+      축 지도 judgments 블록으로 선언하고, 그 선언을 지면에서 되짚는 게이트로 짝을 세웠다.
+      게이트가 보는 것은 판정의 내용이 아니라 판정의 꼴이다 — 네 칸이 찬 행인지, 판정어가
+      선언 안인지, 판정 못 한 건수를 세어 밝혔는지, 회수한 이름이 색인에 앉았는지, 목차가
+      가리키는 자리가 실재하는지, 담당 장 하나로 그 담당 몫이 끝나는지. 계획과 종료선은
+      cycles/fp-cycle-07/root-cause-and-plan.md §2 P5.
+
+
+  - id: FP-R38
+    name: "상수 열은 열이 아니다 — 표가 넓은 것과 표가 답하는 것은 다르다"
+    family: presentation
+    gate_fn: check_feature_constant_column
+    gate_path: "scripts/capability/feature-planning/check_feature_constant_column.py"
+    enforcement_path: "scripts/common/data-integrity/run_all_integrity_checks.py"
+    blocking_token: "FEATURE-CONSTANT-COLUMN"
+    status: enforced
+    patterns: []
+    recipes: []
+    note: >
+      fp-cycle-08 에서 이름 붙인 부류. 규칙은 축 지도 table_rendering.constant_column 이 갖고,
+      렌더러는 표를 짓는 한 자리(synthesize._table)에서 접는다. 게이트가 보는 것은 세 가지다 —
+      되읽는 사람이 읽는 표에 행을 가르지 않는 열이 남았는가 · 공통 판정을 접을 때 관측 건수와
+      실제 도출 규칙을 함께 보존했는가 · 접었다고 적은 문구가 가리키는 열이 뒤 표에 그대로
+      남아 같은 값을 두 번 말하는가. 계약 표(evidence_ledger.tables)도 공용 파서가 원래 열과
+      값을 유일하게 복원할 때만 접으며, 행별 근거와 규칙은 보존한다. 규칙은 constant_rule 또는
+      모든 행의 evidence_roles.rule 값에서 읽고, 근거 없는 규칙을 만들거나 동질 표본의 공통
+      판정을 본질적 불변식으로 확대하지 않는다. 복원 없이 열을 잃어 위반 0 건으로 보이는
+      접기는 허용하지 않는다.
+      반증 하네스는 test_constant_column_gate.py 이며 기준 지면을 렌더러로 직접 짓는다.
+      이 부류의 등재는 FP-R23·FP-R33·FP-R35·FP-R37 선례대로 앞당겨 받은 유예다 — 검사 절차
+      신설은 본래 사용자 결정 영역이므로, 사용자가 되돌리라 하면 러너 배선과 함께 물린다.
+
+
+  - id: FP-R39
+    name: >
+      계약이 산출물 한 종류에만 걸리면 나머지 종류는 계약이 있는 트랙 안에서 계약 밖으로
+      자란다 — 문서 트리가 지켜지는 동안 코드 트리와 로그 트리는 아무도 보지 않는다
+    family: process
+    gate_fn: check_feature_byproduct_layout
+    gate_path: scripts/capability/feature-planning/check_feature_byproduct_layout.py
+    enforcement_path: scripts/common/data-integrity/run_all_integrity_checks.py
+    blocking_token: FEATURE-BYPRODUCT-LAYOUT
+    status: enforced
+    patterns: []
+    recipes: []
+    note: >
+      FP-R31 의 형제다. 대조 방식이 같다 — 관장 문서(`docs/capability/feature-planning/README.md`)의
+      부산물 트리 계약 절이 무엇이 어느 자리에 사는지 선언하고, 게이트가 그 선언과 실제 두
+      트리(`scripts/capability/feature-planning/` · `logs/capability/feature-planning/`)를 맞춘다.
+      다른 것은 방향의 비대칭 하나다. 추적되는 코드 트리는 양방향으로 보고, 로그 트리는
+      정방향만 본다 — 로그는 git 추적 밖이고 재생성 가능하므로 "선언했는데 실재하지 않는다"
+      가 그 트리에서는 결함이 아니다. 없는 것을 없다고 세지 않는 것은 관대함이 아니라 그
+      방향에 결함이 없기 때문이다. 같은 이유로 로그 트리 자체의 부재는 FAIL 이 아니라 SKIP
+      이며, SKIP 은 통과가 아니라 이 실행에서 로그 계약이 판정되지 않았다는 공시다.
+      `--case-dir` 는 러너·감사기와의 호출 호환을 위해 받기만 하고 쓰지 않는다 — 이 게이트의
+      대상은 케이스가 아니라 트리 두 벌이다. 이 규칙의 게이트 신설은 FP-R23·FP-R31 선례대로
+      앞당겨 받은 유예다 — 검사 절차 신설은 본래 사용자 결정 영역이므로, 사용자가 되돌리라
+      하면 러너 배선과 함께 물린다.
+
+  - id: FP-R40
+    name: >
+      자기완결 산출물은 결손을 오류가 아니라 내용으로 그린다 — 조각이 빠져도 화면은 깨지지
+      않고 그런 내용이 없는 것처럼 보인다
+    family: presentation
+    gate_fn: check_feature_ui_view
+    gate_path: scripts/capability/feature-planning/check_feature_ui_view.py
+    enforcement_path: scripts/common/data-integrity/run_all_integrity_checks.py
+    blocking_token: FEATURE-UI-VIEW
+    status: enforced
+    patterns: []
+    recipes: []
+    note: >
+      판정은 원본(케이스 지면)과 표현(`cases/<FEATURE>_probe/ui/`)을 둘 다 이미 만들어진
+      산출물로 두고 맞대는 행들이다 — 전달본 해소 · 뷰 온전성 · 원본 해시 · 이름 결속 ·
+      조각 완비 · 수 대조(지면 선언 · 뷰가 적은 실측 · 조각이 싣고 온 것 세 자리) · 담당
+      해소 · 링크 실재. 생성기(`build_feature_ui.py`)를 부르지 않는다 — 부르면 판정이
+      "생성기가 제 입력을 옮겼는가" 로 줄어들고 세는 자리와 맞대는 자리가 한 자리가 된다
+      (FP-R25). 규격 어휘를 게이트에 리터럴로 적지 않는다 — 담당 이름·장 제목·판정어·축
+      이름을 전부 산출물이 싣고 온 선언에서 읽는다(FP-R33). 한계 셋을 공시한다. ① 화면의
+      생김새·배치·읽기 쉬움은 보지 않는다. ② 뷰가 실은 내용의 옳고 그름은 형제 게이트들의
+      일이다. ③ 이름을 변수로 조립해 읽는 자리는 소스에 남지 않아 놓친다 — 검사가 낮은
+      쪽으로 틀리는 방향이다. 뷰가 없는 feature 는 SKIP 이되, 뷰는 있는데 판정이 하나도
+      나지 않으면 FAIL 이다. 반증은 `test_ui_view_gate.py` 가 blocking 판정 행 전부에
+      대해 양방향(정상 PASS · 깨진 입력 FAIL)으로 확인한다. 이 규칙의 게이트 신설도
+      FP-R23·FP-R31 선례대로 앞당겨 받은 유예다.
+
+unmapped:
+  - rule: FP-R5
+    reason: >
+      조인 채택 갈래(anchor/span)의 근거 어휘가 Step 0 고정 어휘인지, 미채택 접점이 triage 집계로
+      남는지, 귀속 갈래가 복수인지를 보는 검사가 없다. 후보 자리는 check_feature_layer_coverage
+      (축 단위 검사가 이미 hit disposition 을 보므로 조인·귀속 disposition 을 같은 축에 붙일 수 있다).
+      FP-P-012 이후 기계화 가능한 부분집합 후보가 둘 늘었다 — 결속 계수(서술 줄의 백틱 영문 span 을
+      인용 chunk body 와 대조해 misbound 를 세는 검사)와 판정 채택 반증식(취지 판정 결과의 counts 합·
+      chunk 귀속·verbatim 인용을 기계로 반증하는 검사). 둘 다 fp-cycle-00 취지 대조에서 일회 절차로
+      실증됐고(intent-check-results.json), 게이트로 오르기 전까지는 강제가 아니다.
+    blocked_on: "조인·귀속 판정 계약과 독립 대조 근거를 정하고 게이트 및 양방향 회귀 검증을 구현해야 함"
+  - rule: FP-R6
+    reason: >
+      도입 당시 비어 있던 러너 배선은 현재 `feature_plan_audit`의
+      `audit_feature_plan.py --no-gates` 호출로 연결되어 있다. 남은 값 표기 범위는 산출물 3종 본문에서 자료구조 repr
+      (`['`, `{'`) 0건을 요구하는 검사가 아예 없다(FP-FR-009). 로그는 대상에서 제외해야 한다 —
+      조회 필드 이름을 적은 method 서술처럼 배달 표면이 아닌 정당한 잔존이 있다.
+    blocked_on: "산출물 값 표기 검사 및 양방향 회귀 검증이 필요함; 현행 감사기 러너 등록과 구분함"
+  - rule: FP-R7
+    reason: >
+      현행 render_binding은 기록한 입력·생성 코드·출력의 해시 변경을 검사한다. close는 workflow 인자나
+      evidence_workflows가 있을 때, 감사기는 evidence_workflows가 있을 때 이를 대조한다.
+      이 검사는 렌더러를 재실행해 입력(로그 + 지속층)에서 동일 바이트가 나오는지 확인하는 검사와 다르다.
+      재실행 동일성과 게이트 판정식의 정당한 근거 보존을 포괄하는 메타 검사는 아직 필요하다.
+    blocked_on: "입력·지속층을 보존한 렌더러 재실행과 바이트 동일성·근거 보존 반례 검증이 필요함"
+
+  - rule: FP-R22
+    reason: >
+      부재 주장(어떤 검사가 "없다"는 진술)이 실제와 어긋났는지 보는 검사가 없다. 저장소 게이트의
+      강제 대조는 status: enforced 인 행만 훑으므로 advisory 행과 "없음" 칸은 검사 대상에서 구조적으로
+      빠진다. 실측이 그 귀결이다 — FP-R9 의 부재 주장은 해당 검사가 blocking 으로 서고 러너에 배선된
+      뒤에도 세 자리(rule_registry unmapped · fix_recipes FP-FR-010 의 enforcement 칸 · taxonomy FP-R9
+      의 enforcement 짝 줄)에 그대로 남아 있었다. 후보 검사는 "부재 주장이 지목한 판정 행 이름이
+      게이트 소스에 실재하면 FAIL" 이며, 부재 주장이 후보 행 이름을 함께 적는 필드 규약을 세우면
+      저장소 파일과 게이트 소스만으로 기계 판정되고 반증 가능하다(위반 시 그 이름과 실재 자리를 근거로
+      낸다). 규약이 서기 전까지는 재대조 자리를 열거해 회전마다 손으로 대조한다 — unmapped 항목 ·
+      처방의 enforcement 칸 · 부류 설명의 "enforcement 짝: 없음" 줄 · 게이트 파일의 이력 넷이다.
+      fp-cycle-02 의 재대조가 두 번째 실측을 냈다. FP-FR-008 의 enforcement 칸은 "없음. 후보 검사 둘"
+      이라 적혀 있었는데, 그 후보 둘은 게이트 이력 1.2.0 에서 이미 blocking 세 행
+      (census.spec_discrimination · probe.spec_discrimination · contract.spec_field_declared)으로 섰다 —
+      한 회전이 아니라 여러 회전을 거짓인 채로 있었고, rule_registry 는 같은 기간 FP-R8 을
+      status: enforced 로 들고 있었다. 즉 두 자리가 서로 어긋난 채 저장소 게이트는 전 항목 PASS 였다.
+      한 방향(enforced 인데 게이트가 없다)만 보는 대조는 반대 방향의 어긋남을 보지 못한다.
+      **계수 갈래는 닫혔다** — contract.figures_current 가 게이트 소스에서 도출되는 계수를
+      stats.cumulative.gate_rows 한 자리와 대조한다. 그 갈래를 세우게 한 실측은 넷째·다섯째다.
+      넷째: 사이클 기록이 적은 계수와 stats 가 적은 계수가 서로 달랐다 — 부재 주장이 아니라
+      세어서 적은 수가 굳은 형태였고, 위에 열거한 재대조 자리 넷은 전부 "없음" 칸만 가리키므로
+      이 갈래를 구조적으로 놓친다. 다섯째: 그 어긋남을 고치면서 두 자리를 고치고 두 자리를
+      남겼다 — 부분 수리라는 예측된 실패형이 수리자 자신에게서 재현됐다. 그래서 근본 수리는
+      사본을 쫓는 검사가 아니라 사본을 줄이는 것이다(실측 계수는 선언 한 자리, 기계가 붙듦).
+      **남은 갈래 셋**: ① 부재 주장 갈래 — 아래 blocked_on. ② 산문 사본 — 저장소·사이클 기록의
+      산문이 같은 수를 다시 적으면 그 사본은 검사 밖이다. 뒤집을 조건: 산문이 선언을 참조만
+      하도록 표기 규약이 서면(또는 렌더 시점에 선언에서 채워 넣으면) 사본 자체가 사라져
+      검사할 것이 없어진다 — 그때 이 항목을 지운다. ③ 갱신 표기 — `last_updated` 가 파일이
+      고쳐진 뒤에도 옛 날짜를 든 자리를 이 회전이 실제로 하나 찾았다(`taxonomy.yaml`). 판정
+      근거로 mtime 은 쓰지 않았고 파일 내용(이 회전에서 처음 생긴 판정 행 이름을 담고 있음)으로
+      세웠다. 기존 git 이력에서 비교할 기준 커밋과 대상 파일 범위를 정하면
+      "내용이 달라졌는데 last_updated 가 그대로면 FAIL" 을 검사하는 규약을 구현할 수 있다.
+    blocked_on: "부재 주장이 지목하는 후보 판정 행의 필드 규약과 소스 대조 검사·반례 검증이 필요함"
+
+  - rule: FP-R23
+    reason: >
+      **이름 집합 쪽 절반은 닫혔다** — contract.gate_rows_documented 가 게이트 소스가 내는 blocking
+      판정 행과 절차 문서 표의 이름을 양방향으로 대조한다. 남은 절반은 **술어 동일성** 이다.
+      이름이 양쪽에 다 있어도 산문이 말하는 조건과 코드가 세는 조건이 같은지는 산문 대 코드
+      비교라 기계로 닫히지 않으며, 그것이 이 결함의 본체다("이름은 맞는데 술어가 다른" 상태).
+      부분 강제가 전수인 척하지 않도록 판정문에 무엇을 세었는지(이름 집합)를 적어 둔다 —
+      FP-FR-029 와 같은 규율. 남은 절반의 강제력은 여전히 7단계 blind 재유도뿐이며, 이 결함
+      자체가 게이트 전량 exit 0 인 상태에서 그 재유도에 잡혔다.
+    blocked_on: "술어 동일성 판정 = 산문 대 코드 비교라 기계로 닫히지 않음(사용자 결정 대상 아님)"
+    user_decision_pending: >
+      닫힌 절반의 검사는 fp-cycle-02 안에서 세웠다. 이 트랙의 앞선 회전들은 게이트 검사 신설을
+      "검증 절차 변경 → 사용자 결정" 으로 유예해 왔으므로, 이 신설은 그 유예를 앞당겨 받은
+      것이고 되돌릴 수 있다. 앞당겨 받은 근거: 같은 회전이 고치던 부류가 "선언에는 옳은 문장이
+      있는데 집행이 없다" 였고, 절차 문서 자신이 "게이트를 고칠 때는 이 표도 같은 커밋에서
+      갱신합니다" 라고 적은 채 blocking 100종 중 58종만 싣고 게이트 한 종을 통째로 빠뜨리고
+      있었다 — 부류의 형제 발현이 그 문서에 있었다(CLAUDE.md §0.0 ③). 되돌리려면 이 행과
+      check_feature_flywheel_store 의 check_gate_rows_documented 를 함께 걷어내면 된다.
+
+  - rule: FP-R24
+    reason: >
+      부류 이름과 그 부류 description 의 ROOT 문장이 같은 폭인지 보는 검사가 없다. 후보 검사는
+      "각 부류의 게이트 술어가 배제하는 입력을 열거해 그중 ROOT 에 해당하는 것이 있는가" 인데,
+      배제 집합을 코드에서 뜨는 것까지는 기계로 되고(선언을 흔들어 게이트 판정이 따라 움직이는지
+      보는 방식으로 이번 회전에 실제로 돌렸다) ROOT 해당 여부 판정은 산문 독해라 닫히지 않는다.
+      FP-R23 과 같은 벽이며 방향만 반대다. 부분 검사를 세운다면 무엇을 못 보는지를 그 검사가 함께
+      내야 한다. 현재 강제력은 7단계 blind 재유도와 §0.0 ③ 형제 훑기를 ROOT 기준으로 돌리는
+      규율뿐이며, 이 결함 자체가 게이트 전량 exit 0 인 상태에서 그 재유도에 잡혔다.
+    blocked_on: "ROOT 범위의 등재 규약과 배제 입력 반례를 정하고 산문 독해로 술어 범위를 대조해야 함"
+
+cross_track:
+  answer_track_registry: "docs/capability/answer/flywheel/lessons/rule_registry.yaml"
+  relationship: >
+    두 레지스트리는 루프 메커니즘(9단계 회전·doctrine↔enforcement 짝·회귀 시 강등)을 공유하고
+    번호 공간·게이트·통계는 공유하지 않는다. 같은 이름의 결함이 양쪽에서 관측돼도 번호를
+    빌려오지 않으며, taxonomy 의 cross_track_reference 로만 잇는다.
+  do_not: >
+    이 트랙 전용 필드는 이 파일에 둔다. 답변 트랙 스키마까지 바꿀 기술적 필요가 생기면 두
+    트랙의 계약·소비자·회귀 검증을 함께 대조한다.
+
+known_gaps:
+  - "라이브 corpus를 대조하는 실행은 해당 저장소 응답을 전제로 한다. check_feature_span_provenance는 corpus 미도달(빈 live collection 포함)·조회 실패를 corpus.retrieval_complete blocking FAIL로 알리고, 같은 실행의 개별 판정은 보류한다. check_feature_corpus_boundary도 census.partitions_exhausted에서 corpus를 직접 조회하며 조회 실패를 FAIL로 알린다. 저장소·소스 정합을 보는 flywheel_store 실행과 라이브 원문 대조 실행은 검증 범위가 다르다."
+  - "FP-R16 의 ledger.span_in_body 는 verbatim 을 세운 행만 되짚는다. 인용을 세우지 못한 행(공란 문구가 든 행)은 대상 밖이며 그 건수는 요약 메시지에 공시된다 — 되짚기 통과율은 원장 전체가 아니라 인용을 세운 부분집합 위에서의 값이다."
+  - "FP-R17 의 axis.verdict_grounded 는 축이 feature 에 귀속되는지만 본다. 귀속은 맞는데 spec 필터가 무효라 축이 선언한 spec 이 아닌 다른 spec 의 chunk 로 회수가 선 경우는 이 행을 통과한다 — 그 자리는 FP-R8 의 probe.spec_discrimination 이 맡는다. 두 행이 함께 서야 '이 feature 의 것이고 ∧ 이 spec 의 것'이 되며, 어느 한쪽만으로는 귀속이 완성되지 않는다."
+  - "FP-R15 의 앞 세 행(태그 실재·어휘·축 대응)은 선언과 선언을 맞대므로 주체 배정의 옳고 그름을 가르지 못한다. 그 자리는 `actor.cue_in_evidence_body` 가 회수 기록의 chunk 본문에 대고 되짚어 닫았다 — 태그가 설 수 있는 세 길(직접 주어 · 소유 축 인용 · 시험 목적 틀) 중 어느 것도 밟지 못한 항목은 미대조로 세어 보고에 남기고, 대조 대상 0건은 통과가 아니다. 남는 것은 단서의 **유일성**이다 — 한 chunk 본문에 두 주체의 단서가 함께 있으면 어느 쪽이 그 행의 주어인지는 이 행이 가르지 않는다. 즉 지금의 FP-R15 는 '주어 없는 행위 문장이 없다 ∧ 배정한 주체의 단서가 근거 본문에 있다'까지이지 '단서가 그 행의 주어임이 유일하게 확정된다'는 뜻이 아니다."
+  - "FP-R10~R15 의 반증 시험(test_reader_contract_gates.py)은 두 게이트(reader_contract · decidability)의 blocking 판정 행 46종을 산출물 변이 47건과 제자리 전용 확인 35건(용어집 동기화 · 진입점 가드 2 · 오검출 반증 · 주체 대조 양방향 · 완료 판정 요구/면제 양방향 · 행 단위 release 침묵 · 선언 단일화 지점 · 선언을 깨면 검사가 FAIL 하는가)으로 겨냥한다. 겨냥 방식은 두 갈래다 — 대부분은 산출물을 깨는 변이이고, 선언 실재 2행(vocab.protected_declaration · vocab.match_rule_declared)과 무검증 가드(case.nothing_adjudicated)는 산출물이 아니라 게이트의 검사 함수와 진입점 출력을 직접 겨냥하는 제자리 확인이다. 커버리지를 이름 대조로 세면 안 된다 — 행 이름은 하네스의 이력·주석에도 서므로 이름 실재는 겨냥의 상한일 뿐이고, 겨냥 건수는 하네스가 제 요약에 내는 확인 수로 센다. 이름 쪽 실측은 이렇다: 46종 중 하네스 소스에 문자열로 서는 것은 42종이고, 서지 않는 4종은 분할 뷰 셋(parts.present · parts.byte_identical · parts.index_current)과 첫 등장 병기 행(vocab.protected_pair_first_mention)이다 — 이름이 서지 않으면 그 행은 확실히 겨냥 밖이다. 앞 스냅샷은 이 자리를 45종 중 3종으로 적었고 지금 실측은 46종 중 4종이다 — 그 사이 넷째의 이름이 하네스에서 빠진 것인지 처음부터 덜 걷은 것인지는 이 트랙에 이력이 없어 가릴 수 없다. 분할 뷰 셋은 하네스가 변이마다 뷰를 다시 내기 때문에 늘 녹색으로만 관측되고, 닫으려면 뷰 파일 자체를 변이 대상에 넣어야 한다. 넷째는 사정이 다르다 — fp-cycle-02 의 6단계 회귀 확인에서 실제 산출물 입력의 결함을 검출한 기록이 있고, 없는 것은 합성 변이다. 시험이 확인하는 것은 '망가뜨리면 그 행이 FAIL 한다'이며, 정상 산출물에서 그 행이 실제 결함을 잡는다는 것은 아니다 — 실발화 여부는 케이스가 늘어야 관측된다. 다만 fp-cycle-02 의 6단계 회귀 확인에서 신설 26종 중 아홉이 지금 지면에 남은 실입력에서 발화했다 — 여덟(vocab.protected_keep_source · vocab.protected_unify · vocab.protected_pair_first_mention · lane.step_means_declared · release.row_identifier_release · actor.cue_in_evidence_body · axis.declared_spec_cited · completion.table_header)은 실제 산출물(LTM_probe)에서 발화했고, 아홉째(contract.gate_rows_documented)가 발화한 자리는 산출물이 아니라 이 트랙의 규칙 문서다. 오탐은 0건이었다. span.body_citations_recorded 는 실입력 발화 기록이 이후 삭제된 케이스에만 있었으므로 합성 변이 쪽으로 옮겨 세어, 합성 변이로만 확인된 것은 열일곱이다. 자리별 판정은 cycles/fp-cycle-02/defect-fix-log.md §9 에, 열째의 경위는 같은 문서 §10.3 에 있다."
+  - "FP-R1~R3 은 산출물의 구조 계약(축·경계·연결)만, FP-R4 는 저장소 자기기록만, FP-R10~R12 는 수신자 계약(어휘·분해축·release 귀속)만, FP-R13~R15 는 판정 가능성 3요소(얼마까지·언제 끝·누가)만, FP-R16~R17 은 근거 되짚기(인용이 corpus 본문에 닿는가 · 회수 판정이 feature 어휘로 지지되는가)만, FP-R18~R20 은 적어 둔 값이 인용지에서 다시 나오는가(범위 귀속 · 부재 주장의 모집단 · 수의 되짚기)만, FP-R21 은 판정 단위가 덮어 버린 선언 단위(근거 0건인 spec · 범-축에서만 근거가 선 spec)만 본다. FP-R9 는 되짚기 장치 자신의 커버리지(본문 인용 ⊆ 원장)를 보고, FP-R22 는 저장소의 자기기술(부재 주장 · 세어서 적어 둔 계수)이 실제와 어긋났는지를 본다. 산출물 *내용*의 결함 부류 중 귀속·채택(FP-R5)·배달 표면(FP-R6)·역인센티브(FP-R7)와 부류 이름의 폭(FP-R24)은 규칙 번호를 받았지만 advisory 이며, advisory 인 동안에는 강제되지 않는다. FP-R8 은 이번 회전에서 강제로 올라갔으나 부류 전체가 아니라 spec 조건 갈래만이다 — 매칭 단위(어절 경계 없는 부분문자열)와 오차 방향 공시는 여전히 강제 밖이다. 현재 등재·강제 부류의 수와 상태는 이 파일의 rules[].status 및 stats.yaml 의 cumulative.total_taxonomy_categories·total_gates 에서 확인한다. 아래는 각 짝의 도입 시점에 기록한 범위다. FP-R25 의 강제는 부류 전체가 아니라 등재 시 열거한 발현 여섯 중 셋(주체 태그의 근거 본문 단서 · 절 제목 spec 의 실인용 · 행 단위 release 귀속)뿐이다 — 나머지 셋(완료 판정의 내용 변별 · 보호/금지 어휘의 목록 한정 · 조인을 조직에 쓰는 것)은 여전히 선언 대 선언이거나 부분적으로만 독립이다. FP-R26 의 강제도 부류 전체가 아니라 관측된 발현 둘뿐이다. FP-R23 의 강제는 두 벌 규칙의 **이름 집합** 절반뿐이다(contract.gate_rows_documented 가 게이트 소스의 blocking 행과 절차 문서 표를 양방향 대조한다). 이름이 양쪽에 다 있어도 술어가 같은지는 산문 대 코드 비교라 닫히지 않으며, 그 절반의 강제력은 7단계 blind 재유도뿐이다. FP-R22 의 강제는 **계수 갈래** 절반뿐이다(contract.figures_current 가 게이트 소스에서 다시 센 계수를 stats.cumulative.gate_rows 한 자리와 대조한다). 부재 주장 갈래는 후보 검사가 저장소 필드 규약을 먼저 요구해 unmapped 에 남고, 산문이 같은 수를 다시 적은 사본도 검사 밖이다."
+  - "census 계수가 게이트의 입력이 아니던 동안 FP-R8 의 두 결함(spec 필터 무효·부분문자열 매칭)이 게이트 4종 전부 exit 0 인 상태에서 그대로 남아 있었다. 이제 census 는 spec 조건 갈래에 한해 입력이다(census.spec_discrimination). 매칭 단위는 아직 아니다 — 게이트 녹색은 계수의 모든 조건이 맞다는 뜻이 아니다."
+  - "audit_feature_plan.py 가 미완 마커·본문 해시·축 섹션 계약을 보지만, 케이스 단위 호출이라 러너에 배선되지 않는다 — 걸지 않아도 러너는 녹색이다. 규칙 번호는 FP-R6 으로 붙었으나 배선 전까지 status 는 advisory 다."
+  - "FP-R6 의 두 패턴은 검출 경로가 서로 다르다. 렌더 블록 병합(FP-P-007)은 배선하면 파서가 잡을 수 있으나, 값 표기 repr 유출(FP-P-010)은 어느 게이트에도 검사가 없어 사람이 산출물을 끝까지 읽는 것 외에 검출 경로가 없다. 두 결함 모두 게이트 4종과 케이스 감사기가 전부 통과한 상태에서 성립했다."
+  - "FP-R26 의 강제는 관측된 발현 둘(부재 주장의 분모 · 주체×축 허용 집합)에만 선다. 등재 시 함께 적은 논리적 발현 다섯 — 보호·금지 어휘 목록이 corpus 표기를 못 따라가는 자리 · 선언한 축 목록이 SoT 보다 좁은 자리 · 선언한 spec↔축 지도가 실제 적재를 못 따라가는 자리 · 선언한 파티션 이름이 실제 컬렉션 이름과 갈려 census 가 0건을 통과로 세는 자리 · 선언한 release 접사 목록이 corpus 실제 접사보다 좁은 자리 — 은 판정 행이 없다. 그중 첫째는 FP-R25 의 known_gap((e) 어휘 검사 대상의 폭)과 같은 자리이므로, 두 부류가 같은 수리를 기다린다. 뒤집을 조건: 각 자리에 선언 ∪ corpus 실측 판정 행이 서고 그 행이 두 방향(넓힌 경로 PASS · 실측에도 없는 자리 FAIL) 으로 반증되면 이 항목은 닫힌다."
+  - "인용 되짚기의 유일성은 적재 쪽 성질에 걸려 있고 게이트가 고칠 수 없다. LTM_probe_v3 에서 advisory corpus.chunk_id_unique 가 7건을 냈고, 직접 조회하니 같은 컬렉션 안 같은 chunkId 가 **본문이 서로 다른** 점 여럿으로 풀렸다 — 인용이 텍스트를 지목하지 못한다. 다섯 CR 컬렉션 전수 census: ran4 중복 id 24,192건/여분 점 42,821건 · ran2 5,484/6,943 · ran5 301/384 · ran1 115/283 · ran3 0. 갈리는 payload 키는 `_v2Split` · `totalChunks` · `tokenCount` · `_originalTokenCount` 뿐이라 spec 별 키잉이 아니라 청커 세대가 쌓인 것이다. 이 자리의 귀결로 blocking 행 ledger.span_in_body 는 모호한 chunkId 에서 여러 점 본문의 **합집합**에 대고 span 을 맞추므로, 독자가 실제로 회수하지 못할 본문에 대고 통과할 수 있다. 적재 수리(재임베딩·이전 세대 삭제)는 CLAUDE.md §3.6 의 판본·ID 보존과 선별 재임베딩 절차를 따르며, 당시 여분 점 42,821건의 재처리는 1만 청크를 넘으므로 선별 범위·대안·전면 재임베딩의 마지막 수단 조건을 대조한다. 뒤집을 조건: 다섯 컬렉션에서 중복 chunkId 0건이 되면 advisory 를 blocking 으로 올리고 span 대조를 단일 본문으로 좁힌다."
+  - "게이트 전체의 blocking 판정 행 종수를 저장소가 적는 자리는 stats.cumulative.gate_rows 하나다 — contract.figures_current 가 그 선언을 실측과 붙들고, 아래 산문은 선언을 풀어 쓴 사본이라 그 자체로는 권위가 아니다. 현행 계수는 count_gate_rows.census가 게이트와 행을 내보내는 공용 모듈을 함께 읽어 다섯 갈래를 걷고, 잔여·미포착도 함께 낸다. 다음 네 갈래 설명과 수치는 당시 기록이다 — ⑤ 공용 모듈이 만들어 게이트가 끼워 넣는 행이 이후 추가됐다. 당시 계수 방법은 각 게이트 소스에서 blocking 판정 행 이름을 네 갈래로 걷어 중복을 제거하는 것이었다 — ① 판정 튜플에 문자열이 직접 든 행 ② 행 이름을 변수에 담아 내보내는 행(대개 검사 함수 안의 지역 `name` 배정) ③ 행 이름을 공용 술어에 매개변수로 넘겨 그 안에서 튜플을 만드는 행(호출부 인자 리터럴까지 따라가야 보인다 — `_disclosure_check(name, …)` 가 내는 axis.zero_recovery_disclosed·axis.cross_axis_only_disclosed) ④ 진입점에서 print 로만 서는 가드 행. 두 게이트 이상이 같은 이름을 쓰는 행(artifact.case_dir 6게이트 · case.nothing_adjudicated 6 · artifact.plan_doc 3 · artifact.retrieval_log 3)은 한 종으로 센다. 앞 스냅샷 67·72·74 는 셋 다 덜 걷은 값이다 — 67 은 ②를 아예 걷지 않아 wi.release_bindings_grounded 를, 72 는 ②를 모듈 상수로만 걷어 census.body_claim_form·axis.reason_machine_echo 를, 74 는 ③이 없어 공시 행 2종을 빠뜨렸다. 누락은 세 번 다 낮은 쪽으로 틀렸다. 계수법 자체가 세 번 결함의 자리였으므로, 계수 스크립트는 이름을 해소하지 못한 배정을 잔여로 함께 출력하고 잔여 0건이어야 계수를 냈다고 적는다. 75 에서 102 로 는 27종은 fp-cycle-02 의 수리가 세운 행이다(보호 표기 4 · 대조 규칙 선언 1 · 분할 뷰 3 · 단계 제어 수단 1 · 행 단위 release 3 · 완료 판정 연결·변별 2 · 주체 단서 대조 1 · 절 제목 spec 대조 2 · 본문 인용 기록 1 · 완료 판정 표 머리글 1 · corpus 파티션 census 1 · 제어 아티팩트 표 집행 5 · 판정 행 표 대조 1 · 선언 계수 대조 1). 마지막 하나(contract.figures_current)는 8단계에서, 그 앞 여섯은 7단계에서 붙었다 — 다섯은 표를 세우는 코드와 표 계약 선언이 먼저 있고 그 계약을 집행하는 판정 행이 하나도 없던 자리이고, 나머지 하나(contract.gate_rows_documented)는 같은 부류를 형제 자리로 쓸어 나온 행이다. 마지막 둘은 6단계 회귀 확인에서 드러난 게이트 결함의 수리다. 하나는 완료 판정 표의 머리글이 선언과 어긋나면 plan_doc.block_tables 가 그 표를 0건으로 돌려주고, 그 표를 읽는 여섯 행(entry_form · failure_paired · both_readings · anchored_to_lane_step · rows_distinguishable · cell_vocabulary)이 통째로 '대조 대상 없음(SKIP)' 으로 내려앉는 자리다 — completion.table_header 가 '표가 없어서 비켜간 것' 과 '표는 있는데 머리글이 달라 비켜간 것' 을 갈라 세운다. 다른 하나는 부재 주장의 분모를 축 지도 선언으로 세던 자리다 — census.partitions_exhausted 가 corpus 가 실제로 그 spec 의 청크를 들고 있는 파티션 전량을 분모로 요구한다(FP-R26). '전부 반증 픽스처를 갖는다' 는 앞선 스냅샷의 문장이었고 지금은 참이 아니다. 겨냥 범위는 실측으로 적되 이 산문이 그 수를 다시 들지 않는다 — 하네스별 확인 건수를 저장소가 적는 자리는 stats.yaml known_gaps 한 곳이고, 같은 수를 두 자리에 적으면 한 자리는 언젠가 옛 수를 든 채 남는다(FP-R22). 실제로 이 자리가 그렇게 굳어 하네스가 여섯으로 늘고 건수가 움직인 뒤에도 다섯 벌의 옛 수를 들고 있었다. 스팬 하네스의 아티팩트 두 행은 대조군을 행마다 고르게 한 뒤에야 확인됐다 — 종전 대조군은 그 표를 싣지 않는 케이스라 두 행이 SKIP 이었고, SKIP 대조군에서의 통과는 '검사가 못 잡았다' 와 '잡을 것이 없었다' 를 구분하지 못하므로 반증이 아니라 무효다. 그리고 blocking 행 중 이름이 하네스 소스에 문자열로 서는 종수도 같은 선언이 적는다(stats.cumulative.gate_rows.named_in_falsification_source). 서지 않는 것은 4종(parts.present · parts.byte_identical · parts.index_current · vocab.protected_pair_first_mention)이다. 이름 대조는 하네스 소스에서 역슬래시를 지운 뒤에 센다 — 하네스가 행 이름을 정규식 안에 적는 자리(`case\\.nothing_adjudicated`)를 못 읽으면 멀쩡한 행이 통째로 겨냥 밖으로 집계된다. 이름이 선다는 것이 그 행이 반증되었다는 뜻은 아니지만(선언 실재 검사와 무검증 가드는 게이트의 검사 함수를 직접 부른다), 이름이 서지 않으면 그 행은 확실히 겨냥 밖이다 — 분할 뷰 3종과 첫 등장 병기 행이 그 자리다."
+  - "저장소의 자기기록 검사는 한 방향뿐이다. check_feature_flywheel_store 의 강제 대조는 status: enforced 인 행만 훑으므로 '있다고 적었는데 없다'(FP-R4)는 잡고 '없다고 적었는데 있다'(FP-R22)는 검사 대상에서 빠진다. 실측에서 FP-R9 의 부재 주장이 그 검사가 blocking 으로 서고 러너에 배선된 뒤에도 세 자리에 남아 있었고, 그 상태에서 저장소 게이트는 전 항목 PASS 였다. 지금 이 방향을 막는 것은 회전마다 손으로 도는 재대조뿐이며, 자리는 unmapped 항목 · 처방의 enforcement 칸 · 부류 설명의 'enforcement 짝: 없음' 줄 · 게이트 파일의 이력 넷이다."
+  - "다음은 종전 원장 계약 문면의 충돌을 관측한 기록이다. 현행 step_5_synthesis.md는 본문 인용과 렌더 표를 원장에 합치고, 사용하지 않은 hit의 개별 보존과 드롭·채택 집계를 구분한다. 따라서 본문이 인용하지 않은 원장 행만으로 결함을 판정하지 않는다. 당시에는 원장 왕복 계약의 두 방향이 doctrine 안에서 비대칭이었다. step_5_synthesis.md 작성 7항은 '회수됐다가 쓰이지 않은 hit 도 원장에 남긴다'(무기록 드롭 금지)고 하는데, 같은 문서 검증 3항은 '원장에 없는 주장, 본문에 없는 원장 행 둘 다 결함'이라고 적는다. 실측에서 그 자리에 해당하는 원장 행(스터디 절 회수 근거이나 본문 축 서술이 인용하지 않음)이 1건 관측됐다 — 7항 기준으로는 정상이고 3항 문면으로는 결함이다. 그 행을 담은 케이스는 이후 삭제되어 예시는 재확인할 수 없고, 당시 문면의 어긋남은 cycles/fp-cycle-07 §10에 기록돼 있다. 문면 정련에는 원장 보존 계약과 실제 판정식을 대조하고 반례·회귀 검증을 함께 마련해야 한다. 현재 FP-R9 의 판정식은 한 방향(본문 ⊆ 원장)만으로 세운다."
+  - "fp-cycle-02 당시에는 케이스 트리에 과거 비교용 판본이 함께 있어 전체 실행에서 blocking FAIL이 관측됐다. 그때 LTM_probe_v3 단독 실행은 게이트 7종 전부 exit 0이었다 — 케이스 게이트 6종 99건(PASS 90 · advisory FAIL 4 · SKIP 5 · blocking FAIL 0)에 케이스에 매이지 않는 저장소 게이트 10건(전부 PASS)이 더해졌다. 이는 당시 입력·판본의 관측이며 현행 케이스의 실패나 동결 상태를 뜻하지 않는다. 현재 LTM_probe는 README가 정한 결과물 한 세트와 입력·정식 재생성 경로를 갖는다. 케이스 게이트는 기본적으로 현행 트리 전체를 검사하고 --case-dir로 범위를 지정하며, 현재 결과는 실제 검사 실행으로 판정한다. 과거 비교용 상태를 이유로 현행 케이스를 검사 대상에서 제외하지 않는다."

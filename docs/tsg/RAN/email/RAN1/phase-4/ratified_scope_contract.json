@@ -1,0 +1,257 @@
+{
+  "wg": "RAN1",
+  "description": "메일 E-4 비준 계약 — Spec §2.1 스코프(01)와 그 하류 실측치(01 전이 결과 · 02 TDS · 03 SCI · 04 CCR · CQ 게이트의 그래프/컬렉션 수). append-only: 절의 현재 계약 = 그 절을 담은 마지막 기록. 옛 기록은 고치거나 지우지 않는다. 스코프 재비준 = 01 --ratify-scope.",
+  "ratifications": [
+    {
+      "seq": 1,
+      "ratified_run": "2026-07-17T10:04:52+00:00",
+      "basis": "기존 계약 이관 — 01 이 계약으로 읽던 S3 실행 기록과 02/03/04 · cq_probe 리터럴을 한 파일로 옮김",
+      "provenance": {
+        "kind": "seed — 기존 계약을 옮겨 적음(수치 변경 0, 새 측정 0)",
+        "section_sources": {
+          "scope": "s3_record(01 load_ratified_scope 결과) — hubs_total/hubs_decidable 는 cq_probe CQ-4-2 기대값과 대조",
+          "transition": "s3_record.si",
+          "audit": "cq_probe CQ-4-3 stored_expected/live_expected 리터럴(stored 는 s3_record.audit_after 와 대조)",
+          "qdrant": "cq_probe CQ-4-5/CQ-4-9 리터럴",
+          "tds": "02 EXPECTED_* 상수",
+          "sci": "03 EXPECTED_* 상수",
+          "ccr": "04 EXPECTED_* 상수"
+        },
+        "sources": {
+          "s3_record": {
+            "path": "logs/tsg/RAN/email/RAN1/phase-4/s3_release_supersession_si_stats.json",
+            "sha256": "1905716a72b2edd3e2c90167c401abd0464ec6602e6e1540e2bab3b7e1928380",
+            "run_ts": "2026-07-17T10:04:52+00:00"
+          },
+          "demo_01": {
+            "path": "scripts/tsg/RAN/email/RAN1/phase-4/neo4j/01_release_supersession_demo.py",
+            "sha256_at_seed": "89ee9a8ebb37e43eec0f7c7f6835282015cbac57c832a9682319ea9f2622d4ca"
+          },
+          "tds_02": {
+            "path": "scripts/tsg/RAN/email/RAN1/phase-4/neo4j/02_tds_release_drift.py",
+            "sha256_at_seed": "03ce2ae0417f757653fd618e00336f9d1b8451a1e3a6c6758dbf225f9a279710"
+          },
+          "sci_03": {
+            "path": "scripts/tsg/RAN/email/RAN1/phase-4/neo4j/03_sci_semantic_cohesion.py",
+            "sha256_at_seed": "5b7ef5b0a3e9b0aea3dd38ad9132612ef9418708fe5c3c6bed5cfd1a532e4408"
+          },
+          "ccr_04": {
+            "path": "scripts/tsg/RAN/email/RAN1/phase-4/neo4j/04_ccr_coverage.py",
+            "sha256_at_seed": "e584f82e97df9dfbf8e5e5739016fd358cbfb10e912b8f177d2dadea073e1e72"
+          },
+          "cq_probe": {
+            "path": "scripts/tsg/RAN/email/RAN1/phase-4/verification/cq_probe_anchor_health.py",
+            "sha256_at_seed": "1c62bf981bc82b6ababed6ed1cf12d46d546f5bdbf1995a25f30915ed1a7d9b0"
+          }
+        }
+      },
+      "sections": {
+        "scope": {
+          "hubs_total": 70,
+          "hubs_decidable": 11,
+          "population": 9234,
+          "population_decidable": 5400,
+          "decidable": {
+            "38.201": 25,
+            "38.202": 102,
+            "38.211": 762,
+            "38.212": 779,
+            "38.213": 1717,
+            "38.214": 1610,
+            "38.215": 219,
+            "38.291": 9,
+            "38.769": 26,
+            "38.843": 20,
+            "38.901": 131
+          },
+          "undecidable": {
+            "36.201": 27,
+            "36.211": 318,
+            "36.212": 192,
+            "36.213": 545,
+            "36.214": 42,
+            "36.300": 37,
+            "36.302": 7,
+            "36.306": 26,
+            "36.331": 140,
+            "36.741": 5,
+            "36.746": 2,
+            "36.763": 16,
+            "36.776": 2,
+            "36.783": 1,
+            "36.802": 2,
+            "36.814": 11,
+            "36.873": 47,
+            "36.881": 1,
+            "36.885": 18,
+            "36.976": 3,
+            "37.213": 172,
+            "37.885": 30,
+            "37.910": 10,
+            "37.985": 16,
+            "38.101": 165,
+            "38.133": 210,
+            "38.300": 87,
+            "38.304": 26,
+            "38.306": 231,
+            "38.321": 341,
+            "38.331": 584,
+            "38.473": 10,
+            "38.742": 5,
+            "38.765": 6,
+            "38.802": 62,
+            "38.808": 6,
+            "38.811": 19,
+            "38.812": 10,
+            "38.821": 36,
+            "38.824": 20,
+            "38.830": 17,
+            "38.835": 9,
+            "38.838": 20,
+            "38.840": 47,
+            "38.855": 15,
+            "38.857": 19,
+            "38.858": 22,
+            "38.859": 18,
+            "38.864": 9,
+            "38.865": 5,
+            "38.866": 9,
+            "38.867": 8,
+            "38.869": 14,
+            "38.874": 6,
+            "38.875": 17,
+            "38.885": 18,
+            "38.889": 15,
+            "38.900": 68,
+            "38.912": 10
+          }
+        },
+        "transition": {
+          "stale_total": 4843,
+          "si_value": 0.896852,
+          "release_supersession_exempt": false
+        },
+        "audit": {
+          "stored": {
+            "nodes": 383843,
+            "rels": 1789217,
+            "anchors_total": 532517,
+            "active": 4391,
+            "stale": 4843,
+            "candidate": 523045
+          },
+          "live": {
+            "nodes": 383843,
+            "rels": 1917949,
+            "anchors_total": 661249,
+            "active": 4391,
+            "stale": 4843,
+            "candidate": 651777
+          }
+        },
+        "qdrant": {
+          "ts_sections_points": 2070,
+          "email_chunks_points": 234848
+        },
+        "tds": {
+          "points": 2061,
+          "groups": 1032,
+          "multi_groups": 509,
+          "all_pairs": 1864
+        },
+        "sci": {
+          "points": 234888,
+          "channels": {
+            "tdoc": {
+              "entities": 22875,
+              "edges": 146405,
+              "pairs": 9843591,
+              "d_max": 1855
+            },
+            "resolution": {
+              "entities": 9254,
+              "edges": 119795,
+              "pairs": 21179677,
+              "d_max": 3012
+            },
+            "section": {
+              "entities": 1862,
+              "edges": 41041,
+              "pairs": 3820987,
+              "d_max": 983
+            },
+            "easy": {
+              "entities": 70,
+              "edges": 9234,
+              "pairs": 3947815,
+              "d_max": 1717
+            }
+          },
+          "total_pairs": 38792070,
+          "easy_states": {
+            "active": 4391,
+            "stale": 4843
+          },
+          "easy_exempt": 0,
+          "easy_vector_pairs": 3947815
+        },
+        "ccr": {
+          "naive": {
+            "Tdoc": {
+              "population": 123677,
+              "covered": 26929,
+              "ccr": 0.782263
+            },
+            "Resolution": {
+              "population": 24710,
+              "covered": 9254,
+              "ccr": 0.625496
+            },
+            "Section": {
+              "population": 3942,
+              "covered": 1862,
+              "ccr": 0.527651
+            },
+            "Meeting": {
+              "population": 60,
+              "covered": 58,
+              "ccr": 0.033333
+            },
+            "AgendaItem": {
+              "population": 6439,
+              "covered": 438,
+              "ccr": 0.931977
+            },
+            "Spec": {
+              "population": 127,
+              "covered": 70,
+              "ccr": 0.448819
+            },
+            "CR": {
+              "population": 10715,
+              "covered": 4382,
+              "ccr": 0.591041
+            }
+          },
+          "states": {
+            "active": 4391,
+            "stale": 4843,
+            "candidate": 651777,
+            "provisional": 238
+          },
+          "cr_dual": {
+            "cr_pop": 10715,
+            "dual": 10671
+          },
+          "ts_points": 2070,
+          "pairs": {
+            "kg": 996,
+            "embedded": 825,
+            "unembedded": 171,
+            "embedded_only": 0
+          }
+        }
+      }
+    }
+  ]
+}

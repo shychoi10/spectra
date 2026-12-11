@@ -1,0 +1,203 @@
+@prefix sh:    <http://www.w3.org/ns/shacl#> .
+@prefix email: <https://w3id.org/spectra/email#> .
+@prefix foaf:  <http://xmlns.com/foaf/0.1/> .
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dc:    <http://purl.org/dc/elements/1.1/> .
+
+<https://w3id.org/spectra/email/shapes> a owl:Ontology ;
+    dc:title "SPECTRA Email Layer SHACL Shapes for email ontology v1.1.1"@en ;
+    dc:date "2026-07-01" ;
+    owl:versionInfo "1.1.1" ;
+    owl:versionIRI <https://w3id.org/spectra/email/shapes/1.1.1> ;
+    owl:priorVersion <https://w3id.org/spectra/email/shapes/1.1.0> ;
+    owl:imports <https://w3id.org/spectra/email/1.1.1> ;
+    rdfs:comment "SHACL shapes for the matching email ontology version. Constraints cover EmailThread, EmailMessage and Delegate; Neo4j ANCHORS are checked by the E-1 loaders. These shapes import only the email ontology and preserve the independent core schema."@en .
+
+# =============================================================================
+# SPECTRA Email Layer SHACL Shapes
+# =============================================================================
+# Scope: data-integrity constraints for the E-structure classes — EmailThread,
+#        EmailMessage, Delegate — of the email deliberation layer.
+#
+# Namespace: https://w3id.org/spectra/email# (matches email-ontology.ttl).
+#
+# NOT covered by SHACL (by design):
+# - The anchor managed object (E<->D bridge). It is a Neo4j edge
+#   (E)-[:ANCHORS {6 fields}]->(D), NOT an RDF triple, so its 6-field / state-enum
+#   / relevance-range constraints are enforced by explicit runtime checks in the
+#   loader under scripts/tsg/RAN/email/, including optimized Python execution.
+#   These RDF shapes validate the email nodes separately.
+#   This includes the Delegate->Contact correspondence (channel 'contact'): it is
+#   an anchor like any other, never an owl:sameAs triple, so that ANCHORS remains
+#   the single relationship type crossing the E/D boundary.
+# - worksFor (Delegate -> foaf:Organization): ABox-conservative reconcile,
+#   optional, left unconstrained.
+#
+# Cardinalities define the thread and message structure:
+#   hasMessage 1..*, inThread 1..1, sentBy 1..1.
+#
+# Validation: pySHACL or equivalent, against the Neo4j-exported / loader-built
+# ABox for the E structure classes. The bootstrap email.p0.shacl gate executes
+# every shape on a closed thread/message/delegate RDF projection, using the
+# exact E-1 loader property mapping before database writes.
+#
+# v1.1.1 changelog vs 1.1.0 (PATCH):
+# - Clarify the reserved companySurface extension and runtime ANCHORS checks.
+# - Classes, properties and structural constraints retain their existing meaning.
+#
+# v1.1.0 changelog vs 1.0.0 (MINOR):
+# - EmailMessageShape: email:messageIndex property shape (xsd:integer,
+#   sh:minInclusive 0, sh:maxCount 1). No sh:minCount: graphs loaded before the
+#   message key moved off the thread position carry no messageIndex, and
+#   requiring it would fail every such message on a property that is ordering
+#   only, not identity.
+# - Header: tracks email ontology 1.1.0 (owl:imports email/1.1.0).
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# EmailThread Shape
+# -----------------------------------------------------------------------------
+email:EmailThreadShape a sh:NodeShape ;
+    sh:targetClass email:EmailThread ;
+    rdfs:comment "A deliberation thread has at least one message and a canonical thread key. Normalization preserves canonical thread boundaries."@en ;
+    sh:property [
+        sh:path email:hasMessage ;
+        sh:class email:EmailMessage ;
+        sh:minCount 1 ;
+        sh:message "EmailThread must have at least one message (hasMessage 1..*)" ;
+    ] ;
+    sh:property [
+        sh:path email:threadKey ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "EmailThread must have exactly one threadKey" ;
+    ] ;
+    sh:property [
+        sh:path email:subject ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:message "EmailThread subject is a single string if present" ;
+    ] ;
+    sh:property [
+        sh:path email:totalMessages ;
+        sh:datatype xsd:integer ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "EmailThread must have exactly one totalMessages count" ;
+    ] ;
+    sh:property [
+        sh:path email:earliestDate ;
+        sh:datatype xsd:dateTime ;
+        sh:maxCount 1 ;
+        sh:message "EmailThread earliestDate is a single dateTime if present" ;
+    ] ;
+    sh:property [
+        sh:path email:latestDate ;
+        sh:datatype xsd:dateTime ;
+        sh:maxCount 1 ;
+        sh:message "EmailThread latestDate is a single dateTime if present" ;
+    ] ;
+    sh:property [
+        sh:path email:participantCount ;
+        sh:datatype xsd:integer ;
+        sh:maxCount 1 ;
+        sh:message "EmailThread participantCount is a single integer if present" ;
+    ] ;
+    sh:property [
+        sh:path email:overmergeSuspect ;
+        sh:datatype xsd:boolean ;
+        sh:maxCount 1 ;
+        sh:message "overmergeSuspect is an advisory boolean flag (single value if present)" ;
+    ] .
+
+# -----------------------------------------------------------------------------
+# EmailMessage Shape
+# -----------------------------------------------------------------------------
+email:EmailMessageShape a sh:NodeShape ;
+    sh:targetClass email:EmailMessage ;
+    rdfs:comment "A message belongs to exactly one thread and has exactly one sender (Delegate). Sender present on 100% of RAN1 messages."@en ;
+    sh:property [
+        sh:path email:inThread ;
+        sh:class email:EmailThread ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "EmailMessage must belong to exactly one thread (inThread 1..1)" ;
+    ] ;
+    sh:property [
+        sh:path email:sentBy ;
+        sh:class email:Delegate ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "EmailMessage must have exactly one sender (sentBy 1..1)" ;
+    ] ;
+    sh:property [
+        sh:path email:messageId ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "EmailMessage must have exactly one messageId" ;
+    ] ;
+    sh:property [
+        sh:path email:archiveCode ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "EmailMessage must have exactly one archiveCode" ;
+    ] ;
+    sh:property [
+        sh:path email:sentDate ;
+        sh:datatype xsd:dateTime ;
+        sh:maxCount 1 ;
+        sh:message "EmailMessage sentDate is a single dateTime if present" ;
+    ] ;
+    sh:property [
+        sh:path email:subject ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:message "EmailMessage subject is a single string if present" ;
+    ] ;
+    sh:property [
+        sh:path email:roundNum ;
+        sh:datatype xsd:integer ;
+        sh:maxCount 1 ;
+        sh:message "roundNum is an advisory ordering integer (single value if present; partial coverage)" ;
+    ] ;
+    sh:property [
+        sh:path email:messageIndex ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 0 ;
+        sh:maxCount 1 ;
+        sh:message "messageIndex is a single non-negative integer if present (zero-based position inside the thread; ordering only, not identity)" ;
+    ] .
+
+# -----------------------------------------------------------------------------
+# Delegate Shape
+# -----------------------------------------------------------------------------
+email:DelegateShape a sh:NodeShape ;
+    sh:targetClass email:Delegate ;
+    rdfs:comment "A delegate has a stable id and a normalized name surface (sender email is 100% masked). Correspondence to a core-ontology Contact is NOT an RDF triple on this node: it is carried by a contact-channel anchor edge and is therefore out of SHACL scope (see the header note on the anchor managed object)."@en ;
+    sh:property [
+        sh:path email:delegateId ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "Delegate must have exactly one delegateId" ;
+    ] ;
+    sh:property [
+        sh:path email:nameSurface ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "Delegate must have exactly one nameSurface (sole identity key under masking)" ;
+    ] ;
+    # Reserved source-backed extension: current E-0/E-1 emits no company surface.
+    sh:property [
+        sh:path email:companySurface ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:message "Delegate companySurface is a single string if present" ;
+    ] .

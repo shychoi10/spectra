@@ -1,0 +1,608 @@
+{
+  "metadata": {
+    "version": "1.0.0",
+    "wg": "RAN5",
+    "source_boundary": "curated-v1",
+    "global_groups": [
+      "codebook_typeII",
+      "codebook_typeI",
+      "tci_state",
+      "tci_unified",
+      "tci_pdcch_candidate",
+      "control_resource_set",
+      "bfd_bfr",
+      "bfd_bfr_scell",
+      "bfd_bfr_multi_set",
+      "ltm",
+      "ltm_nrdc"
+    ],
+    "description": "RAN5 수동 도메인 원천. 추출 용어·절 목록은 Section/CR/TR 생산자가 재생성한다.",
+    "provenance": {
+      "reviewed_snapshot_sha256": "ac55f9f521b1b0ec514aea195614f15ddbe5cbd6b91ad8d07ab87a1f778d4718",
+      "reviewed_snapshot_path": "ontology/config/tsg/RAN/formal/RAN5/domain_synonyms.json",
+      "policy": "04 writes only ts_terms/related_sections for existing groups. Other authored fields are retained. Expanded terms/sections are omitted: current domain_keywords are read at build time and fresh Section/CR/TR outputs extend them. F-2.1 groups retain the immutable authored entry, verified equal to the reviewed snapshot. Global groups refer to the unchanged shared curated base. Automatically discovered phase-5-tr entries are regenerated.",
+      "global_source": {
+        "path": "ontology/config/domain_synonyms_base.json",
+        "sha256": "ae55567dbf8a180bacf031397a7ddacc1662530bc6927ffcd64daf2d8eb76825"
+      },
+      "groups": {
+        "test_environment": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/test_environment",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/test_environment"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "UE_RF_FR1_conformance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/UE_RF_FR1_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/UE_RF_FR1_conformance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "UE_RF_FR2_conformance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/UE_RF_FR2_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/UE_RF_FR2_conformance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "UE_RF_interworking_conformance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/UE_RF_interworking_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/UE_RF_interworking_conformance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "UE_performance_conformance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/UE_performance_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/UE_performance_conformance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "UE_NTN_conformance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/UE_NTN_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/UE_NTN_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/new_domain_keywords/UE_NTN_conformance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "UE_signalling_conformance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/UE_signalling_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/UE_signalling_conformance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "UE_TSS_TP_conformance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/UE_TSS_TP_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/UE_TSS_TP_conformance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "UE_RRM_conformance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/UE_RRM_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/UE_RRM_conformance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "MO_positioning_performance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/MO_positioning_performance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/MO_positioning_performance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/new_domain_keywords/MO_positioning_performance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "EN_DC_conformance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/EN_DC_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/EN_DC_conformance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "CA_conformance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/CA_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/CA_conformance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "V2X_sidelink_conformance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/V2X_sidelink_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/V2X_sidelink_conformance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "positioning_conformance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/positioning_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/positioning_conformance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "RedCap_conformance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/RedCap_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/RedCap_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/new_domain_keywords/RedCap_conformance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "NR_U_CCA_conformance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/NR_U_CCA_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/NR_U_CCA_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/new_domain_keywords/NR_U_CCA_conformance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "MBS_conformance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/MBS_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/MBS_conformance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "IMS_voice_conformance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/IMS_voice_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/IMS_voice_conformance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "MIMO_OTA_conformance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/MIMO_OTA_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/MIMO_OTA_conformance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "DRX_power_saving_conformance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/DRX_power_saving_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/DRX_power_saving_conformance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "ATG_aerial_conformance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/ATG_aerial_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/ATG_aerial_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/new_domain_keywords/ATG_aerial_conformance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "SDT_conformance": {
+          "kind": "authored-fields-and-declared-keywords",
+          "retained_fields": [
+            "description",
+            "context",
+            "source",
+            "korean"
+          ],
+          "term_sources": [
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/section_domain_keywords/SDT_conformance",
+            "ontology/config/tsg/RAN/formal/RAN5/domain_keywords.json#/text_domain_keywords/SDT_conformance"
+          ],
+          "section_source": "fresh Phase-3 Section mapping; no historical expanded references copied"
+        },
+        "ue_rf_conformance": {
+          "kind": "authored-body-alias",
+          "commit": "f97061da3ecac577f937adf68ab1de3de202838b",
+          "path": "ontology/config/tsg/RAN/formal/RAN5/domain_synonyms.json",
+          "pointer": "/synonyms/ue_rf_conformance",
+          "evidence": "F-2.1 metadata enhancement_log declares the authored group; current entry equals that immutable entry.",
+          "entry_sha256": "ddb3de1a4e70ac0371dd3a1b9bcd3245aa743b858be07ddcab5fedaca489efbf",
+          "historical_path_components": [
+            "ontology",
+            "config",
+            "RAN5",
+            "domain_synonyms.json"
+          ]
+        },
+        "ue_rrm_conformance": {
+          "kind": "authored-body-alias",
+          "commit": "f97061da3ecac577f937adf68ab1de3de202838b",
+          "path": "ontology/config/tsg/RAN/formal/RAN5/domain_synonyms.json",
+          "pointer": "/synonyms/ue_rrm_conformance",
+          "evidence": "F-2.1 metadata enhancement_log declares the authored group; current entry equals that immutable entry.",
+          "entry_sha256": "01eb91da880b803a3685183eac69433b082a47d307728d3fa9ec9dce7349e525",
+          "historical_path_components": [
+            "ontology",
+            "config",
+            "RAN5",
+            "domain_synonyms.json"
+          ]
+        },
+        "protocol_conformance": {
+          "kind": "authored-body-alias",
+          "commit": "f97061da3ecac577f937adf68ab1de3de202838b",
+          "path": "ontology/config/tsg/RAN/formal/RAN5/domain_synonyms.json",
+          "pointer": "/synonyms/protocol_conformance",
+          "evidence": "F-2.1 metadata enhancement_log declares the authored group; current entry equals that immutable entry.",
+          "entry_sha256": "c8089cec0f22fb6e1ceb37bd1cecc8d3340c71e5606ed3277c2d235c1f34fdd2",
+          "historical_path_components": [
+            "ontology",
+            "config",
+            "RAN5",
+            "domain_synonyms.json"
+          ]
+        },
+        "bs_rf_conformance": {
+          "kind": "authored-body-alias",
+          "commit": "f97061da3ecac577f937adf68ab1de3de202838b",
+          "path": "ontology/config/tsg/RAN/formal/RAN5/domain_synonyms.json",
+          "pointer": "/synonyms/bs_rf_conformance",
+          "evidence": "F-2.1 metadata enhancement_log declares the authored group; current entry equals that immutable entry.",
+          "entry_sha256": "e6d55c445f94cd4abd9aea7cd533ab4ddb18cbcc2c0d9ec4ea6bd5c4986857d9",
+          "historical_path_components": [
+            "ontology",
+            "config",
+            "RAN5",
+            "domain_synonyms.json"
+          ]
+        }
+      },
+      "commit_path_coordinates": "For commit-based entries, path is the current repository coordinate; join historical_path_components with a slash to locate the original entry at commit. The authored entry SHA and JSON pointer remain unchanged."
+    }
+  },
+  "synonyms": {
+    "test_environment": {
+      "description": "UE 공통 테스트 환경, reference condition, 테스트 절차 (38.508/509)",
+      "context": "UE conformance test common environment — specified in 38.508-1 (common test env), 38.508-2 (ICS proforma), 38.509 (test functions)",
+      "source": "original",
+      "korean": "UE 공통 테스트 환경 및 테스트 함수"
+    },
+    "UE_RF_FR1_conformance": {
+      "description": "FR1 UE RF 송수신 conformance 테스트 (38.521-1)",
+      "context": "FR1 UE RF conformance test — 38.521-1 covers operating bands, Tx/Rx characteristics, MPR/ACLR/EVM for sub-6GHz",
+      "source": "original",
+      "korean": "FR1 UE RF 적합성 시험"
+    },
+    "UE_RF_FR2_conformance": {
+      "description": "FR2 mmWave UE RF conformance (OTA 기반) (38.521-2)",
+      "context": "FR2 UE RF conformance test — 38.521-2, OTA measurement with EIRP/EIS/TRP at 24.25–52.6 GHz",
+      "source": "original",
+      "korean": "FR2 밀리미터파 UE RF 적합성 시험"
+    },
+    "UE_RF_interworking_conformance": {
+      "description": "FR1+FR2 interworking / EN-DC / MR-DC RF conformance (38.521-3)",
+      "context": "UE RF interworking between FR1 & FR2 — 38.521-3, EN-DC/NR-DC combinations, MSD",
+      "source": "original",
+      "korean": "FR1+FR2 상호연동 RF 적합성 (DC)"
+    },
+    "UE_performance_conformance": {
+      "description": "UE demodulation / CSI reporting performance conformance (38.521-4)",
+      "context": "UE performance conformance — 38.521-4, PDSCH/PDCCH/PBCH demod BLER, CSI reporting accuracy",
+      "source": "original",
+      "korean": "UE 복조 및 CSI 보고 성능 적합성"
+    },
+    "UE_NTN_conformance": {
+      "description": "NR NTN / satellite UE conformance test (38.521-5, 38.561)",
+      "context": "NR NTN UE conformance — 38.521-5 (UE satellite access RF), 38.561 (NR NTN UE TRP/TRS handheld)",
+      "source": "original",
+      "korean": "NR NTN / 위성 접속 UE 적합성 시험"
+    },
+    "UE_signalling_conformance": {
+      "description": "NR UE signalling conformance test (38.523-1)",
+      "context": "NR UE signalling conformance — 38.523-1, idle/inactive/connected procedures, L2/RRC/NAS/MM/SM test cases",
+      "source": "original",
+      "korean": "NR UE 시그널링 적합성 시험"
+    },
+    "UE_TSS_TP_conformance": {
+      "description": "Test Suite Structure / Test Purposes / TTCN for signalling conformance (38.523-3)",
+      "context": "Test Suites for signalling conformance — 38.523-3, TSS&TP (Test Suite Structure & Test Purposes), TTCN-3, IXIT",
+      "source": "original",
+      "korean": "시그널링 적합성 테스트 수트 구조 / TTCN"
+    },
+    "UE_RRM_conformance": {
+      "description": "UE RRM conformance — RRC_IDLE/INACTIVE/CONNECTED 이동성, 측정, timing (38.533, 38.522)",
+      "context": "UE RRM conformance — 38.533 (mobility, measurement period/accuracy, timing), 38.522 (recommended test applicability).",
+      "source": "original",
+      "korean": "UE 무선 자원 관리(RRM) 적합성 시험"
+    },
+    "MO_positioning_performance": {
+      "description": "MIMO OTA Performance (FR1/FR2) — 핸드셋 성능 평가 (38.551)",
+      "context": "MIMO OTA performance — 38.551, MPAC method, TRP/TRS evaluation for handheld devices",
+      "source": "original",
+      "korean": "MIMO OTA 성능 시험"
+    },
+    "EN_DC_conformance": {
+      "description": "EN-DC (LTE anchor + NR) 전용 test procedure / cell configuration",
+      "context": "EN-DC test — 38.533 ch.4–5 (EN-DC FR1/FR2 RRM), 38.521-3 EN-DC RF, cell config mapping",
+      "source": "original",
+      "korean": "EN-DC 적합성 시험"
+    },
+    "CA_conformance": {
+      "description": "Carrier Aggregation 전용 test (operating band, CBW, TX power, demod, CSI for CA)",
+      "context": "CA conformance — 38.521-1/-2/-3/-4 'for CA' suffix sections, band combination testing",
+      "source": "original",
+      "korean": "반송파 집성 적합성 시험"
+    },
+    "V2X_sidelink_conformance": {
+      "description": "V2X / NR sidelink / PC5 conformance test",
+      "context": "V2X / NR sidelink conformance — 38.521-1 V2X RF, 38.533 ch.9 sidelink RRM, 38.523-1 SL signalling",
+      "source": "original",
+      "korean": "V2X / NR 사이드링크 적합성 시험"
+    },
+    "positioning_conformance": {
+      "description": "UE positioning conformance test (PRS/SRS/TDOA/AoD/AoA)",
+      "context": "UE positioning conformance — 38.509 positioning test mode, test cases use DL-TDOA/UL-TDOA/Multi-RTT",
+      "source": "original",
+      "korean": "UE 측위 적합성 시험"
+    },
+    "RedCap_conformance": {
+      "description": "RedCap / eRedCap UE conformance test (Rel-17/18)",
+      "context": "RedCap UE conformance — 38.533 ch.16–18 (RedCap RRM FR1/FR2/inter-RAT), 38.521-1 '(e)RedCap' subsections",
+      "source": "original",
+      "korean": "RedCap(축소 기능) UE 적합성 시험"
+    },
+    "NR_U_CCA_conformance": {
+      "description": "NR Unlicensed / Shared Spectrum CCA conformance (Rel-16/17)",
+      "context": "NR-U / Shared Spectrum CCA — 38.533 ch.10–13 (EN-DC/SA tests under CCA), 38.523-1 NR Shared Spectrum idle mode",
+      "source": "original",
+      "korean": "NR 비면허 / 공유 스펙트럼 CCA 적합성"
+    },
+    "MBS_conformance": {
+      "description": "MBS (Multicast/Broadcast Services) conformance",
+      "context": "MBS conformance — 38.509 MBMS Packet Counter reporting, 38.523-1 MBS test cases (sparse in RAN5)",
+      "source": "original",
+      "korean": "멀티캐스트/방송 서비스 적합성"
+    },
+    "IMS_voice_conformance": {
+      "description": "IMS VoNR 음성 conformance",
+      "context": "IMS/VoNR conformance — covered partially in 38.523-1 (NR voice test cases)",
+      "source": "original",
+      "korean": "IMS VoNR 음성 적합성"
+    },
+    "MIMO_OTA_conformance": {
+      "description": "MIMO OTA 시험 방법 / anechoic chamber measurement",
+      "context": "MIMO OTA conformance methodology — overlaps with MO_positioning_performance (38.551)",
+      "source": "original",
+      "korean": "MIMO OTA 시험"
+    },
+    "DRX_power_saving_conformance": {
+      "description": "DRX / cell DTX / UE 전력 절감 test 설정",
+      "context": "DRX/power saving test configurations — 38.533 Annex A.5 (reference DRX), A.17 (cell DTX reference)",
+      "source": "original",
+      "korean": "DRX / 네트워크 에너지 절감 시험 설정"
+    },
+    "ATG_aerial_conformance": {
+      "description": "ATG (Air-to-Ground) / Aerial UE / UAV conformance test",
+      "context": "ATG/Aerial UE conformance — 38.533 ch.19, 38.523-1 §6.8 Air To Ground, 38.521-1 ATG operating bands",
+      "source": "original",
+      "korean": "ATG / 항공 UE 적합성"
+    },
+    "SDT_conformance": {
+      "description": "Small Data Transmission conformance (CG-SDT / RA-SDT)",
+      "context": "SDT conformance — covered in 38.523-1 RRC_INACTIVE UE procedures",
+      "source": "original",
+      "korean": "소량 데이터 전송 적합성"
+    },
+    "ue_rf_conformance": {
+      "description": "UE RF conformance test (RAN5 — 38.521-1)",
+      "ts_terms": [
+        "UE RF conformance",
+        "TX power conformance",
+        "RX sensitivity conformance",
+        "spurious emission conformance"
+      ],
+      "related_sections": [
+        "38.521-1"
+      ],
+      "context": "UE RF conformance test procedure (per 38.101-1 requirements)."
+    },
+    "ue_rrm_conformance": {
+      "description": "UE RRM conformance test (RAN5 — 38.533)",
+      "ts_terms": [
+        "UE RRM conformance",
+        "handover delay test",
+        "measurement test",
+        "BFD test"
+      ],
+      "related_sections": [
+        "38.533"
+      ],
+      "context": "UE RRM conformance test (per 38.133 requirements)."
+    },
+    "protocol_conformance": {
+      "description": "UE protocol conformance test (RAN5 — 38.523-1)",
+      "ts_terms": [
+        "protocol conformance",
+        "RRC test",
+        "MAC test",
+        "PDCP test",
+        "NAS test"
+      ],
+      "related_sections": [
+        "38.523-1"
+      ],
+      "context": "UE protocol conformance test (RRC/MAC/PDCP/NAS)."
+    },
+    "bs_rf_conformance": {
+      "description": "BS RF conformance test (RAN5 — 38.141-1 / 38.141-2)",
+      "ts_terms": [
+        "BS RF conformance",
+        "conducted test",
+        "radiated test",
+        "BS test"
+      ],
+      "related_sections": [
+        "38.141-1",
+        "38.141-2"
+      ],
+      "context": "BS RF conformance test (conducted 38.141-1 / radiated 38.141-2)."
+    }
+  },
+  "spec_mappings": {
+    "38.508-1": "Common test environment — 모든 conformance test 공통 환경/reference config",
+    "38.508-2": "UE conformance test ICS proforma",
+    "38.509": "UE special conformance test functions (test loop, UBF, UPLF 등)",
+    "38.521-1": "UE RF conformance (FR1) — Tx/Rx characteristics, MPR/ACLR/EVM",
+    "38.521-2": "UE RF conformance (FR2) — mmWave OTA EIRP/EIS/TRP",
+    "38.521-3": "UE RF conformance (FR1+FR2 interworking, EN-DC/NR-DC)",
+    "38.521-4": "UE performance conformance — demodulation + CSI reporting",
+    "38.521-5": "UE RF conformance for NR Satellite Access (NTN)",
+    "38.522": "Recommended test case applicability (RF/RRM/NTN)",
+    "38.523-1": "NR UE signalling conformance test suite (NR sig TC)",
+    "38.523-2": "NR UE signalling ICS proforma (Rel-17+)",
+    "38.523-3": "Test suites for NR UE signalling conformance (TSS&TP, TTCN-3)",
+    "38.533": "NR UE RRM conformance — mobility, measurement accuracy, timing",
+    "38.551": "MO positioning performance test (MIMO OTA MPAC)",
+    "38.561": "NR NTN UE conformance test (handheld UE TRP/TRS)"
+  },
+  "work_item_mappings": {}
+}

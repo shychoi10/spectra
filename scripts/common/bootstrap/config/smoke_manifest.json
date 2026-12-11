@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "id": "ran1-bounded-adoption",
+  "scope": "Pinned TS38.211, RAN1#115 metadata/report and one TDoc body, one CR pack, one TR and one email message; representative Phase-0 through Phase-11 and E0 through E5 paths. Component checks, actual full-CQ results and required review inputs remain distinct.",
+  "inputs": [
+    {
+      "wg": "RAN1",
+      "spec": "38.211",
+      "release": "Rel-19",
+      "version": "19.5.0",
+      "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.211/38211-j50.zip",
+      "bytes": 1249041,
+      "sha256": "9884e06d1991484ae295f1b9073870c6c2b1c82de32af3b2d9e0d974fcc1e0d7",
+      "docx_member": "38211-j50.docx"
+    }
+  ],
+  "provenance": "Official version URLs and measured size/SHA pins. Message identity and parsed content use a canonical SHA; observed transport SHA is recorded separately. Every new work copy receives its own inputs; raw content and generated databases are never bundled.",
+  "formal_samples": {
+    "wg": "RAN1",
+    "meeting": "TSGR1_115",
+    "meeting_id": "RAN1#115",
+    "inputs": [
+      {
+        "kind": "meeting_list",
+        "url": "https://www.3gpp.org/ftp/tsg_ran/WG1_RL1/TSGR1_115/Docs/TDoc_List_Meeting_RAN1%23115.xlsx",
+        "bytes": 425997,
+        "sha256": "19012f37570ad7adfef31c1f297ac5e87ac353261d95a9123ae2cc16b2cbffe5",
+        "source_path": "data/corpus/tsg/RAN/formal/meetings/RAN1/source/TSGR1_115/Docs/TDoc_List_Meeting_RAN1#115.xlsx"
+      },
+      {
+        "kind": "tdoc",
+        "url": "https://www.3gpp.org/ftp/tsg_ran/WG1_RL1/TSGR1_115/Docs/R1-2311456.zip",
+        "bytes": 133414,
+        "sha256": "bac14678b4a0e3aba1e1ab64ee97d887acb812ce9e83345570f8db92f17ed945",
+        "source_path": "data/corpus/tsg/RAN/formal/meetings/RAN1/source/TSGR1_115/Docs/R1-2311456.zip",
+        "docx_member": "R1-2311456 Maintenance on SL positioning reference signal.docx",
+        "tdoc_number": "R1-2311456"
+      },
+      {
+        "kind": "report",
+        "url": "https://www.3gpp.org/ftp/tsg_ran/WG1_RL1/TSGR1_115/Report/Final_Minutes_report_RAN1%23115_v100.zip",
+        "bytes": 1909298,
+        "sha256": "31ade42ee4e72e52714c869a390450adea2a744223ca5599add8b1c2917cf89c",
+        "source_path": "data/corpus/tsg/RAN/formal/meetings/RAN1/source/TSGR1_115/Report/Final_Minutes_report_RAN1#115_v100.zip",
+        "docx_member": "Final_Minutes_report_RAN1#115_v100.docx"
+      },
+      {
+        "kind": "cr",
+        "url": "https://www.3gpp.org/ftp/tsg_ran/TSG_RAN/TSGR_102/Docs/RP-233707.zip",
+        "bytes": 134116,
+        "sha256": "478e0121094de6445147bd0d3892fef5b00eecd54fa852a9ce26eacfef32e28f",
+        "source_path": "data/corpus/tsg/RAN/formal/change-requests/RAN1/source/Rel-18/TSG/RP-233707.zip"
+      },
+      {
+        "kind": "tr",
+        "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.867/38867-i00.zip",
+        "bytes": 246377,
+        "sha256": "0e4f3a5dce29fe8320e7469dcacf7bdec33c1d26b74b9c2520f0a48fcf45db71",
+        "source_path": "data/corpus/tsg/RAN/formal/TR/RAN1/source/38.867/38867-i00.zip",
+        "docx_member": "38867-i00.docx"
+      }
+    ]
+  },
+  "email": {
+    "wg": "RAN1",
+    "messages": [
+      {
+        "wg": "RAN1",
+        "archive_code": "2311C",
+        "msg_id": "88b80529.2311C",
+        "detail_url": "https://list.etsi.org/scripts/wa.exe?A2=3GPP_TSG_RAN_WG1;88b80529.2311C&S=",
+        "detail_sha256": "654c71545049bd877883fc0a67b6414812b1f5e26b1d98a4be4d60ace6091600",
+        "detail_bytes": 84718,
+        "body_url": "https://list.etsi.org/scripts/wa.exe?A3=ind2311C&L=3GPP_TSG_RAN_WG1&E=quoted-printable&P=7647453&B=--_000_DM6PR10MB43457C8223EEEB2C3E638C97EBB1ADM6PR10MB4345namp_&T=text%2Fplain;%20charset=WINDOWS-1252&header=1",
+        "body_sha256": "16f25a5a281f26ff82667fd20f699d5d918a3ef6e63b38239dadf91e28eaeee3",
+        "body_bytes": 42861,
+        "body_encoding": "ISO-8859-1",
+        "canonical_sha256": "a286c47efd6c1bad8eab57663f0c881784dadfc291b56675f9de5ba84cca0ec6"
+      }
+    ]
+  },
+  "updates": {
+    "meeting": "RAN1#115",
+    "ts": "38.211",
+    "version": "19.5.0"
+  }
+}

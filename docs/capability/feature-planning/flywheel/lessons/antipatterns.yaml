@@ -1,0 +1,214 @@
+# feature-planning 안티패턴 (회귀한 fix, 그리고 회귀할 뻔한 것)
+#
+# 레시피가 한 번 통했다는 것은 그 레시피가 옳다는 증거가 아닙니다. 이 파일은 통했다고
+# 기록된 fix 가 나중에 무너진 사례를 남깁니다. 무너진 fix 를 지우면 다음 회전이 같은
+# 레시피를 다시 신뢰합니다.
+#
+# 등록 규약
+# - 회귀 확인 즉시 AP-{3자리} 등재 + 해당 recipe 의 times_regressed 증가 + status experimental 강등.
+# - 회귀는 아니지만 하마터면 걸릴 뻔한 것은 near_misses 에 NM-{3자리} 로 남깁니다.
+# - 승급(experimental → active)은 회귀 0건 ∧ 3 cycle 이상 재사용된 뒤에만.
+
+schema_version: "1.0"
+last_updated: "2026-08-29"
+id_prefix: "FP-AP-"
+total_antipatterns: 4
+
+antipatterns:
+  - id: FP-AP-001
+    name: "조어 금지 한 방향만 검사해 반대 방향 과번역을 통과시켰다"
+    cycle: fp-cycle-02
+    related_recipe: FP-FR-012
+    patterns: [FP-P-013, FP-P-037]
+    description: >
+      cycle-01 의 레시피는 파이프라인 조어가 본문에 서는 것을 막았고 그 검사 세 줄은 이번
+      산출물에서도 전부 통과했다. 그런데 이번 지적(FB-08)은 정확히 반대 방향이다 — 독자가 반드시
+      보아야 하는 표준 표면(MAC CE·measurement gap·candidate cell 같은 3GPP 용어)을 한국어로 옮겨
+      "오히려 알아보기 어렵다"는 것이다. 계약이 물은 것은 "금지 목록의 말이 본문에 있는가" 한
+      방향뿐이었고 "있어야 할 표준 표면이 사라졌는가"는 물음 자체가 없었다. 목록을 용어집에서
+      읽는 설계는 옳았으나 목록의 종류가 하나였고, 그 하나가 어휘 계약 전체인 것처럼 취급됐다.
+      레시피의 generality_note 는 "🟢 케이스 밖에서 선다"고 적었는데, 그 판단의 근거도 같은 한
+      방향 안에서만 성립했다.
+    mitigation: >
+      용어집에 보호 어휘(표준 표면 그대로 유지) 축을 신설하고 검사를 양방향으로 세웠다 —
+      `vocab.protected_keep_source`(보호 어휘의 한국어 대체 표기 출현) ·
+      `vocab.protected_unify`(같은 개념을 두 표기로 흔드는가) ·
+      `vocab.protected_pair_first_mention`(첫 등장 시 원어 병기) · `vocab.match_rule_declared`
+      (대조 규칙을 계약이 선언했는가). 대체 표기 목록도 용어집이 갖는다. 후속 레시피 FP-FR-032.
+    status: open
+    closure_condition: >
+      보호 어휘 방향으로 외부 검수 지적이 0건인 회전이 3회 누적될 때까지 experimental 유지.
+
+  - id: FP-AP-002
+    name: "주체 태그를 형식으로만 검사해 같은 예시(MAC)로 두 회전 연속 오배정이 나갔다"
+    cycle: fp-cycle-02
+    related_recipe: FP-FR-017
+    patterns: [FP-P-018, FP-P-038]
+    description: >
+      cycle-01 이 세운 세 검사(`actor.tag_present` · `actor.tag_vocabulary` ·
+      `actor.axis_correspondence`)는 이번 산출물에서 전부 통과했는데 같은 지적이 같은 예시(MAC)로
+      다시 왔다(FB-09·FB-13). 세 검사가 읽은 값은 태그의 존재·계약 어휘 소속·소관 축 대응이고,
+      셋 다 생성기가 자기 입력(축 스키마와 spec 번호)에서 만든 값이다 — 산출물이 계약을 지켰는가가
+      아니라 생성기가 자기 입력을 옮겼는가를 물은 것이라 FP-R25 의 동어반복 형태다. 레시피가
+      스스로 "태그가 근거 문장의 규범 주어와 일치하는지는 기계 판정 대상이 아니다"를 known_gaps 로
+      공시했고, 그 공시가 회귀를 정당화하는 알리바이로 쓰였다 — 공시된 갭은 갭이 아닌 것이 아니다.
+    mitigation: >
+      `actor.cue_in_evidence_body` 를 세워 태그를 근거 body 의 규범 주어 cue 와 대조한다. 대조
+      원본은 생성기가 쓰지 않은 자료(회수 hit 본문)여서 판정이 생성기 입력 밖에 선다. 후속 레시피
+      FP-FR-033, 상위 규칙 FP-R25.
+    status: open
+    closure_condition: >
+      주체 배정 지적이 0건인 회전이 3회 누적되고, 그중 최소 1회는 LTM 밖 feature 여야 한다.
+
+  - id: FP-AP-003
+    name: "release 를 묶음 단위로만 세어 묶음 안 한 행의 오귀속이 통과했다"
+    cycle: fp-cycle-02
+    related_recipe: FP-FR-014
+    patterns: [FP-P-015, FP-P-039]
+    description: >
+      cycle-01 의 세 검사는 서술 단위(묶음) 안에 release 접사가 2종 이상 섞였는가, 기본→확장
+      순서인가, 무접사 인용에 미특정 표기가 붙었는가를 봤고 전부 통과했다. 이번 지적(FB-10)은
+      묶음이 아니라 행이다 — 묶음의 release 선언은 Rel-18 로 옳았고, 그 안의 한 행이 이름으로
+      `-r19` 를 말하는 식별자(`LTM-NZP-CSI-RS-ResourceSet-r19`)를 설명하면서 Rel-18 로 적혀 있었다.
+      분모가 묶음이라 행의 오귀속은 애초에 검사 대상이 아니었고, 검사가 있었다는 사실이 그 사각을
+      가렸다.
+    mitigation: >
+      행 단위로 세 검사를 세웠다 — `release.row_own_evidence`(행의 release 주장이 그 행 자신의
+      근거를 갖는가) · `release.row_identifier_release`(행이 인용한 식별자 이름이 corpus 에서
+      요구하는 release 이하 묶음에 있는가) · `release.inline_label_identifier`(칸 안 괄호 라벨이
+      같은 칸의 식별자 이름과 어긋나지 않는가). 대조 원본은 `release_registry.py` 가 corpus 에서
+      수확한 식별자 이름 6,349종으로, 생성기가 쓰지 않은 자료다. 생성기는 불일치를 자동 교정하지
+      않고 거절한다 — 자동 교정은 불일치를 다시 생성기 안으로 접어 넣어 FP-R25 로 되돌린다.
+      후속 레시피 FP-FR-034.
+    status: open
+    closure_condition: >
+      release 귀속 지적이 0건인 회전 3회. ASN.1 chunkId 접사를 release 로 읽지 않는다는 제약이
+      레지스트리 주석에 남아 있어야 한다.
+
+  - id: FP-AP-004
+    name: "완료 조건 블록의 실재만 검사해 56행이 서로 구별되지 않는 채 나갔다"
+    cycle: fp-cycle-02
+    related_recipe: FP-FR-016
+    patterns: [FP-P-017, FP-P-040]
+    description: >
+      cycle-01 은 회수 성공 축의 종결 조건 블록에 대해 실재·항목 형태·칸 어휘·성공실패 짝·두
+      독해를 검사했고 다섯 줄 전부 통과했다. 이번 지적(FB-11)은 그 블록들이 서로 구별되지 않는다는
+      것이다 — "대부분의 완료 판정 내용이 동일"해서 독자가 LTM 동작의 어느 단계 이야기인지 알 수
+      없다. 검사는 블록이 있는가·형태가 맞는가만 물었고 블록들이 서로 다른가는 묻지 않았다. 형태
+      검사는 생성기가 같은 틀로 찍어낸 행들에 대해 동어반복적으로 통과한다.
+    mitigation: >
+      `completion.anchored_to_lane_step`(각 완료 행이 절차 레인의 어느 단계에 걸리는지 명시) ·
+      `completion.rows_distinguishable`(행들이 판정 대상·관측 대상에서 실제로 갈리는가)를 세웠다.
+      후속 레시피 FP-FR-035.
+    status: open
+    closure_condition: >
+      완료 판정 지적이 0건인 회전 3회. 구별 가능성 검사는 임의 임계값 없이 완전 동일 행의 존재로만
+      판정해야 하며, 비율 컷을 도입하는 순간 teaching-to-the-test 로 되돌아간다.
+
+near_misses:
+  - id: FP-NM-001
+    name: "게이트가 필드 존재만 보고 통과 — 렌더러 빈칸을 놓침"
+    cycle: fp-cycle-00
+    related_recipe: FP-FR-003
+    description: >
+      wi_binding 블록의 키 이름이 바뀌었을 때 게이트 3종은 전부 통과했다. 게이트가 본 것은
+      필드의 존재였고, 그 필드를 소비하는 렌더러가 다른 이름을 기대해 WI 대응 근거 줄을 빈칸으로
+      낸다는 사실은 검사 대상이 아니었다. 산출물을 직접 읽어 발견했으므로 회귀로 발전하지는
+      않았으나, 발견 경로가 사람 눈이었다는 것 자체가 갭이다.
+    mitigation: >
+      대응 검사(두 곳의 집합이 일치하는가)를 계약 블록마다 두는 것. 현재는 wi_binding 한
+      블록에만 있다. 축 verdict·조인·웹 보강 블록에도 같은 형태가 필요하다.
+    status: monitoring
+
+  - id: FP-NM-002
+    name: "원장 스터디 cue 의 대조 원본이 케이스 로그에 없다 — 감사 가능성이 라이브 VDB 상태에 의존"
+    cycle: fp-cycle-00
+    related_recipe: FP-FR-007
+    description: >
+      원장 verbatim 을 전수 기계 대조하다 드러났다. 조인·회수 절의 verbatim 은 step1_bodies.json ·
+      step2_cross_layer_join.json 의 본문과 대조되지만, 스터디 절의 cue 열은 대조할 본문이 케이스
+      로그에 없다 — study_web.py role_of() 가 본문에서 뽑은 파생 span 인데 step4_study_web.json 의
+      study.trs[] 는 chunkId·role_cue 등 14키만 지속하고 body 를 남기지 않는다. 실측 미보유 행은
+      LTM_probe 534행 중 89행이다. 거짓 주장은 아니었다 — chunkId 로 Qdrant 본문을 다시 끌어와
+      role_of() 와 같은 어절 경계 정규식으로 대조하니 89/89 일치, 불일치 0건이었다(1행은 'top 초과
+      생략' 렌더 주석 행으로 데이터가 아니다).
+      그러나 그 확인은 라이브 VDB 가 그때와 같은 상태여야만 가능하다. 산출물이 나가고 나면
+      감사자는 케이스 디렉토리만으로 이 열을 검증할 수 없다.
+    mitigation: >
+      study.trs[] 에 body_span(cue 를 포함하는 좁은 원문 조각)을 지속해 대조 원본을 입력 쪽에
+      두는 것. FP-P-008(산출물은 입력의 함수) 과 같은 뿌리이며, 그때는 사람이 쓴 서술에만 지속
+      자리를 줬고 기계가 뽑은 span 의 대조 원본은 같은 규율을 받지 않았다. 로그 스키마 변경이라
+      사용자 결정 영역이다. 같은 형태(감사 대상이 지속층 밖 상태에 의존)가 한 번 더 관측되면
+      FP-AP 승격 대상이다.
+    status: monitoring
+
+  - id: FP-NM-003
+    name: "되짚기 레시피가 자기 한계를 정확히 적어 두었으나, 그 한계가 다섯 회에 걸쳐 실제로 뚫릴 때까지 아무도 그 문을 확인하지 않았다"
+    cycle: fp-cycle-03
+    related_recipe: FP-FR-018
+    description: >
+      FP-R27 의 다섯 발현은 FP-FR-018 이 세운 검사를 전부 통과했다. 그 통과는 결함이 아니다 —
+      레시피의 generality_note 가 이미 이렇게 적어 두었다: "되짚기가 판정하는 것은 '이 문장이 이
+      chunk 본문에 있다' 까지이고 '이 문장이 이 주장을 지지한다' 가 아니다." 이번에 뚫린 자리가
+      바로 그 문장이 가리키는 자리다. 그래서 이것은 레시피의 회귀(FP-AP)가 아니라 **선언된 한계가
+      실현된** 자리다.
+      near_miss 로 남기는 이유는 다른 데 있다. 한계는 두 회전 전에 적혔고 그 사이 회전 둘이 지나는
+      동안, 그 문이 실제로 열려 있는지를 확인한 절차가 없었다. 확인 경로는 외부 리뷰 다섯 건이었고
+      그때는 이미 산출물이 나간 뒤였다. 즉 저장소는 자기 갭을 정확히 알고 있었으나, **아는 갭을
+      점검 대상으로 옮기는 절차**가 없었다.
+    mitigation: >
+      선언된 🔴 한계를 다음 회전의 점검 항목으로 자동 승계하는 것 — 레시피가 한계를 적으면 그
+      문장이 곧 "이 자리를 이번 회전에 실측하라" 는 지시가 되게 한다. 실측은 그 한계가 노출되는
+      건수를 세는 것으로 족하다(이번 경우 트리 보유 chunk 18종 중 근거 기록이 트리 밖만 뜬 10종 —
+      리뷰 없이도 셀 수 있었던 수다). 저장소 필드 규약 변경이라 사용자 결정 영역이다.
+      같은 형태(선언된 한계가 점검되지 않은 채 외부에서 뚫림)가 한 번 더 관측되면 FP-AP 승격
+      대상이다.
+    status: monitoring
+
+  - id: FP-NM-004
+    name: "안쪽 말을 걷어내면서 그 자리에 우리가 새로 지은 말을 앉혔다"
+    cycle: fp-cycle-05
+    related_recipe: FP-FR-053
+    description: >
+      `회수` 를 지면에서 내리며 대체 표기로 `회수 기록` 을 골랐다. 안쪽 말 하나를 내리고 그
+      자리에 같은 부류의 말을 새로 지어 앉힌 것이다. 보호 표기 판정 행
+      (`vocab.protected_candidates_adjudicated`)이 이 표기를 미판정 후보로 잡아 붉혔고, 그래서
+      지면에는 서지 않았다.
+      near_miss 로 남기는 이유는 실패한 자리가 검사가 아니라 **수리하는 손**이기 때문이다.
+      과번역을 갚는 회전에서 가장 쉽게 나오는 손은 "우리 말을 우리 말로 바꾸는" 것이고, 그
+      손은 판정 갈래를 바꾸지 않은 채 표기만 옮긴다. 검사가 없었다면 그대로 나갔다.
+    mitigation: >
+      대체 표기를 고를 때 "이 말을 이 분야 문서에서 실제로 본 적이 있는가" 를 먼저 묻는 것 —
+      묻지 못하면 그 표기는 새 조어이고, 새 조어는 장부에 한 줄을 얻고 나서야 지면에 설 수 있다.
+      같은 형태가 한 번 더 관측되면 대체 표기 자체를 판정 대상으로 삼는 행을 세운다.
+    status: monitoring
+
+  - id: FP-NM-005
+    name: "이미 갚은 표기가 같은 회전의 다른 자리에서 되살아났다"
+    cycle: fp-cycle-05
+    related_recipe: FP-FR-055
+    description: >
+      `전수` 는 앞선 회전에서 이미 갚은 표기다. 그런데 이번 회전의 수리 중 원장 렌더러의 한
+      문장에서 다시 쓰였다(`synthesize.py:2764`). 어휘 게이트의
+      `lexicon.no_flagged_term_in_body` 가 산출물에서 잡아 되돌렸다.
+      near_miss 로 남기는 이유는, 이 되살아남이 **수리하는 회전 안에서** 일어났다는 데 있다.
+      같은 회전이 같은 부류를 갚으면서 그 부류의 표기를 새로 심었다 — 사람이 손으로 문장을
+      쓰는 한 이 자리는 계속 열려 있고, 닫는 것은 규율이 아니라 산출물 대조뿐이다.
+    mitigation: >
+      갚은 표기를 장부에 남겨 두는 것 자체가 완화책이다(`seen: 0` 항목을 지우지 않는 규약).
+      코드 대조가 아니라 산출물 대조라야 잡힌다는 사실도 같은 자리에서 확인됐다 — 이 문장은
+      렌더러 리터럴이었으므로 코드 어간을 세는 검사로는 지면에 섰는지 알 수 없었다.
+    status: monitoring
+
+policy:
+  recipe_status_lifecycle: [active, experimental, deprecated, superseded]
+  downgrade_policy: >
+    times_regressed 가 1 이상이 되는 즉시 experimental. 회귀 원인이 레시피가 아니라 적용
+    누락이었다면 그 사실을 AP 엔트리에 쓰되 강등은 유지한다 — 적용되지 않는 레시피도 결함이다.
+  upgrade_policy: >
+    회귀 0건 ∧ 서로 다른 3 cycle 이상에서 재사용 ∧ 트리거 케이스 밖에서 최소 1회 발동한
+    기록이 있을 때만 active. 세 조건은 and 이다.
+
+self_warning:
+  - "등재된 회귀 네 건은 모두 '검사가 있었고 통과했는데 같은 지적이 다시 왔다' 형태다. 검사의 존재는 그 축이 덮였다는 증거가 아니다 — 무엇을 분모로 세었는지, 그 값이 생성기 입력 밖에서 왔는지를 함께 봐야 한다."
+  - "near_miss 를 antipattern 으로 부풀리지 않는다. 둘의 차이는 산출물이 실제로 나갔는가이다."

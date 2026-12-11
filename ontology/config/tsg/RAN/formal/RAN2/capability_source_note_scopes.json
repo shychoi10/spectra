@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "wg": "RAN2",
+  "spec": "38.306",
+  "records": [
+    {
+      "sourcePath": "data/corpus/tsg/RAN/formal/TS/RAN2/source/38.306/Rel-19/38306-j20.docx",
+      "sourceSHA256": "b65e9474fd929dcf1a94cb48c643283eed69908b55a7ac48434550bf59c2b595",
+      "table": 31,
+      "sourceTableXMLSHA256": "8a00f23040050aefe14b2144dea4a0863d60127be39b5e50a0519bd427e81feb",
+      "rows": [
+        {
+          "acceptedRow": 4,
+          "nativeLabel": "voiceOverSCG-BearerEUTRA-5GC"
+        }
+      ],
+      "scopeExplanation": "The following clause NOTE concerns IMS voice over split bearer; the source row explicitly defines voice over SCG bearer in EUTRA-5GC. Other table rows define different voice capabilities.",
+      "noteSourcePlainSHA256": "b35b75c2eb59bb61184c4b835a976c41710eeddbbf450c01b3de3841535208e4"
+    }
+  ]
+}

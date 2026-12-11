@@ -1,0 +1,264 @@
+@prefix email:   <https://w3id.org/spectra/email#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix dc:      <http://purl.org/dc/elements/1.1/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix foaf:    <http://xmlns.com/foaf/0.1/> .
+@prefix prov:    <http://www.w3.org/ns/prov#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+
+# =============================================================================
+# Ontology Declaration
+# =============================================================================
+# SPECTRA Email Layer (E) — the UNSTRUCTURED deliberation layer.
+# This ontology is managed SEPARATELY from the SPECTRA core ontology (D,
+# https://w3id.org/spectra). It has its own namespace, its own SemVer chain,
+# and its own SHACL shapes (email-ontology-shapes.ttl).
+#
+# Schema independence (dual-layer anchor): adding this unstructured
+# layer does NOT alter the core ontology schema. There is intentionally NO
+# owl:imports of https://w3id.org/spectra. The only bridge to the D layer is a
+# data-level (ABox) anchor managed object — a Neo4j edge whose entity_URI string
+# references a core-ontology individual, resolved at query time — NOT a TBox
+# coupling. See the anchor documentation block below.
+# =============================================================================
+
+<https://w3id.org/spectra/email> a owl:Ontology ;
+    dc:title "SPECTRA Email Layer: An Ontology for 3GPP Standardization Email Deliberation"@en ;
+    dc:description "OWL 2 ontology modeling the unstructured deliberation layer (E) of SPECTRA: 3GPP standardization email threads, individual messages, and delegates. Deliberation email supplies the WHY/HOW behind the formal decisions modeled by the structured SPECTRA core ontology (D, https://w3id.org/spectra). The two layers are schema-independent (independent schemas): this ontology does not import the core ontology; the sole cross-layer bridge is a data-level anchor managed object (Neo4j edge) whose entity_URI string references a core-ontology individual. Supports competency questions that connect email deliberation with documented decisions."@en ;
+    dc:creator "Sihyeon Choi (Samsung System LSI)" ;
+    dc:date "2026-07-01" ;
+    dc:rights "Creative Commons Attribution 4.0 International (CC-BY 4.0)" ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
+    owl:versionInfo "1.1.1" ;
+    owl:versionIRI <https://w3id.org/spectra/email/1.1.1> ;
+    owl:priorVersion <https://w3id.org/spectra/email/1.1.0> ;
+    rdfs:seeAlso <https://github.com/spectra-ontology/spec-trace> ;
+    rdfs:comment "Schema independence: no owl:imports of https://w3id.org/spectra. Cross-layer links are ABox-level anchor managed objects, never TBox coupling. Reuse of the core ontology (Ontology 101 Step 2) is by REFERENCE (anchor entity_URI string), not by editing tdoc-ontology.ttl."@en .
+
+# =============================================================================
+# Versioning policy (applies from v1.0.0 onward — independent of the D core)
+#   MAJOR (X.0.0): breaking change — class deletion, rdfs:subClassOf change,
+#                  property domain/range narrowing, IRI namespace change.
+#   MINOR (X.Y.0): backward-compatible addition — new classes, new properties,
+#                  new annotations. Existing queries unaffected.
+#   PATCH (X.Y.Z): annotation only (label / rdfs:comment / typo).
+# Each bump is recorded in the commit message with a (M/m/p) tag.
+# The D core ontology (https://w3id.org/spectra) SemVer chain is SEPARATE:
+# building this email layer must not bump the core version — that invariance is
+# itself the evidence of schema independence.
+# =============================================================================
+
+# =============================================================================
+# v1.1.1 changelog vs 1.1.0 (PATCH):
+# - Clarify the reserved companySurface extension and runtime ANCHORS checks.
+# - Classes, properties and structural constraints retain their existing meaning.
+#
+# v1.1.0 changelog vs 1.0.0 — messageIndex (MINOR)
+# - email:messageIndex (owl:DatatypeProperty, domain EmailMessage, range
+#   xsd:integer): the message's ordering position inside its thread.
+# - Why: the EmailMessage node key used to be sha1(threadKey)[:16] + "#" + index,
+#   so a tie in the sort or a newly merged message could hand an existing key to
+#   a different message. The key is now sha1(threadKey)[:16] + "#" +
+#   sha1(msg_id)[:12] (scripts/tsg/RAN/email/common/phase-0/message_identity.py),
+#   and the position survives only as this non-identifying ordering property.
+#   The node key itself is a loader property, not a TBox construct.
+# Why MINOR: one new datatype property; no class, domain, range or IRI changes.
+# =============================================================================
+
+# =============================================================================
+# v1.0.0 changelog — initial email layer ontology (E)
+# - Classes: EmailThread (deliberation thread), EmailMessage (individual
+#   message), Delegate (message sender). EmailThread owl:disjointWith
+#   EmailMessage (different granularity).
+# - Object properties: hasMessage / inThread (inverse pair), sentBy, worksFor.
+#   repliesTo remains undeclared until reliable reply-chain signals are available;
+#   the current layer represents thread membership and chronological order.
+# - Data properties for thread / message / delegate (§5.3 of the Step-1 design).
+# - EmailDiscussion (sub-thread semantic unit) is DEFERRED pending data-driven
+#   semantic analysis — not modeled without data (Ontology 101: no class without
+#   grounding).
+# - The anchor managed object (E<->D bridge) is intentionally NOT modeled in this
+#   TBox (schema independence). It lives as a Neo4j edge; see the anchor
+#   documentation block.
+# =============================================================================
+
+# =============================================================================
+# Anchor managed object (E <-> D bridge) — DOCUMENTATION ONLY, NOT a TBox construct
+# =============================================================================
+# The link L subset E x D is a managed object with its own lifecycle.
+# It is represented as a Neo4j edge (E)-[:ANCHORS {6 fields}]->(D), carrying:
+#   entity_URI        : core-ontology (D) individual identifier — a STRING
+#                       reference resolved at query time (Tdoc / Section /
+#                       Agreement / Resolution / Meeting / Spec / Release / ...).
+#   context_chunk_id  : originating E-side Qdrant chunk id (message/thread chunk).
+#   relevance_score   : easy = exact-match 1.0 ; hard = semantic-search score.
+#   temporal_validity : link validity window (staleness management).
+#   source_tier       : email = semi-official | informal (never official).
+#   state             : candidate | provisional | active | stale | retired
+#                       (anchor-link lifecycle — state machine A).
+# Two DISTINCT state machines must not be conflated:
+#   (A) anchor-link lifecycle (above — an edge property), ORTHOGONAL to
+#   (B) deliberation-outcome lifecycle (FFS -> consensus -> resolved -> adopted,
+#       node content). Outcome (B) is NOT stored in the E layer.
+# Because ANCHORS is a Neo4j edge (not an RDF triple), its 6-field / enum
+# constraints are enforced by explicit runtime checks in the loader, NOT by SHACL.
+# SHACL (email-ontology-shapes.ttl) covers only the E structure classes below.
+# Anchor loading and validation are implemented under scripts/tsg/RAN/email/.
+# =============================================================================
+
+# =============================================================================
+# Classes (E structure) — reuse external vocab by rdfs:subClassOf, no owl:imports
+# =============================================================================
+
+email:EmailThread a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Email Thread"@en ;
+    rdfs:comment "A canonical 3GPP standardization email deliberation thread — one deliberation unit. Thread boundaries are reconstructed during normalization and retain their canonical identifiers."@en .
+
+email:EmailMessage a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Email Message"@en ;
+    rdfs:comment "An individual email message belonging to exactly one thread. Named EmailMessage (not a generic Message) to avoid vocabulary collision and to signal the standardization-email domain (RAN1: 204,236 messages)."@en .
+
+email:Delegate a owl:Class ;
+    rdfs:subClassOf foaf:Agent ;
+    rdfs:label "Delegate"@en ;
+    rdfs:comment "The sender of an email message, parsed from the (reflector-masked) sender display name. A Delegate is never fused with a core-ontology Contact: the correspondence is carried at ABox level by an anchor link (channel 'contact') and by nothing else, so this class stays schema-independent of the D layer. The anchor is minted only when the normalized display name matches exactly one Contact, and it is minted in state 'provisional' because sender email is 100% masked: the display name is the only key, and display-name homonymy is a known limitation rather than a settled identity."@en .
+
+# --- Disjointness (different granularity, confirmed by data) ---
+email:EmailThread owl:disjointWith email:EmailMessage .
+
+# =============================================================================
+# Object properties (E internal structure)
+# =============================================================================
+
+email:hasMessage a owl:ObjectProperty ;
+    rdfs:label "has message"@en ;
+    rdfs:domain email:EmailThread ;
+    rdfs:range email:EmailMessage ;
+    owl:inverseOf email:inThread ;
+    rdfs:comment "Links a thread to its constituent messages. Cardinality 1..* (every thread has at least one message; 36% of RAN1 threads are single-message)."@en .
+
+email:inThread a owl:ObjectProperty ;
+    rdfs:label "in thread"@en ;
+    rdfs:domain email:EmailMessage ;
+    rdfs:range email:EmailThread ;
+    rdfs:comment "Membership of a message in its canonical thread. Cardinality 1..1 (every message belongs to exactly one frozen thread)."@en .
+
+email:sentBy a owl:ObjectProperty ;
+    rdfs:label "sent by"@en ;
+    rdfs:domain email:EmailMessage ;
+    rdfs:range email:Delegate ;
+    rdfs:comment "The delegate who sent this message. Cardinality 1..1: each message identifies one sender."@en .
+
+email:worksFor a owl:ObjectProperty ;
+    rdfs:label "works for"@en ;
+    rdfs:domain email:Delegate ;
+    rdfs:range foaf:Organization ;
+    rdfs:comment "The organization a delegate represents, from the parsed sender company surface. TBox-declared but intentionally ABox-empty: materializing Delegate->Company edges would add a second E->D bridge beyond ANCHORS (a bare cross-layer foreign key), which breaks E/D structural independence, so the delegate-company link is realized only through the contact-channel ANCHORS path. Range is foaf:Organization (external vocab) so the TBox declaration stays schema-independent from the core ontology. Invariant gated by E-CQ2-5."@en .
+
+# Reply relationships require reliable In-Reply-To or References header chains.
+# Thread membership and chronological order are represented independently.
+# A parent-pointer property can be introduced when its source signal and
+# validation contract are defined.
+
+# =============================================================================
+# Data properties
+# =============================================================================
+
+# --- shared (thread and message both carry a subject line) ---
+email:subject a owl:DatatypeProperty ;
+    rdfs:label "subject"@en ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( email:EmailThread email:EmailMessage ) ] ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Subject line of a thread (canonical) or a message (as sent)."@en .
+
+# --- EmailThread ---
+email:threadKey a owl:DatatypeProperty ;
+    rdfs:label "thread key"@en ;
+    rdfs:domain email:EmailThread ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Canonical thread identifier (thread_key)."@en .
+
+email:totalMessages a owl:DatatypeProperty ;
+    rdfs:label "total messages"@en ;
+    rdfs:domain email:EmailThread ;
+    rdfs:range xsd:integer ;
+    rdfs:comment "Number of messages in the thread."@en .
+
+email:earliestDate a owl:DatatypeProperty ;
+    rdfs:label "earliest date"@en ;
+    rdfs:domain email:EmailThread ;
+    rdfs:range xsd:dateTime ;
+    rdfs:comment "Timestamp of the earliest message in the thread."@en .
+
+email:latestDate a owl:DatatypeProperty ;
+    rdfs:label "latest date"@en ;
+    rdfs:domain email:EmailThread ;
+    rdfs:range xsd:dateTime ;
+    rdfs:comment "Timestamp of the latest message in the thread."@en .
+
+email:participantCount a owl:DatatypeProperty ;
+    rdfs:label "participant count"@en ;
+    rdfs:domain email:EmailThread ;
+    rdfs:range xsd:integer ;
+    rdfs:comment "Number of distinct participants (by normalized display name)."@en .
+
+email:overmergeSuspect a owl:DatatypeProperty ;
+    rdfs:label "over-merge suspect"@en ;
+    rdfs:domain email:EmailThread ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Advisory flag from Phase-0 normalization: the thread may combine distinct deliberations (subject reused across meetings/years). Preserved as data, not hard-split (RAN1: 13 flagged)."@en .
+
+# --- EmailMessage ---
+email:messageId a owl:DatatypeProperty ;
+    rdfs:label "message id"@en ;
+    rdfs:domain email:EmailMessage ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Message identifier (msg_id)."@en .
+
+email:archiveCode a owl:DatatypeProperty ;
+    rdfs:label "archive code"@en ;
+    rdfs:domain email:EmailMessage ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Reflector archive code the message was retrieved from (archive_code)."@en .
+
+email:sentDate a owl:DatatypeProperty ;
+    rdfs:label "sent date"@en ;
+    rdfs:domain email:EmailMessage ;
+    rdfs:range xsd:dateTime ;
+    rdfs:comment "Parsed send timestamp of the message (date_parsed)."@en .
+
+email:roundNum a owl:DatatypeProperty ;
+    rdfs:label "round number"@en ;
+    rdfs:domain email:EmailMessage ;
+    rdfs:range xsd:integer ;
+    rdfs:comment "Quote-depth-derived round number within the thread (round_num). Coverage is partial (advisory ordering signal only)."@en .
+
+email:messageIndex a owl:DatatypeProperty ;
+    rdfs:label "message index"@en ;
+    rdfs:domain email:EmailMessage ;
+    rdfs:range xsd:integer ;
+    rdfs:comment "Zero-based ordering position of the message inside its thread (index), assigned when threads are built: messages are sorted by UTC send instant, then by raw msg_id, then by the relative path of the cleaned source file; messages without a parseable date sort last. Within-thread deduplication keeps the first copy and does not renumber, so positions may have gaps. This is a display/ordering value, NOT an identity: the node key is built from the thread key and msg_id, because a position can change when ties are re-sorted or new messages join the thread."@en .
+
+# --- Delegate ---
+email:delegateId a owl:DatatypeProperty ;
+    rdfs:label "delegate id"@en ;
+    rdfs:domain email:Delegate ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Stable key for a delegate, derived from the normalized display-name surface."@en .
+
+email:nameSurface a owl:DatatypeProperty ;
+    rdfs:label "name surface"@en ;
+    rdfs:domain email:Delegate ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Normalized sender display-name surface (sender email is 100% reflector-masked, so this is the sole identity key). Homonyms are a known limitation."@en .
+
+email:companySurface a owl:DatatypeProperty ;
+    rdfs:label "company surface"@en ;
+    rdfs:domain email:Delegate ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Optional extension for a source-backed sender company surface. The current E-0/E-1 pipeline preserves the sender display name and leaves this property absent; company extraction and ambiguous observations require a separate producer and validation contract."@en .

@@ -1,0 +1,978 @@
+# 3-네임스페이스 단일 레지스트리 — taxonomy R<N> / doctrine Rule <N> / gate check_* + blocking token
+#
+# 왜 필요한가: 세 네임스페이스가 각각 독립적으로 번호를 늘려 R<N> 과 Rule <N> 의 번호가 서로 다른 것을
+# 가리키게 됐다. 이 파일은 직접 확인한 대응을 기록해 각 번호가 가리키는 항목을 구분하고,
+# 규칙↔검증 도구 drift(taxonomy R22 limb (b))를 상시 관측 가능하게 만든다.
+#
+# 채움 규칙: 추론 금지. 세 파일을 직접 읽어 얻은 근거만 기입하고, 대응이 없으면 null.
+#   - taxonomy_id : taxonomy.yaml 의 categories[].id
+#   - doctrine_rule: 해당 taxonomy 항목이 자기 텍스트에서 지목한 system_prompt.md Critical rule 번호
+#   - gate_fn     : audit_answer.py 의 check_* 함수 (항목이 지목했거나, 게이트 이름/라벨이 그 항목을 지목)
+#   - blocking_token: _BLOCKING_RULE_TOKENS 에 등재된 토큰 (게이트 라벨 부분일치)
+#   - tier        : blocking | advisory (게이트 없으면 null = 미강제)
+#   - family      : 편집상 그룹핑(유일하게 실측 아님) — 아래 families 정의 참조
+#   - link_evidence: 대응을 어떤 실측 근거로 이었는지
+#
+# board 시범 적용·실측 수치와 resolved_drift의 조치는 각 기록 당시의 결과다.
+# 현재 절차를 적용할 때는 source_of_truth에 지정한 파일과 현재 구현을 함께 확인한다.
+
+schema_version: "1.0"
+source_of_truth:
+  taxonomy: "docs/capability/answer/flywheel/lessons/taxonomy.yaml"
+  doctrine: "scripts/capability/answer/answer_pipeline/system_prompt.md"
+  gates: "scripts/capability/answer/answer_pipeline/audit_answer.py"
+maintenance:
+  - "세 파일 중 하나가 바뀌면 이 파일도 같은 작업에서 갱신 (doctrine↔enforcement 짝 원칙의 레지스트리 판)"
+  - "이 파일은 파생물이다 — 세 SoT 와 어긋나면 SoT 가 옳다. 재생성은 실측 재수집으로."
+  - "번호는 재사용/재배치 금지. 폐기 시 entry 를 지우지 말고 status 를 달아 남긴다."
+
+families:
+  retrieval: "자료 조회의 누락 — 검색 어휘·파티션·검색 범위·결과별 처리"
+  grounding: "검색한 근거와 주장의 대응 — 원문 인용과 조회 기록"
+  closing-pressure: "§0.8 계열 — 결론을 서둘러 확정하면서 근거보다 강하게 단정하거나 정정을 요구하는 문제"
+  delivery: "독자에게 전달하는 설명 — 독자별 표현·문체·범위 구분·산출물 무결성"
+  tooling: "파이프라인/아티팩트/스키마 등 코드-인프라 축"
+  process: "작업 규율 — 권한·범위·검증 독립성·문서 유지보수"
+  ie_asn1: "릴리스별 IE 변형의 열거와 ASN.1 근거"
+
+entries:
+  - taxonomy_id: R1
+    name: "Domain Vocab Layer 결손"
+    doctrine_rule: null
+    gate_fn: null
+    blocking_token: null
+    tier: null
+    family: retrieval
+    link_evidence: null
+  - taxonomy_id: R2
+    name: "Catalog enum / IE family retrieve 부족"
+    doctrine_rule: null
+    gate_fn: null
+    blocking_token: null
+    tier: null
+    family: retrieval
+    link_evidence: null
+    note: "superseded_by R28 (증상 층 한정) — 항목 자신에 게이트/Rule 참조 없음"
+  - taxonomy_id: R3
+    name: "Policy gap (RP-WID 미수집 등)"
+    doctrine_rule: null
+    gate_fn: null
+    blocking_token: null
+    tier: null
+    family: process
+    link_evidence: null
+  - taxonomy_id: R4
+    name: "LLM prose hallucination / chunk misread"
+    doctrine_rule: 4
+    gate_fn: check_rule_4_no_invented_label
+    blocking_token: null
+    tier: advisory
+    family: grounding
+    link_evidence: "entry-names-rule + gate-name-encodes-rule"
+    note: "taxonomy 번호와 doctrine 번호가 우연히 일치하는 유일 항목"
+  - taxonomy_id: R5
+    name: "Disjoint feature co-location"
+    doctrine_rule: 25
+    gate_fn: check_rule_25_disjoint_features
+    blocking_token: "25 (disjoint"
+    tier: blocking
+    family: grounding
+    link_evidence: "entry-names-rule + gate-name-encodes-rule"
+  - taxonomy_id: R6
+    name: "items_extracted meta-only 인용"
+    doctrine_rule: 26
+    gate_fn: check_rule_26_capability_enums_verbatim
+    blocking_token: null
+    tier: advisory
+    family: grounding
+    link_evidence: "entry-names-gate"
+  - taxonomy_id: R7
+    name: "Schema / Architectural defect"
+    doctrine_rule: null
+    gate_fn: null
+    blocking_token: null
+    tier: null
+    family: tooling
+    link_evidence: null
+  - taxonomy_id: R8
+    name: "Cross-WG retrieval gap"
+    doctrine_rule: 23
+    gate_fn: check_rule_23_cross_wg
+    blocking_token: null
+    tier: advisory
+    family: retrieval
+    link_evidence: "entry-names-gate"
+  - taxonomy_id: R9
+    name: "Hardcoded synthetic ID 한계"
+    doctrine_rule: null
+    gate_fn: null
+    blocking_token: null
+    tier: null
+    family: tooling
+    link_evidence: null
+  - taxonomy_id: R12
+    name: "Multi-hop retrieval strategy 부재 — 답변 합성 시 인접 영역 자동 follow-up 쿼리 누락"
+    doctrine_rule: null
+    gate_fn: null
+    blocking_token: null
+    tier: null
+    family: retrieval
+    link_evidence: null
+  - taxonomy_id: R11
+    name: "Audience leak — 답변 본문에 시스템 내부 용어 노출"
+    doctrine_rule: null
+    gate_fn: null
+    blocking_token: null
+    tier: null
+    family: delivery
+    link_evidence: null
+    note: "audience-leak 게이트(check_audience_leak_primary)는 R42 항목에 등록 — R11 자체 텍스트의 'Rule 25/26' 은 누출 예시이지 enforcement 아님"
+  - taxonomy_id: R10
+    name: "인프라 일관성 결여 (header / namespace / versioning)"
+    doctrine_rule: null
+    gate_fn: null
+    blocking_token: null
+    tier: null
+    family: tooling
+    link_evidence: null
+  - taxonomy_id: R13
+    name: "Spec 정의 ↔ 본문 인용 분리 (V-ID dead accumulation)"
+    doctrine_rule: null
+    gate_fn: null
+    blocking_token: null
+    tier: null
+    family: process
+    link_evidence: null
+    note: "검증 도구는 scripts/.../verify_vid_references.py 계열(답변 audit 게이트 아님)"
+  - taxonomy_id: R14
+    name: "5 WG 권한 비대칭 (정책 scope creep)"
+    doctrine_rule: null
+    gate_fn: null
+    blocking_token: null
+    tier: null
+    family: process
+    link_evidence: null
+  - taxonomy_id: R15
+    name: "외부 데이터 source 영구 손실"
+    doctrine_rule: null
+    gate_fn: null
+    blocking_token: null
+    tier: null
+    family: tooling
+    link_evidence: null
+  - taxonomy_id: R16
+    name: "Filename versioning anti-pattern (backwards-compat migration 잔존)"
+    doctrine_rule: null
+    gate_fn: null
+    blocking_token: null
+    tier: null
+    family: tooling
+    link_evidence: null
+  - taxonomy_id: R17
+    name: "단일 레이어 verdict + retrieved hit의 gap-dismissal (cross-layer 추론 실패)"
+    doctrine_rule: null
+    gate_fn: null
+    blocking_token: null
+    tier: null
+    family: grounding
+    link_evidence: null
+    note: "동번호 doctrine Rule 17(인용=근거이지 권위 마커 아님)과 주제 무관 — 대표적 번호 충돌"
+  - taxonomy_id: R18
+    name: "Artifact-scope 혼동 — 일반(timeless) 산출물에 케이스 forensics 혼입"
+    doctrine_rule: null
+    gate_fn: check_pipeline_code_neutrality
+    blocking_token: "CODE-NEUTRALITY"
+    tier: blocking
+    family: tooling
+    link_evidence: "entry-names-gate + token-table-membership + exit-code"
+    note: >
+      tier 는 코드가 정한다. `CODE-NEUTRALITY` 는 _BLOCKING_RULE_TOKENS 에 등재돼 있어
+      _tier() 가 block 을 돌려주고, --code-neutrality 는 위반 시 exit 1 한다 — 두 경로 모두
+      blocking 이다. 이 항목이 advisory/null 로 남아 있던 것은 resolved_drift 의 토큰 등재
+      항목이 entry 로 전파되지 않은 잔여이지, 별도 판단이 아니었다. R18 은
+      teaching-to-the-test 금지 자신이므로 여기서의 오선언은 규칙이 자기를 무효화하는 형태다.
+  - taxonomy_id: R19
+    name: "부분 청크 읽기 — preview/truncation 기반 false-absence (전문 미통독)"
+    doctrine_rule: null
+    gate_fn: null
+    blocking_token: null
+    tier: null
+    family: retrieval
+    link_evidence: null
+  - taxonomy_id: R20
+    name: "Corpus 커버리지/단일판본 한계 — release-exact 인용 불가"
+    doctrine_rule: null
+    gate_fn: check_release_provenance
+    blocking_token: null
+    tier: advisory
+    family: grounding
+    link_evidence: "entry-names-gate"
+  - taxonomy_id: R21
+    name: "MECE 축 불완전 — 지배 spec 자체 구조의 governing 축 누락"
+    doctrine_rule: null
+    gate_fn: null
+    blocking_token: null
+    tier: null
+    family: grounding
+    link_evidence: null
+  - taxonomy_id: R22
+    name: "Self-attest 검증 독립성 부재 + audit 도구 drift (규칙↔검증 비동기)"
+    doctrine_rule: null
+    gate_fn: null
+    blocking_token: null
+    tier: null
+    family: process
+    link_evidence: null
+    note: "superseded_by R45 (limb (a) 한정). limb (b) 규칙↔검증 도구 drift 는 미커버 — 이 레지스트리 자체가 그 drift 의 상시 관측면"
+  - taxonomy_id: R23
+    name: "Release-scope leak — release-pinned 답변에 post-scope content가 in-scope처럼 포함"
+    doctrine_rule: null
+    gate_fn: check_release_scope_leak
+    blocking_token: "RELEASE-SCOPE (§0.2b — release-pinned answer"
+    tier: blocking
+    family: delivery
+    link_evidence: "entry-names-gate + token-table-membership"
+    note: "항목의 'rule 10' 언급은 구분 대상(expansion narrative)이지 enforcement 아님. tier 는 코드가 정한다: 위반 라벨이 _BLOCKING_RULE_TOKENS 의 RELEASE-SCOPE 토큰을 담아 _tier() 가 block 을 돌려준다. 해당 없음(n/a) 라벨은 토큰과 맞지 않아 advisory 다"
+  - taxonomy_id: R24
+    name: "Verdict not self-refuted against governing/defining spec section"
+    doctrine_rule: null
+    gate_fn: null
+    blocking_token: null
+    tier: null
+    family: closing-pressure
+    link_evidence: null
+  - taxonomy_id: R25
+    name: "Negative hallucination + corpus-밖 인용 미차단 (부정형 주장 미검증 + citation-laundering)"
+    doctrine_rule: [1, 13]
+    gate_fn: check_citation_existence
+    blocking_token: "CITATION-EXISTENCE"
+    tier: blocking
+    family: grounding
+    link_evidence: "entry-names-gate + entry-names-rule"
+    note: >
+      이전 판이 기록한 "R25 가 check_must_attempt 를 지목한다"는 측정 오류였다. taxonomy.yaml:502 의
+      해당 문자열은 memory 파일명 `feedback_web_crosscheck_must_attempt` 이고, `check_\w+` 패턴이
+      `crosscheck_must_attempt` 안에서 `check_must_attempt` 를 잘라낸 것이다. R25 가 실제로 지목하는
+      게이트는 detection 필드의 check_citation_existence 하나뿐이며 코드에 실재한다.
+      이 게이트의 판정면은 인용 ID 실재성 하나가 아니다 — corpus 밖 인용에 허용하는
+      예외(`[web:]` 마킹)의 충족 조건까지 같은 게이트가 검사한다: 마킹이 지목한 회수 아티팩트
+      핸들이 retrieval_log 에 실재할 것, 마킹 안의 외부 배포처 지정번호가 본문 인용 규격 집합과
+      그 아티팩트의 회수 URL 배포처 번호 양쪽에 정합할 것. 면제를 발급하는 쪽이 그 유효성까지
+      지므로 기존 토큰·번호를 사용한다. 조건 확인 없이 예외를 허용하면 인용 출처를 검증할 수 없다.
+      조건 검사는 인용 ID 부재 경로보다 먼저 계산되어 TDoc 인용이 없는 답변에서도 건너뛰지 않는다.
+  - taxonomy_id: R26
+    name: "Retrieval 파티션 스코프 불일치 + 일반 clause 과일반화 (why/제한 질문이 CR/TDoc 파티션을 검색하지 못함)"
+    doctrine_rule: null
+    gate_fn: null
+    blocking_token: null
+    tier: null
+    family: retrieval
+    link_evidence: null
+    note: "항목의 '§0.0 rule3' 은 retrieval discipline 소항목이지 Critical rule 3 아님"
+  - taxonomy_id: R27
+    name: "Algorithm/implementation-correctness — grounding됐어도 합성이 인용 scope·granularity·modality 넘어 과확장+순환 self-test (옳은 인용≠정답 보증)"
+    doctrine_rule: null
+    gate_fn: check_audit_trail_quant_grounding
+    blocking_token: "FR-031"
+    tier: blocking
+    family: grounding
+    link_evidence: "entry-names-gate"
+  - taxonomy_id: R28
+    name: "Retrieval-coverage — discovery를 lexical filter(MatchText/keyword) 단독 수행, 지배 절 구조적 누락 + 헤더 method 불일치"
+    doctrine_rule: [29, 30]
+    gate_fn: [check_rule_29_retrieval_coverage, check_rule_30_clause_absence_toc_sweep]
+    blocking_token: ["29 (retrieval-coverage", "30 (clause-absence"]
+    tier: blocking
+    family: retrieval
+    link_evidence: "entry-names-gate + entry-names-rule"
+    note: "원장 부재는 frame 부재가 아니라 판정 재료 부재 — 이 게이트들은 log 가 없으면 통과가 아니라 `unknown`(판정 불가) 을 반환한다. 통과로 접으면 원장을 남기지 않은 답변이 가장 깨끗한 blocking 녹색을 받는다"
+  - taxonomy_id: R29
+    name: >-
+      근거 상태 오분류와 조회 기록 없는 미적재 단정 — 정황 근거를 직접 근거로 분류하거나 부분 검색 결과로 전체 코퍼스의 부재를 판단
+    doctrine_rule: null
+    gate_fn: null
+    blocking_token: null
+    tier: null
+    family: grounding
+    link_evidence: null
+  - taxonomy_id: R30
+    name: "Cross-authority 충돌에서 groundable-side를 winning-side로 혼동 (§0.8a) — 부재를 강점으로 둔갑 + disputed-artifact를 oracle로 순환"
+    doctrine_rule: null
+    gate_fn: check_conflict_adjudication
+    blocking_token: "CONFLICT-ADJUDICATION"
+    tier: blocking
+    family: closing-pressure
+    link_evidence: "shared-frame-index §0.8a"
+  - taxonomy_id: R31
+    name: "Out-of-corpus 정규 표준의 권위·재현성 두 축 혼동 (§0.4 7d) — under-credit / locator·verbatim 없는 citation-laundering / 단독 override"
+    doctrine_rule: null
+    gate_fn: check_external_normative_citation
+    blocking_token: "EXTERNAL-NORMATIVE"
+    tier: blocking
+    family: closing-pressure
+    link_evidence: "shared-frame-index §0.4.7d"
+  - taxonomy_id: R32
+    name: >-
+      결정적 근거가 부족한 결론의 확실성 제한 (§0.8a-iv) — 판정을 가르는 근거가 없는데도 단일 결론을 유지
+    doctrine_rule: null
+    gate_fn: check_decisive_absence_overclaim
+    blocking_token: "DECISIVE-ABSENCE"
+    tier: blocking
+    family: closing-pressure
+    link_evidence: "shared-frame-index §0.8a-iv"
+    note: "동번호 doctrine Rule 32(E층 숙의 소비)와 주제 무관. R32↔R33 은 유보-공시 어휘(_UNDETERMINED_DISCLOSURE_RE)를 공유하되 극성이 반대라(R32=면책, R33=발동) 어휘 범위를 넓히면 한쪽 검사가 누락되고 다른 쪽에서 오탐이 발생할 수 있다 — 그래서 범위-한정 낱말(조건부·잠정·두 계층)은 판정을 가리키는 말과 같은 줄에 붙어 있을 때만 유보 공시로 센다"
+  - taxonomy_id: R33
+    name: >-
+      판정에 필요한 조회·디코드 시도 확인 (§0.8a-v, R32와 함께 적용) — 확인 가능한 근거를 조회하지 않은 판정 유보
+    doctrine_rule: null
+    gate_fn: check_decisive_evidence_exhaustion
+    blocking_token: "DECISIVE-EXHAUSTION"
+    tier: blocking
+    family: closing-pressure
+    link_evidence: "shared-frame-index §0.8a-v"
+    note: "동번호 doctrine Rule 33(hit 처분)과 주제 무관"
+  - taxonomy_id: R34
+    name: "Peripheral over-specification (§0.8a-vi) — verdict를 DECORATE하는 비결정적 곁다리 정밀(외부표준 절번호·octet/bit)이 ungrounded 통과"
+    doctrine_rule: null
+    gate_fn: check_peripheral_specificity_grounding
+    blocking_token: "PERIPHERAL-SPECIFICITY"
+    tier: blocking
+    family: closing-pressure
+    link_evidence: "shared-frame-index §0.8a-vi"
+    note: "동번호 doctrine Rule 34(규범-침묵 라우팅)와 주제 무관"
+  - taxonomy_id: R35
+    name: "Gate-artifact representational contract mismatch — BLOCKING RED를 아티팩트 결함 vs 게이트 스키마 blind-spot으로 triage"
+    doctrine_rule: null
+    gate_fn: check_decisive_evidence_exhaustion
+    blocking_token: "DECISIVE-EXHAUSTION"
+    tier: blocking
+    family: tooling
+    link_evidence: "entry-names-gate"
+    note: >
+      동번호 doctrine Rule 35(사후 손보수 금지)와 주제 무관.
+      check_pipeline_code_neutrality 를 두 번째 게이트로 싣고 있었으나 그 게이트의 대상은
+      *파이프라인 코드*에 케이스 forensics 가 섞이는 것 — R18(Artifact-scope 혼동) 자신의
+      주제이고 R18 이 같은 게이트를 CODE-NEUTRALITY 토큰과 함께 이미 결속한다. 한 게이트가
+      두 entry 에 실리면 토큰 열이 게이트 열과 1:1 로 읽히지 않고 어느 쪽이 정본인지 알 수
+      없으므로 R18 을 정본으로 두고 여기서 내렸다. R35 가 남기는 축은 회수/디코드를 하지
+      않아 생긴 under-determination 을 아티팩트 결함으로 오독하지 않게 하는 것뿐이다.
+  - taxonomy_id: R36
+    name: >-
+      값의 판정과 규칙의 적용 범위 구분 (§0.8a-vii, R32/R33 관련) — 값을 확정한 뒤에도 남은 규칙 간 차이를 설명
+    doctrine_rule: null
+    gate_fn: check_coequal_normative_demotion
+    blocking_token: "COEQUAL-NORMATIVE"
+    tier: blocking
+    family: closing-pressure
+    link_evidence: "entry-names-gate + shared-frame-index §0.8a-vii"
+  - taxonomy_id: R37
+    name: "Conflict-scope over-escalation (§0.8a-viii, R36의 FLOOR DUAL) — transport/scope distinction을 same-context 모순으로 과장 금지"
+    doctrine_rule: null
+    gate_fn: check_coequal_normative_overescalation
+    blocking_token: "COEQUAL-OVERESCALATION"
+    tier: blocking
+    family: closing-pressure
+    link_evidence: "entry-names-gate + shared-frame-index §0.8a-viii"
+  - taxonomy_id: R38
+    name: "Worst-case normalization (§0.8b, 구현-축 DUAL) — spec-허용 worst case를 typical-deployment로 분석 없이 처분 금지"
+    doctrine_rule: null
+    gate_fn: check_worstcase_feasibility_normalization
+    blocking_token: "WORSTCASE-FEASIBILITY"
+    tier: blocking
+    family: closing-pressure
+    link_evidence: "entry-names-gate + shared-frame-index §0.8b"
+  - taxonomy_id: R39
+    name: >-
+      RAT·규격 계열이 다른 질문의 전제 확인 (§0.8c) — 질문이 가리키는 기술과 관련 표준을 확인한 뒤 판단
+    doctrine_rule: null
+    gate_fn: [check_crossrat_premise_dismissal, check_decisive_evidence_exhaustion]
+    blocking_token: ["CROSS-RAT-PREMISE", "DECISIVE-EXHAUSTION"]
+    tier: blocking
+    family: closing-pressure
+    link_evidence: "entry-names-gate + shared-frame-index §0.8c"
+  - taxonomy_id: R40
+    name: >-
+      적용 단위가 다른 두 해석의 구분 (§0.8d, §0.8c 관련) — 전체 단위와 개별 요소의 해석을 구분해 결론의 범위를 명시
+    doctrine_rule: null
+    gate_fn: check_reading_collapse_overclaim
+    blocking_token: "READING-COLLAPSE"
+    tier: blocking
+    family: closing-pressure
+    link_evidence: "entry-names-gate + shared-frame-index §0.8d"
+  - taxonomy_id: R41
+    name: "Categorical-corner over-claim — ROOT (§0.8, R36~R40 frame-독립 통합 floor) — named corner를 work 없이 categorical dismiss 금지"
+    doctrine_rule: null
+    gate_fn: check_categorical_corner_overclaim
+    blocking_token: "UNWORKED-CORNER"
+    tier: blocking
+    family: closing-pressure
+    link_evidence: "entry-names-gate + shared-frame-index §0.8 ROOT"
+  - taxonomy_id: R42
+    name: "Delivery-register / 번역투 — proof-exhibit 로 쓰인 답(검증-아티팩트)을 독자-산문으로 착각 (§0.9, axis B)"
+    doctrine_rule: null
+    gate_fn: check_audience_leak_primary
+    blocking_token: "AUDIENCE-LEAK"
+    tier: blocking
+    family: delivery
+    link_evidence: "entry-names-gate"
+  - taxonomy_id: R43
+    name: >-
+      식별자별 정의 위치 확인 — 다른 필드의 조회 결과나 단순 언급을 현재 식별자의 정의 근거로 사용하는지 검사 (grounding family)
+    doctrine_rule: 31
+    gate_fn: check_attribution_defining_receipts
+    blocking_token: "ATTRIBUTION-RECEIPT"
+    tier: blocking
+    family: grounding
+    link_evidence: "entry-names-gate + entry-names-rule"
+  - taxonomy_id: R44
+    name: "Untriaged-hit drop — 검색은 성공했는데 처분에서 결정적 문서를 버림 (무기록 드롭 · chunk-level 문서 판정 · 하류 파생 증거 종결, retrieval family)"
+    doctrine_rule: 33
+    gate_fn: check_rule_33_hit_disposition
+    blocking_token: "UNTRIAGED-HIT"
+    tier: blocking
+    family: retrieval
+    link_evidence: "entry-names-gate + entry-names-rule"
+    note: >-
+      판정은 3상태 — 검사함 / 대상 0건(`vacuous`, 대상 없음에 따른 통과) / 근거 없어 검사 불가(`unknown`). 근거 부재를 별도 `skipped` 키로
+      표시하던 때는 같은 사태가 게이트마다 다른 점수를 받았다(한쪽은 분자에서 빠지고 한쪽은 남음)
+  - taxonomy_id: R45
+    name: "Confirmatory review — 검증 라운드가 구조적으로 반증 불가능(자기 본문을 oracle 로 처분 · 동의를 완료조건으로 · 원장 밖 산문 무검증, verification family)"
+    doctrine_rule: null
+    gate_fn: check_review_independence
+    blocking_token: "REVIEW-INDEPENDENCE"
+    tier: blocking
+    family: process
+    link_evidence: "entry-names-gate"
+  - taxonomy_id: R46
+    name: "Scope non-atomicity — 추가 질문을 기존 답변에 병합해 이미 검증된 산출물을 재개봉 (delivery/scope family)"
+    doctrine_rule: null
+    gate_fn: null
+    blocking_token: null
+    tier: null
+    family: process
+    link_evidence: null
+  - taxonomy_id: R47
+    name: "Quote provenance hole — 원장을 거치지 않은 인용이 본문에 들어와도 아무 게이트가 보지 않음 (grounding family)"
+    doctrine_rule: 17
+    gate_fn: [check_answer_quote_provenance, check_claim_grounding]
+    blocking_token: ["QUOTE-PROVENANCE", "CLAIM-GROUNDING"]
+    tier: blocking
+    family: grounding
+    link_evidence: "entry-names-gate + gate-label-names-taxonomy-id"
+  - taxonomy_id: R48
+    name: "Retrieval–consumption gap — 검색은 성공했으나 답변 합성에서 해당 본문을 활용하지 않음 (retrieval family)"
+    doctrine_rule: null
+    gate_fn: check_fetched_body_consumption
+    blocking_token: "UNCONSUMED-DECISIVE"
+    tier: blocking
+    family: retrieval
+    link_evidence: "entry-names-gate + gate-label-names-taxonomy-id"
+  - taxonomy_id: R49
+    name: "Normative-silence routing 부재 — 규범 본문이 결정 수량을 정하지 않은 구간에 순위 규칙이 없음 (grounding family)"
+    doctrine_rule: 34
+    gate_fn: check_normative_silence_routing
+    blocking_token: "NORMATIVE-SILENCE"
+    tier: blocking
+    family: grounding
+    link_evidence: "entry-names-gate + entry-names-rule"
+    note: "발동 조건부(Rule 34 ⓐⓑⓒ 셋 다 표면화될 때만) — board 33케이스 전수 n/a, 픽스처 4건"
+  - taxonomy_id: R50
+    name: "Hand-patch — 파이프라인 산출 답변을 사후에 손으로 수정 (delivery/provenance family)"
+    doctrine_rule: 35
+    gate_fn: check_answer_hand_patch
+    blocking_token: "HAND-PATCH"
+    tier: blocking
+    family: delivery
+    link_evidence: "entry-names-gate + entry-names-rule"
+    note: "provenance.answer_sha256 부재 아티팩트는 판정 불가(unknown)로 두고 통과 · 실패 어느 쪽에도 세지 않는다(소급 FAIL 금지). 일반 기술 수리 범위에서 이 처분을 바꾸려면 Rule 35(d)·게이트·회귀 검증을 함께 대조한다. 연구 방향·평가 지표의 의미 변경은 별도 범위 판단을 따른다"
+  - taxonomy_id: R51
+    name: "Retrieval_log body-preservation 무결성 결손 — 본문 보존을 선언한 원장이 실제로는 본문을 들고 있지 않음 (tooling family)"
+    doctrine_rule: null
+    gate_fn: check_retrieval_log_body_integrity
+    blocking_token: "BODY-INTEGRITY"
+    tier: blocking
+    family: tooling
+    link_evidence: "gate-label-names-taxonomy-id"
+  - taxonomy_id: R52
+    name: "인용 spec 소유 WG 의 CR 파티션 미조회를 '변경 없음'으로 오인시킴 — 회수 구멍이 부재로 읽히는 구조 (grounding family)"
+    doctrine_rule: null
+    gate_fn: check_cr_partition_routing
+    blocking_token: "CR-PARTITION-ROUTING"
+    tier: blocking
+    family: grounding
+    link_evidence: "gate-label-names-taxonomy-id"
+    note: "spec→WG→collection 은 spec_registry(SoT spec_chapter_map.yaml) 해석 — 코드에 spec/collection 리터럴 0. 픽스처 6건. board 33케이스 실측 = 트리거 성립 1건(FAIL) / 미성립 32건(n/a)"
+  - taxonomy_id: R53
+    name: "레이어 커버리지 결손 — 스윕이 닿지 않은 축이 산출물에서 사라지거나, 어휘 3갈래 미소진 상태의 회수 실패가 absent 로 승격 (retrieval family)"
+    doctrine_rule: null
+    gate_fn: check_feature_layer_coverage
+    blocking_token: "FEATURE-LAYER-COVERAGE"
+    tier: blocking
+    family: retrieval
+    link_evidence: "entry-names-gate + token-in-gate-output + exit-code"
+    note: "board 아닌 feature-planning 케이스 트리(docs/capability/feature-planning/cases/) 전용 — 게이트 실체는 audit_answer.py 함수가 아니라 독립 스크립트 scripts/capability/feature-planning/check_feature_layer_coverage.py 이고, 강제 경로는 _BLOCKING_RULE_TOKENS 가 아니라 run_all_integrity_checks.py 를 거친 exit code 다(R18 이 CODE-NEUTRALITY 에 대해 기록한 것과 같은 형태). 축 universe·verdict 어휘는 layer_axis_map.yaml 에서만 읽어 코드에 축/spec 리터럴 0. 케이스 0건이면 사유 명시 SKIP(exit 0). 정본 이관 → FP-R1(docs/capability/feature-planning/flywheel/lessons/rule_registry.yaml); 이 행은 R53 을 인용한 과거 기록의 앵커로 남고 갱신은 그쪽에서 한다"
+  - taxonomy_id: R54
+    name: "corpus 안/밖 경계 위조 — 미적재 시리즈·사내 모듈 서술이 corpus 근거인 척 앉거나 absent 와 out_of_corpus 를 혼용 (grounding family)"
+    doctrine_rule: null
+    gate_fn: check_feature_corpus_boundary
+    blocking_token: "FEATURE-CORPUS-BOUNDARY"
+    tier: blocking
+    family: grounding
+    link_evidence: "entry-names-gate + token-in-gate-output + exit-code"
+    note: "R53 과 같은 트리·같은 강제 경로(독립 스크립트 check_feature_corpus_boundary.py + exit code). corpus 안/밖 판정은 spec_registry(spec_chapter_map.yaml) 위임이라 코드에 시리즈/spec 리터럴 0. 웹 보강은 URL+verbatim+retrieved_by ∧ 본문 표기를 함께 요구. 정본 이관 → FP-R2(같은 파일)"
+  - taxonomy_id: R55
+    name: >-
+      WorkItem 연결과 릴리스 범위의 조회 결과 확인 — 이름의 유사성으로 연결한 WorkItem 코드와 실제 조회 건수를 구분 (grounding family)
+    doctrine_rule: null
+    gate_fn: check_feature_wi_binding
+    blocking_token: "FEATURE-WI-BINDING"
+    tier: blocking
+    family: grounding
+    link_evidence: "entry-names-gate + token-in-gate-output + exit-code"
+    note: >-
+      R53과 같은 검증 경로를 사용한다(독립 스크립트 check_feature_wi_binding.py + exit code). retrieval_log에 기록된
+      (:Tdoc)-[:RELATED_TO]->(:WorkItem) 조회 건수의 형식과 정합성을 검사하며, 이 스크립트 자체에서 Neo4j를 조회하지는 않는다. WI
+      연결 근거가 없는 경우에는 layer_axis_map.yaml의 wi_matching에 지정된 문구로 00_feature_scope.md에 상태를 표시해야 한다.
+      기준 정의는 같은 파일의 FP-R3에 이관했다.
+  - taxonomy_id: R56
+    name: >-
+      [web: …] 인용 문서와 웹 조회 기록 대조 — 해당 문서의 조회 기록을 확인 (grounding family)
+    doctrine_rule: null
+    gate_fn: check_web_receipt_binding
+    blocking_token: "WEB-RECEIPT-BINDING"
+    tier: blocking
+    family: grounding
+    link_evidence: "entry-names-gate + gate-label-names-taxonomy-id"
+    note: >-
+      답변이 지목한 문서의 식별자를 기준으로 웹 조회 기록을 대조한다. 문서 식별자·조회 위치·조회 URL이 같은 JSON 객체에 기록돼 있어야 한다. 로그에 구조화된
+      웹 조회 기록 지원 선언이 없으면 unknown으로 반환한다. 지원 여부는 schema_version 또는 web_verification_declared로
+      판정한다. 지침의 근거 위치는 번호가 붙은 Rule 대신 system_prompt §0.6이다.
+  # 아래 6건 = taxonomy 대응 없이 doctrine Rule 을 직접 구현한 게이트(taxonomy_id: null).
+  # 헤더 "대응이 없으면 null" 규칙을 따른다 — taxonomy 에 새 R 번호를 만들지 않은 것은,
+  # 이 여섯이 새로운 결손 유형이 아니라 이미 번호가 있는 doctrine Rule 의 강제 수단이기 때문이다.
+  # 여섯 모두 tier=advisory: blocking 승격 전 오탐률 실측이 선행돼야 한다는 known_drift 의
+  # required_fix 순서를 그대로 따랐고, advisory 는 BLOCKING 분모를 건드리지 않아 과거 케이스에
+  # 소급 red 를 만들지 않는다.
+  - taxonomy_id: null
+    name: "0-hit 처분 미공시 — 회수 실패한 축을 본문이 침묵으로 넘김 (retrieval family)"
+    doctrine_rule: 3
+    gate_fn: check_rule_3_zero_hit_gap_disclosure
+    blocking_token: null
+    tier: advisory
+    family: retrieval
+    link_evidence: "entry-names-gate + gate-name-carries-doctrine-rule-number"
+    note: "retrieval_log 의 probe 별 hit 수가 0 인 축에 대해 본문에 공백 공시 표지가 있는지만 본다(표지 어휘는 _GAP_DISCLOSURE_RE 정규식, 케이스 리터럴 0). board 33건 실측: FAIL 1 / PASS 1 / vacuous 31 — 대다수 로그가 0-hit probe 를 아예 기록하지 않아 판정 대상이 서지 않는다(상류 로그 스키마 문제이며 게이트 결함 아님). 이 vacuous 비율이 blocking 승격을 막는 실측 근거"
+  - taxonomy_id: null
+    name: >-
+      절 인용과 조회한 근거의 대응 확인 — 인용한 규격·절 번호가 검색 기록이나 본문에서 확인되는지 검사 (grounding family)
+    doctrine_rule: [14, 18]
+    gate_fn: check_rule_14_section_citation_grounding
+    blocking_token: null
+    tier: advisory
+    family: grounding
+    link_evidence: "entry-names-gate + gate-name-carries-doctrine-rule-number + gate-label-names-both-rules"
+    note: >-
+      required_fix 가 지시한 '14/18 을 한 게이트로' 를 그대로 구현 — 두 Rule 모두 인용과 검색 기록을 대조하므로 게이트 하나가 둘을 함께 판정하고 라벨이
+      '14/18' 을 함께 적는다. 수용 경로 3개: 원장 절 집합과 부모/자식 호환 일치 · 회수 본문 문자열 일치 · 공백 공시 표지가 붙은 인용. board 33건 실측:
+      FAIL 8 / PASS 25, 짝 인용 162건 중 위반 33건(26건은 회수 절을 2~3건만 남긴 절 기록이 적은 로그 2건에 몰림). 오탐 판별 실측 = TP 17
+      + spec 무기재 4(사실상 TP) + FP 후보 1(회수를 계산-검증 레코드 source_locator 로 적은 로그 형태). 위반의 다수가 게이트 결함이 아니라 로그
+      기록 관행 결손이므로 blocking 승격은 상류 로그 스키마 표준화 이후
+  - taxonomy_id: null
+    name: "어휘 공백 미정산 — domain_vocab 미스 용어를 본문이 정산하지 않고 지나감 (retrieval family)"
+    doctrine_rule: 22
+    gate_fn: check_rule_22_vocab_gap_accounting
+    blocking_token: null
+    tier: advisory
+    family: retrieval
+    link_evidence: "entry-names-gate + gate-name-carries-doctrine-rule-number"
+    note: "retrieval_log 의 vocab gap 항목 중 `term` 필드를 가진 구조화 항목만 센다 — 비구조화 항목(문자열 서술)은 용어를 기계적으로 뽑을 수 없어 별도로 집계만 하고 위반으로 세지 않는다. board 33건 실측: FAIL 1 / vacuous 32. Rule 3 과 같은 이유(로그에 vocab gap 이 구조화돼 기록된 케이스가 희소)로 advisory 유지"
+  - taxonomy_id: null
+    name: "capability 검색 결과가 모두 0건일 때 본문에서 이를 설명하지 않거나 근거 없이 항목 이름을 기재 (retrieval family)"
+    doctrine_rule: 8
+    gate_fn: check_rule_8_capability_probe_disclosure
+    blocking_token: null
+    tier: advisory
+    family: retrieval
+    link_evidence: "entry-names-gate + gate-name-carries-doctrine-rule-number"
+    note: >-
+      대상 spec 은 코드 리터럴이 아니라 spec_registry.capability_spec()(spec_chapter_map.yaml role=capability)에서
+      읽는다. 위반 두 갈래: 대상 probe 가 전부 0-hit 인데 (a) 본문에 공백 공시가 0건 또는 (b) 확보한 본문 어디에도 없는 capability item 형태
+      식별자가 본문에 출현. 식별자 판별은 닫힌 어휘 목록이 아니라 형태(소문자 시작 + 대문자 전이 ≥1, 길이 ≥6, 하이픈 허용)다. Rule 3 과의 축 차이 = 대상을
+      capability spec 으로 좁히는 대신 공백 공시에서 멈추지 않고 '그 공백에도 불구하고 이름을 옮겨 적었는가' 까지 본다. board 실측: primary 아키타입
+      35건 전부 vacuous(FAIL 0 / PASS 0) — 리포 전체 retrieval_log 40건 중 capability spec 을 probe 대상으로 적은 로그는
+      2건(같은 로그의 원본·fixture 쌍)뿐이고 그 2건은 hit 8/8/0 이라 '전부 빈손' 전제가 서지 않아 PASS 다. 즉 현재 board 코퍼스에는 판정 재료가
+      0건이며, 이 vacuous 비율이 blocking 승격을 막는 실측 근거다(Rule 3·22 와 같은 상류 로그 스키마 결손)
+  - taxonomy_id: null
+    name: "회수 body 의 규범문이 조건으로 참조한 다른 spec을 추가 조회하거나 미조회 사실을 설명하지 않음 (retrieval family)"
+    doctrine_rule: 28
+    gate_fn: check_rule_28_multihop_reference_followup
+    blocking_token: null
+    tier: advisory
+    family: retrieval
+    link_evidence: "entry-names-gate + gate-name-carries-doctrine-rule-number"
+    note: >-
+      검사 대상은 확보한 본문을 문장으로 자른 뒤 규범 서법(_NORMATIVE_MODALITY_RE)을 띤 문장만 남기고 그 안의 spec 번호 형태 토큰을 뽑은 것이다.
+      커버리지 대조 대상은 셋의 합집합 — log에 기록된 조회 spec 집합(_log_clause_index) · probe 질의 문자열에 이름이 불린 spec(결과가 없는
+      후속 검색도 추적으로 센다) · 답변에서 회수 공백을 명시한 **문장이 명명한** spec. 공백 표시에 따른 예외를 문서 전체가 아니라 문장·spec 단위로 받는 이유는
+      전체 공백 표시 한 줄이 통째 면제가 되면 게이트가 검사 대상을 구분하지 못하게 되기 때문이다(전면 면제로 실측 시 위반 검출 11건→2건). 근접 게이트와의 축 차이
+      = check_fetched_body_consumption 은 이미 fetch 된 body 의 소비만, check_rule_33_hit_disposition 은 되돌아온
+      hit 의 처분만 본다(둘 다 검사 대상이 이미 조회한 항목). 이 검사는 확보 본문 안에서 참조한 다른 규격의 후속 조회 여부를 확인한다. board 33건 실측: FAIL
+      11 / PASS 20 / vacuous 2, 위반 30건. spec 번호 형태 오탐은 실측 0건(검출 토큰 전수가 실재 3GPP 문서 번호). 부번호 문서(`-N`)는
+      별개 문서로 보므로 상위 번호만 회수한 경우 미추적으로 잡힌다
+  - taxonomy_id: null
+    name: "원장에 함께 기록한 release별 IE 변이 중 일부를 답변에서 설명 없이 누락 (ie_asn1 family)"
+    doctrine_rule: 6
+    gate_fn: check_rule_6_ie_variant_family_completeness
+    blocking_token: null
+    tier: advisory
+    family: ie_asn1
+    link_evidence: "entry-names-gate + gate-name-carries-doctrine-rule-number"
+    note: >-
+      검사 대상은 조회 기록의 hit 정규 필드에 담긴 IE 이름 집합(`ieName` 필드 · `asn1` 문자열 안의 ieName)이고, 그중 release 접미사(`-rNN`/`-vNNNN`)를
+      단 이름만 접미사를 떼어 묶어 변형이 둘 이상인 릴리스별 변형 집합을 대상으로 삼는다. 답변이 한 집합의 구성원을 하나라도 명명했는데(=그 집합을 언급하는 중) 조회 기록에
+      함께 기록된 변형 중 본문 어디에도 이름이 없는 것이 있으면 위반이다. 처분 라인을 따로 세지 않는 이유는 범위 밖이라 말하려면 그 이름을 불러야 하기 때문 — 명명 판정이
+      곧 처분 판정이다. 지침이 지목하는 키(asn1_by_name · asn1_vector_queries · items_extracted)는 board 33건 실측 0건이지만
+      정규 필드만으로 검사 대상을 구성할 수 있으므로 스키마 표준화가 선결이 아니었다. 접미사 없는 이름을 집합의 구성원에서 뺀 것도 실측 근거다 — 접미사 유무만 다른 3개
+      집합은 두 변이가 아니라 같은 객체의 산문 표기와 ASN.1 식별자였고, 포함하면 산문에 ASN.1 접미사를 강요하는 오검이 된다. 근접 게이트와의 축 차이 = check_rule_16_ie_enum
+      은 표·release 태그 존재만, check_rule_19_ie_verbatim 은 asn1 블록 존재만 보고 조회 기록을 읽지 않으며, check_rule_26_capability_enums_verbatim
+      은 검사 대상 키가 서로소(v3_catalog_enum.capability_enums[].items_extracted)이고 술어가 비율이다. board 33건 실측: FAIL
+      0 / PASS 0 / vacuous 33 — vacuous 사유별 집계는 조회 기록에 IE 이름 0건 25 · 릴리스별 변형 집합 0건 6 · 답변이 그 집합을 열거하지
+      않음 2. 마지막 2건은 답변이 접미사 있는 이름도 없는 이름도 전혀 부르지 않아 해당 검사의 판정 대상이 아님을 확인했다. 판정 재료가 당시 0건이라는 것이 Rule
+      8 과 같은 이유로 blocking 승격을 막는 실측 근거다
+number_collisions:
+  description: >
+    같은 번호가 두 네임스페이스에서 서로 다른 것을 가리키는 목록. taxonomy R<N> 과 doctrine Rule <N> 이
+    같은 주제인 경우는 R4 하나뿐이고, 나머지는 전부 우연한 동번호다. "규칙 번호로 부르기" 가
+    위험한 이유이자, 대화·리포트에서 반드시 네임스페이스 접두(R / Rule / check_)를 붙여야 하는 이유.
+  count: 33
+  pairs:
+    - { taxonomy: R1, doctrine: "Rule 1", doctrine_title: "Context-only grounding" }
+    - { taxonomy: R2, doctrine: "Rule 2", doctrine_title: "Citation discipline" }
+    - { taxonomy: R3, doctrine: "Rule 3", doctrine_title: "Honest gap disclosure" }
+    - { taxonomy: R5, doctrine: "Rule 5", doctrine_title: "Spec chapter/domain discipline" }
+    - { taxonomy: R6, doctrine: "Rule 6", doctrine_title: "IE enumeration completeness" }
+    - { taxonomy: R7, doctrine: "Rule 7", doctrine_title: "IE classification — RRC IE vs UE capability composite IE" }
+    - { taxonomy: R8, doctrine: "Rule 8", doctrine_title: "Capability-item probe miss handling" }
+    - { taxonomy: R9, doctrine: "Rule 9", doctrine_title: "Motivation framing" }
+    - { taxonomy: R12, doctrine: "Rule 12", doctrine_title: "Style" }
+    - { taxonomy: R11, doctrine: "Rule 11", doctrine_title: "Required sections (in this order)" }
+    - { taxonomy: R10, doctrine: "Rule 10", doctrine_title: "Release expansion narrative" }
+    - { taxonomy: R13, doctrine: "Rule 13", doctrine_title: "Document identifier discipline (문서 · 회의 · CR · work item)" }
+    - { taxonomy: R14, doctrine: "Rule 14", doctrine_title: "Section number discipline" }
+    - { taxonomy: R15, doctrine: "Rule 15", doctrine_title: "Chapter boundary check (spec_chapter_map 기반)" }
+    - { taxonomy: R16, doctrine: "Rule 16", doctrine_title: "Feature-aware enumeration" }
+    - { taxonomy: R17, doctrine: "Rule 17", doctrine_title: "Citation = claim-supporting evidence, NOT authority marker" }
+    - { taxonomy: R18, doctrine: "Rule 18", doctrine_title: "Cross-spec section reference spot-check" }
+    - { taxonomy: R19, doctrine: "Rule 19", doctrine_title: "IE body verbatim quote 의무 (ASN.1 syntax detail)" }
+    - { taxonomy: R20, doctrine: "Rule 20", doctrine_title: "Capability item의 mandatory/optional/conditional description 의무 인용" }
+    - { taxonomy: R21, doctrine: "Rule 21", doctrine_title: "Domain synonym table consultation 의무" }
+    - { taxonomy: R22, doctrine: "Rule 22", doctrine_title: "Spec/work item mapping consultation 의무" }
+    - { taxonomy: R23, doctrine: "Rule 23", doctrine_title: "Cross-WG spec coverage 의무" }
+    - { taxonomy: R24, doctrine: "Rule 24", doctrine_title: "Verified feature_catalog.yaml 인지 의무" }
+    - { taxonomy: R25, doctrine: "Rule 25", doctrine_title: "Disjoint feature 분리 의무 (co-located ≠ feature 동등)" }
+    - { taxonomy: R26, doctrine: "Rule 26", doctrine_title: "capability item body verbatim 인용 의무" }
+    - { taxonomy: R28, doctrine: "Rule 28", doctrine_title: "Multi-Hop Retrieval 의무" }
+    - { taxonomy: R29, doctrine: "Rule 29", doctrine_title: "Retrieval-coverage contract — query 구성 규율 + 방법 진실성" }
+    - { taxonomy: R30, doctrine: "Rule 30", doctrine_title: "ToC sweep 의무 (어휘 독립적 governing-clause 탐색) + 절-부재 주장 게이트" }
+    - { taxonomy: R31, doctrine: "Rule 31", doctrine_title: "식별자별 정의 근거 확인 의무 — 다른 필드의 정의 및 cross-reference의 단순 언급과 구분" }
+    - { taxonomy: R32, doctrine: "Rule 32", doctrine_title: "E층 숙의 컨텍스트 소비 의무 (semi-official/잠정 — 규범(what) 아닌 근거(why))" }
+    - { taxonomy: R33, doctrine: "Rule 33", doctrine_title: "Retrieved-hit 처분 의무 (무기록 드롭 금지 · 문서 단위 처분 · 하류 파생 증거 종결 금지)" }
+    - { taxonomy: R34, doctrine: "Rule 34", doctrine_title: "규범-침묵 라우팅 의무 (숙의-only 확정을 단독 최상위 근거로도, 무근거로도 처분 금지)" }
+    - { taxonomy: R35, doctrine: "Rule 35", doctrine_title: "파이프라인 산출 답변의 사후 손보수 금지 (재생성만이 유일한 수정 경로)" }
+
+unmapped:
+  description: "대응이 없는 쪽 — null 을 남긴 자리의 전수 목록. 갭 자체가 다음 작업의 입력이다.
+    축은 다섯이고 blocking_token 방향 축은 일부러 두지 않는다: 토큰은 게이트가 내는 것이라
+    gate_without_taxonomy_entry 에서 파생된다(코드 _BLOCKING_RULE_TOKENS 에만 있고 어떤 entry
+    에도 없는 토큰은 전부 그 목록의 게이트 소속 — 실측 확인). 역방향(entry 에만 있고 코드
+    테이블에 없음)은 FEATURE-* 3건이며, 그 강제 경로가 _BLOCKING_RULE_TOKENS 가 아니라
+    독립 스크립트의 exit code 라는 사실은 해당 entry 의 note 에 적혀 있다."
+  taxonomy_without_gate: [R1, R2, R3, R7, R9, R12, R11, R10, R13, R14, R15, R16, R17, R19, R21, R22, R24, R26, R29, R46]
+  taxonomy_without_doctrine_rule: [R1, R2, R3, R7, R9, R12, R11, R10, R13, R14, R15, R16, R17, R18, R19, R20, R21, R22, R23, R24, R26, R27, R29, R30, R31, R32, R33, R34, R35, R36, R37, R38, R39, R40, R41, R42, R45, R46, R48, R51, R52, R53, R54, R55, R56]
+  gate_without_taxonomy_entry:
+    - check_absence_receipts
+    - check_attempt_log
+    - check_audit_trail_artifacts
+    - check_conflict_self_refutation
+    - check_doctrine_question_family_dedication
+    - check_rule_13_specific_rp_citation
+    - check_rule_16_ie_enum
+    - check_rule_19_ie_verbatim
+    - check_rule_20_capability_verbatim
+    - check_rule_21_vocab_gap_disclosure
+    - check_rule_24_feature_catalog
+    - check_rule_32_deliberation_consumption
+    - check_rule_9_wid_honest_disclosure
+    - check_system_prompt_neutrality
+    - check_unprobed_absence_claims
+    - check_verbatim_completeness
+  # 축 이름은 taxonomy_entry 지만 코드가 재유도하는 것은 **이 파일의 entry** 다(_registry_axes 의
+  # entry_rules 는 taxonomy_id 유무와 무관하게 모든 entry 의 doctrine_rule 을 모은다). 그래서
+  # taxonomy_id: null 로 구현한 Rule 3·14·18·22 는 taxonomy 항목이 없어도 이 목록에서 빠진다 —
+  # "taxonomy 에 항목이 있다" 가 아니라 "레지스트리가 이 Rule 을 어딘가에 싣고 있다" 는 뜻이다.
+  doctrine_rule_without_taxonomy_entry:
+    - { rule: 2, title: "Citation discipline" }
+    - { rule: 5, title: "Spec chapter/domain discipline" }
+    - { rule: 7, title: "IE classification — RRC IE vs UE capability composite IE" }
+    - { rule: 9, title: "Motivation framing" }
+    - { rule: 10, title: "Release expansion narrative" }
+    - { rule: 11, title: "Required sections (in this order)" }
+    - { rule: 12, title: "Style" }
+    - { rule: 15, title: "Chapter boundary check (spec_chapter_map 기반)" }
+    - { rule: 16, title: "Feature-aware enumeration" }
+    - { rule: 19, title: "IE body verbatim quote 의무 (ASN.1 syntax detail)" }
+    - { rule: 20, title: "Capability item의 mandatory/optional/conditional description 의무 인용" }
+    - { rule: 21, title: "Domain synonym table consultation 의무" }
+    - { rule: 24, title: "Verified feature_catalog.yaml 인지 의무" }
+    - { rule: 32, title: "E층 숙의 컨텍스트 소비 의무 (semi-official/잠정 — 규범(what) 아닌 근거(why))" }
+  # doctrine Rule 중 강제 게이트가 하나도 없는 축. "doctrine 만 바꾸면 회귀" 의 관측면이다 —
+  # 위 세 축이 대응 부재를 taxonomy/gate 쪽에서 본다면 이 축은 doctrine→enforcement 방향에서 본다.
+  # 판정 근거(넷 중 하나라도 성립하면 '게이트 있음'): ① gate 함수명이 rule 번호를 담음
+  # (check_rule_<N>_*) ② gate 가 내는 rule 라벨이 "<N> (" 로 시작 ③ system_prompt.md 의 그 rule
+  # 본문이 check_* 를 지목 ④ 이 파일의 entry 가 doctrine_rule↔gate_fn 을 잇고 있음.
+  # 🔴 이 축은 이 파일의 데이터만으로는 재계산되지 않는다 — audit_answer.py 를 함께 읽어야 한다.
+  # entry 의 gate_fn 이 비어 있어도 강제되는 경로가 셋이기 때문이다: (a) 전용 check_rule_<N>_*
+  # 함수 (b) 범용 게이트가 "<N> (" 로 시작하는 라벨을 발화하고 _RULE_FAMILY 가 그 라벨을 family
+  # 로 라우팅 (c) 그 라벨이 _BLOCKING_RULE_TOKENS 에 걸려 _tier() 가 block 을 돌려줌.
+  # 그래서 doctrine_rule_without_taxonomy_entry(14건) 와 이 축(7건) 은 일치하지 않는다.
+  # 차이 7건의 강제 경로 실측 기록:
+  #   경로 (a)/(b) — 9(WID) / 16(Feature-aware IE) / 19(IE body verbatim) / 20(Capability) /
+  #                  21(Domain vocab): 각각의 check_rule_<N>_* 함수가 검사하고,
+  #                  _RULE_FAMILY가 결과 라벨을 wid_provenance·ie_asn1·capability로 분류한다.
+  #   경로 (a) — 24: check_rule_24_feature_catalog / 32: check_rule_32_deliberation_consumption.
+  # Rule 3·6·8·14·18·22·28 은 두 목록에서 함께 빠졌다 — entry 를 새로 실어(taxonomy_id: null) 위 축에서
+  # 빠지고, 동시에 그 entry 의 gate_fn 이 강제를 만들어 이 축에서도 빠졌기 때문이다. 그중 3·6·8·14·22·28
+  # 은 경로 (a)(전용 check_rule_<N>_* 함수, tier=advisory)이고, 18 은 전용 함수 없이 판정 근거 ④
+  # (entry 의 doctrine_rule: [14, 18] 결속)로 강제된다 — 게이트는 하나이고 라벨이 "14/18" 을 함께 적는다.
+  # (23·26 도 같은 _RULE_FAMILY 경로지만 taxonomy entry 가 있어 애초에 21건에 들지 않는다.)
+  # 각 건의 처분 분류. class 는 세 값 중 하나다.
+  #   indirectly_enforced — 함수명·라벨 번호와 무관하게 그 규칙의 내용을 실질 판정하는 게이트가
+  #                         이미 있다(gate 에 지목). 축 자체는 이름 결속으로 유도되므로 목록에서
+  #                         빼지 않는다 — 빼면 코드 유도값과 어긋나 drift 가 된다.
+  #   gate_candidate      — 기계 판정이 가능하고 위반이 답변의 사실성·근거성에 실질 영향을 준다.
+  #                         predicate 에 판정 술어(입력 → 무엇을 보고 → 무슨 조건이면 위반).
+  #   advisory_by_design  — 기계 판정이 부적절하다. why 에 사유.
+  # 분류는 강제가 아니다. gate_candidate 는 게이트가 구현되기 전까지 여전히 미강제이고 그 사실을
+  # 여기서 감추지 않는다 — 분류가 한 것은 "무강제가 의도인지 미완인지"를 구분한 것뿐이다.
+  # 술어의 자격 조건: 일반 패턴(구조·정규식·데이터 구동 어휘)으로 판정 가능해야 한다. 특정
+  # 질문/케이스에 dedicated 된 닫힌 리터럴 목록에 기대야만 판정되는 것은 그 사실로 이미
+  # advisory_by_design 이다(게이트를 만들면 teaching-to-the-test 가 되므로).
+  doctrine_rule_without_gate:
+    - rule: 2
+      title: "Citation discipline"
+      class: indirectly_enforced
+      gate: check_audience_leak_primary
+      note: >
+        핵심 금지(내부 표지 chunkId 의 primary 본문 노출)는 PRIMARY_FORBIDDEN_TERMS 에 리터럴
+        "chunkId" 와 chunkId 값 형태 정규식 두 축으로 올라 있고 primary 전용 blocking 으로
+        배선돼 있다. 남는 미강제분은 인용 표기 형식뿐이라 서식이다.
+    - rule: 5
+      title: "Spec chapter/domain discipline"
+      class: gate_candidate
+      predicate: >
+        Rule 15 와 동일 술어 — 지침 본문이 "rule 15 가 기계 적용"이라고 설명한다. 게이트를 만들 때 둘을 하나로 구현할 것(같은 판정면에 게이트 둘 = 이 파일이
+        줄이려는 중복).
+    - rule: 7
+      title: "IE classification — RRC IE vs UE capability composite IE"
+      class: advisory_by_design
+      why: >
+        판정 기준이 "IE body 가 per-band/per-BC 항목을 집성하는가"라는 의미론적 구조 판단이다. 기계화하면 지침에서 예시로 제시한 형태소 토큰 목록에 의존하게
+        되므로 토큰 목록만으로는 의미상의 구조를 충분히 판별하기 어렵다.
+    - rule: 10
+      title: "Release expansion narrative"
+      class: advisory_by_design
+      why: >
+        "확장이 명시적으로 서술됐는가"는 서사 강조 판단이고, 기계형(두 release 태그 동시 언급
+        요구)으로 바꾸면 서식 요건이라 위반해도 사실성에 영향이 없다. release 귀속 주장 자체의
+        근거는 check_release_provenance 가 이미 별도로 강제한다.
+    - rule: 11
+      title: "Required sections (in this order)"
+      class: advisory_by_design
+      why: >
+        문서 템플릿이고 archetype 조건부다. audit 자신이 paper-archetype 요건은 board 답변을
+        일괄 실패시킨다고 티어링해 두었다. 위반은 서식이다.
+    - rule: 12
+      title: "Style"
+      class: advisory_by_design
+      why: >
+        순수 서식 + 분량 임계값. 임계값 기반 판정은 "임의 기준 금지"에 정면으로 저촉되고 위반이
+        사실성·근거성에 주는 영향이 0 이다.
+    - rule: 15
+      title: "Chapter boundary check (spec_chapter_map 기반)"
+      class: gate_candidate
+      predicate: >
+        인용 chunk 의 chapter topic(retrieve 가 payload 에 주입, SoT 는 spec_chapter_map 의
+        chapters[].topic)이 질문 topic 과 불일치하는데 contextually-distinct 류 disclaimer 가
+        없으면 위반. topic 어휘를 코드에 열거하지 않고 YAML 에서 데이터 구동한다. Rule 5 와 통합.
+  known_drift:
+    - item: "gate_candidate 1 축(Rule 5/15 통합)이 아직 게이트로 구현되지 않음"
+      evidence: >
+        앞선 8 축 중 3·6·8·14/18·22·28 은 advisory 게이트로 구현돼 남은 것은 1 축이다(위 doctrine_rule_without_gate 잔여 목록).
+        분류는 "무강제가 의도인지 미완인지"를 갈랐을 뿐 강제를 만들지 않는다 — 이 1 축은 여전히 doctrine 만 바꾸고 강제를 빠뜨려도 대응 검사가 없어 통과한다. 공통
+        원인은 게이트 설계가 아니라 상류다 — retrieval_log 스키마가 표준화돼 있지 않아 writer 세대마다 남기는 필드 이름이 다르다. board 33건 로그 전수
+        키 스캔 실측(같은 것을 가리키는 이름이 최소 6종): hits 19/33 · hit_count 11/33 · n_hits 3/33 · total_hits·chunk_hits·unique_hits
+        각 1/33. 판정 입력이 고정 키로 서지 않으면 게이트는 강제가 아니라 vacuous 통과를 양산하고, 그건 "게이트가 있다" 는 착시만 만든다. 축별 실측:
+          - Rule 5/15 — 막는 것은 chunk 쪽이 아니라 **질문 topic** 이다. 재실측 정정: chunk 의
+            chapter topic 은 조회한 hit 의 spec+section 과 spec_chapter_map 의 chapters[].topic
+            으로 감사 시점에 유도되므로 생산자 변경이 필요 없다(앞서 "payload 주입 전제" 를
+            선결 조건으로 적었던 것은 잘못된 선결 조건 판단이다. 다만 그렇게 유도한 값은 "회수 시점 topic" 이
+            아니라 "감사 시점 topic" 이라 파티션 선택 근거와는 축이 다르다는 점은 그대로다).
+            세울 수 없는 것은 비교 대상인 질문 topic 이다 — 로그의 topic 필드 11/33 은 전부
+            자유서술(질문 요약)이고 chapters[].topic 의 통제 어휘로 기록돼 있지 않다.
+            자유서술을 그 어휘로 분류하는 판정은 임의 기준이라 게이트가 될 수 없다.
+      required_fix: >
+        선결 조건은 게이트가 아니라 retrieval_log 스키마 표준화다 — probe 별 hit 수 · follow-up
+        probe · IE 열거 결과 · chunk payload topic 을 writer 가 항상 남기도록 고정한 뒤, 각
+        predicate 를 게이트로 구현한다. 구현 순서는 이미 검증된 형태를 따른다: advisory 로 먼저
+        올려 board 전수에 시범 적용 → 오탐 실측 → blocking 승격(과거 케이스는 fix-forward — red 는
+        작업 큐가 아니라 기록이지만, 오탐이 섞인 red 는 기록으로서도 무효다). 5/15 는 한 게이트로
+        합칠 것(14/18 통합이 그 선례다).
+      resolved_axes: >-
+        Rule 28 — 이 축의 선결 조건으로 적혀 있던 "follow-up probe 고정 키 부재" 는 잘못된 선결 조건 판단이었다. 게이트는 전용 키를 필요로 하지 않는다:
+        검사 대상은 확보한 본문의 규범문에서 뽑은 spec 참조이고 대조할 검색 범위는 일반 필드만으로 구성할 수 있다 — 조회한 spec 집합 · probe 질의 문자열의 spec
+        명명 · 답변의 미회수 명시 문장이 명명한 spec. 스키마 표준화를 기다릴 이유가 없어 check_rule_28_multihop_reference_followup 으로
+        구현했다(board 33건 실측 FAIL 11 / PASS 20 / vacuous 2). 교훈: "상류가 선결" 이라는 진단도 실측으로 반증돼야 한다 — 판정 입력이 정말
+        없는지와 전용 키가 없는지는 다른 질문이다. Rule 6 — 같은 잘못된 선결 조건 판단이 한 번 더 있었다. 선결 조건으로 적혀 있던 "IE 열거 결과를 담는 고정 키가
+        없다" 는 전용 키(items_extracted · capability_enums · asn1_by_name · asn1_vector_queries)에 대해서는 실측으로
+        참이다(board 33건 로그에서 0/33). 그러나 검사 대상은 일반 hit 필드만으로 구성할 수 있다 — `ieName` 필드와 `asn1` 문자열 안의 IE 이름이
+        회수된 release 변형 그룹을 그대로 남긴다(이름을 남긴 로그 8/33). 그래서 check_rule_6_ie_variant_family_completeness 로
+        구현했다. 구현 과정에서 축 충돌 하나가 드러나 공유 본문 필드 목록을 수정했다: `asn1` 이 _log_ie_names 의 입력에는 있고 _log_clause_index
+        의 body 필드 목록에는 없어, `asn1` 안에만 사는 IE 이름을 이 게이트는 부르라고 요구하고 check_rule_8 의 근거 없는 식별자 검사 분기는 위반으로
+        판정하는 형태가 가능했다. body 필드 목록에 `asn1` 을 더해 해소했고 board 33건 6개 advisory 게이트 census 는 수정 전후가 동일하다(델타
+        0). blocking 게이트와의 간섭 두 건은 코드가 아니라 사용 지침으로 정리해 각 docstring 에 적었다 — 같은 계열의 다른 이름이 선언 scope 보다 뒤
+        release 면 check_release_scope_leak 이 요구하는 범위-밖 표기로 함께 처분되고(동시 충족 가능), Rule 28 의 미회수 표시는 "확인되지
+        않았다" 대신 "회수하지 못했다" 계열로 적어야 check_rule_30_clause_absence_toc_sweep 의 부재-단정 조회 기록 요구와 부딪히지 않는다.
+      owner: "파이프라인 writer (로그 스키마) → audit_answer.py (구현) → 이 파일 (구현 후 class 갱신)"
+    - item: "신설 advisory 게이트 6 건이 blocking 으로 승격되지 못함"
+      evidence: >-
+        check_rule_3_zero_hit_gap_disclosure · check_rule_6_ie_variant_family_completeness · check_rule_8_capability_probe_disclosure
+        · check_rule_14_section_citation_grounding · check_rule_22_vocab_gap_accounting · check_rule_28_multihop_reference_followup
+        은 tier=advisory 라 exit code 를 좌우하지 않는다. board 시범 적용 실측 — Rule 3: FAIL 1 / PASS 1 / vacuous 31,
+        Rule 14: FAIL 8 / PASS 25 (짝 인용 162건 중 위반 33건), Rule 22: FAIL 1 / vacuous 32, Rule 8: primary
+        아키타입 35건 전부 vacuous(FAIL 0 / PASS 0), Rule 28: primary 아키타입 35건 중 FAIL 12 / PASS 21 / vacuous
+        2(위반 32건). Rule 3·22 는 판정 대상이 있는 케이스가 각각 2건·1건뿐이라 승격해도 강제력이 사실상 없고, Rule 8 은 판정 대상이 board 코퍼스에
+        0건이라 승격이 무의미하며 (리포 전체 retrieval_log 40건 중 capability spec 을 probe 대상으로 적은 것은 2건뿐이고 그 2건은 hit 이
+        있어 검색 결과가 없는 경우에 해당하지 않는다), Rule 14 는 판정 대상은 충분하나 위반 33건 중 26건이 회수 절을 2~3건만 남긴 절 기록이 적은 로그 2건에
+        몰려 있어 blocking 으로 올리면 로그 기록 관행의 결손을 답변의 결손으로 오기록하게 된다. Rule 28 은 Rule 14 와 달리 검출된 위반이 케이스당 1~5건으로
+        분산돼 절 기록 부족 편중은 없으나, 검사 대상이 로그가 확보한 본문을 얼마나 적었는지에 정비례한다 — body 를 남기지 않은 로그는 그대로 대상 없음에 따른 통과가
+        되므로 (실측 vacuous 2건이 정확히 그 경우) 지금 승격하면 본문 기록이 적은 로그가 유리한 판정을 받을 수 있다. body 기록이 스키마로 균일해지기 전에는 강제력이
+        답변 품질이 아니라 기록 관행 차이에 좌우된다. Rule 6 은 board 33건 전부 vacuous(FAIL 0 / PASS 0)라 R8 과 같은 이유로 승격이 무의미하다
+        — vacuous 사유별 집계 실측은 조회 기록에 IE 이름 0건 25 · 이름은 있으나 release 변형 그룹을 이루지 않음 6 · 답변이 그 집합을 아예 부르지 않음
+        2 이고, 마지막 2건은 접미사 있는 이름도 없는 이름도 부르지 않아 해당 검사의 판정 대상이 아님을 본문 대조로 확인했다.
+      required_fix: >
+        위 항목과 같은 선결 조건(로그 스키마 표준화). 표준화 이후 재측정해 vacuous 비율과
+        얇은-로그 편중이 해소되면 승격한다. 승격 시 blocking_token 을 _BLOCKING_RULE_TOKENS 에
+        등재하고 이 entry 의 tier·blocking_token 을 함께 갱신할 것(둘 중 하나만 고치면 R18 이
+        기록한 자기 부인 형태가 재발한다).
+      owner: "파이프라인 writer (로그 스키마) → audit_answer.py + 이 파일"
+    - item: "이 레지스트리 파일이 git 추적 밖에 있음"
+      status: resolved
+      current_evidence: "git ls-files --error-unmatch 로 현재 경로의 추적을 확인했다. 아래 evidence·required_fix·owner는 발견 당시 기록이다."
+      evidence: >
+        `git ls-files --error-unmatch` 가 이 경로에 대해 "did not match any file(s) known to
+        git" 로 실패한다. 세 네임스페이스의 유일한 결합점인 파일이 버전 관리 밖에 있으면
+        변경 이력이 남지 않고 유실 시 복구 경로도 없다.
+      required_fix: "사용자가 스테이징 여부를 결정할 사항 — 에이전트가 임의로 add/commit 하지 않는다."
+      owner: "사용자 결정"
+  resolved_drift:
+    description: >
+      과거 판이 남긴 drift 항목의 처분 기록. 지운 게 아니라 무엇을 근거로 닫았는지를 남긴다 —
+      닫힘 사유가 없으면 같은 항목이 다음 재생성에서 되살아난다.
+    items:
+    - item: "taxonomy R25 가 지목하는 check_must_attempt 는 코드에 부재"
+      disposition: "drift 아님 — 측정 오류였다"
+      evidence: >
+        코드·docs 전수 grep 결과 `check_must_attempt` 의 유일한 출현은 이 레지스트리 자신과
+        taxonomy.yaml:502 의 memory 파일명 `feedback_web_crosscheck_must_attempt` 다. R25 가 지목하는
+        게이트는 check_citation_existence 이고 audit_answer.py 에 실재한다. R25 entry 의 note 로 이관.
+    - item: "DOCTRINE-NEUTRALITY / CODE-NEUTRALITY 라벨은 blocking 을 표방하나 토큰 미등재 → _tier() 는 advisory"
+      disposition: "해소 — 두 토큰을 _BLOCKING_RULE_TOKENS 에 등재"
+      evidence: >
+        두 게이트는 per-answer results 에 append 되지 않는다(grep 0건). 각각 --doctrine-scan /
+        --code-neutrality 플래그로만 도달하며 위반 시 프로세스가 exit 1 한다 — 즉 강제력의 실제
+        경로는 토큰 테이블이 아니라 종료 코드였다. 그래도 라벨이 자기 tier 를 blocking 이라
+        선언하는 이상 토큰 테이블이 이를 뒷받침해야 하므로 등재했다. 등재는 results 를 거치지
+        않는 게이트라 케이스 판정에 영향 0(board 33케이스 재측정 동일). --rule-inventory 등재 수 +2.
+        (등재 수의 절대값은 counts.blocking_tokens 한 곳에만 둔다 — 다른 자리에 적힌 숫자는
+        조용히 stale 이 된다.)
+    - item: "check_normative_silence_routing / check_answer_hand_patch 는 예약만 됨(코드 미구현)"
+      disposition: >-
+        해소 — 두 게이트 구현 + 고의-위반 픽스처로 위반 검출 증명
+      evidence: >
+        audit_answer.py 에 구현(R49/NORMATIVE-SILENCE, R50/HAND-PATCH), 두 토큰 등재 완료. test_audit_gates.py 에
+        위반→FAIL / 정상→PASS / 무관→n/a 픽스처를 각각 4·5건 추가해 통과.
+    - item: "R18 entry 가 tier: advisory / blocking_token: null 로 선언돼 코드와 어긋남"
+      disposition: "해소 — entry 를 코드 실측에 맞춰 blocking / CODE-NEUTRALITY 로 정정"
+      evidence: >
+        tier 의 authority 는 코드다. `CODE-NEUTRALITY` 는 _BLOCKING_RULE_TOKENS 에 등재돼 있어
+        _tier() 가 block 을 돌려주고, --code-neutrality 분기는 위반 시 exit 1 한다 — 두 경로 모두
+        blocking 이다. 바로 위 항목(두 토큰 등재)이 토큰 테이블만 고치고 entry 로 전파되지 않은
+        잔여였지 별도 판단이 아니었다. R18 은 teaching-to-the-test 금지 자신이므로, 이 자리의
+        오선언은 규칙이 자기 강제력을 스스로 부인하는 형태였다.
+    - item: "doctrine↔enforcement 짝이 34 rule 중 14 건에서 성립하지 않음"
+      disposition: "분류 완료 — 14 건 전부 처분이 명시됐고, 무강제로 남은 8 건은 known_drift 로 이월"
+      evidence: >
+        각 rule 블록 본문을 직접 읽고, 함수명·라벨 번호와 무관하게 그 내용을 실질 판정하는 check_* 가 있는지 코드에서 역방향으로 재확인했다. 결과 indirectly_enforced
+        1(Rule 2 — chunkId 가 PRIMARY_FORBIDDEN_TERMS 에 리터럴+값 형태 두 축으로 등재) · advisory_by_design 4(Rule
+        7·10·11·12) · gate_candidate 9(Rule 3·5·6·8·14·15·18·22·28, 5/15 통합·14/18 통합 기준으로 8 축). 미강제 재확인은
+        부재 주장이므로 실측으로 뒷받침했다 — 판정에 쓰일 로그 키·문구(follow-up probe 기록 · chapter context · gap-disclosure 문구
+        · IE 열거 키 · work item mapping)의 audit_answer.py 출현이 전부 0 건이고, 같은 문자열이 지침 문서에는 1~3 건씩 있다. 즉 지침이
+        요구하는 것을 판정 코드가 읽지 않는다. 분류는 doctrine_rule_without_gate 의 class/predicate/why 필드에 건별로 기입했고, 목록에서
+        빼지 않았다 — 축은 코드에서 유도되므로 빼면 유도값과 어긋나 새 drift 가 된다.
+    - item: "R35 의 blocking_token 이 자기 gate_fn 두 개 중 하나만 싣고 있음"
+      disposition: "해소 — 두 번째 게이트를 R18 정본으로 넘기고 R35 에서 내림(토큰 추가가 아니라 결속 해제)"
+      evidence: >
+        선택지는 토큰을 [DECISIVE-EXHAUSTION, CODE-NEUTRALITY] 로 늘리는 것과 게이트를 내리는
+        것 둘이었고 R35 의 의도로 갈렸다. check_pipeline_code_neutrality 의 대상은 파이프라인
+        코드에 케이스 forensics 가 섞이는 것 — R18(Artifact-scope 혼동)의 주제 자신이고, R18 은
+        이미 같은 게이트를 CODE-NEUTRALITY 와 함께 결속하며 link_evidence 도 3 축으로 더 강하다
+        (entry-names-gate + token-table-membership + exit-code, R35 는 첫 축뿐). R35 를 쓴 쪽이
+        자기 blocking_token 에 CODE-NEUTRALITY 를 넣지 않았다는 사실 자체가 그 게이트를 R35 의
+        강제 수단으로 보지 않았다는 증거다. 한 게이트가 두 entry 에 실리면 정본이 어디인지 알 수
+        없으므로 중복 결속을 끊었다. gate_without_taxonomy_entry 축은 불변 — 그 게이트는 R18 이
+        계속 싣는다.
+    - item: "taxonomy R22 limb (b) 규칙↔검증 도구 drift 자체에 게이트가 없음"
+      disposition: "해소 — 5 축 전부 코드에서 재유도 + 어긋나면 exit 1"
+      evidence: >
+        종전에는 doctrine↔gate 한 축만 재유도했고 나머지 네 축은 이 파일의 선언으로만 읽을 수 있었다 — 자기 코드에 대해 stale 이 되어도 불일치를 탐지하지
+        못하는 상태였다. audit_answer.py 에 _registry_axes() 를 두어 다섯 축(doctrine_rule_without_gate · doctrine_rule_without_taxonomy_entry
+        · taxonomy_without_gate · taxonomy_without_doctrine_rule · gate_without_taxonomy_entry)을 각각 1차
+        출처(지침 본문 · 이 모듈의 check_* 정의 · 이 파일의 entries)에서 재유도하고, 선언은 값이 아니라 검사 대상인 주장으로 다룬다. 축마다 표기 형태가 다른
+        것(R-번호 / 함수명 / {rule,title})은 공통 비교 키로 정규화한다. 레지스트리 부재는 평범한 상태라 판정하지 않되, 있는데 축 키가 빠진 것은 drift
+        로 센다 — 아니면 키를 지우는 것이 검사받는 쪽에서 검사를 끄는 수단이 된다. --rule-inventory 는 drift 가 하나라도 있으면 exit 1 한다. 출력만
+        하고 exit 0 하던 종전 형태는 대응표의 정확성을 출력을 읽은 사람에게 맡기는 것이라, 이 축이 잡으려던 상태 자신이었다. 실효 확인: 켠 즉시 아무도 모르던 실제
+        drift 를 잡았다 — taxonomy_without_doctrine_rule 유도 45 vs 선언 44, 유도에만 있는 R56. R56 의 지침은 번호 규칙이 아니라
+        §0 산문이라 doctrine_rule: null 이 옳음을 확인한 뒤 선언 쪽에 R56 을 추가해 해소했다.
+    - item: "gate_candidate 8 축 중 Rule 3 · 14/18 · 22 가 미구현"
+      disposition: "부분 해소 — 세 술어를 advisory 게이트로 구현하고 board 전수로 오탐 실측. 남은 4 축은 known_drift 로 이월"
+      evidence: >-
+        required_fix 가 지시한 순서를 그대로 따랐다 — advisory 로 먼저 올리면 BLOCKING 분모가 변하지 않아 과거 케이스에 소급 FAIL 판정을 추가하지
+        않은 채 전수 시범 적용이 가능하다. 구현: check_rule_3_zero_hit_gap_disclosure · check_rule_14_section_citation_grounding
+        (14/18 을 한 게이트로 — 라벨이 두 번호를 함께 적는다) · check_rule_22_vocab_gap_accounting. board 33건 시범 적용 실측은
+        위 known_drift "신설 advisory 게이트 3 건" 항목에 있다. 당시 시범 적용 과정: Rule 14 초회 측정에서 FAIL 12 건이 나왔고, 그중 오탐
+        후보를 "인용된 (spec, §절) 짝이 원장 원문 어디에도 없는가" 라는 반증 가능한 판별식으로 걸러 5 건을 후보로 세운 뒤 원인을 찾았다 — 조회 기록 파서가 spec
+        과 절 사이의 마커 세그먼트 (38.133-Rel-18-6.3.1.3-001 형태)를 못 넘어 절을 아예 못 읽고 있었다. 마커를 닫힌 어휘 목록이 아니라 형태(알파벳
+        토큰 + 선택적 수치 인자)로 규정해 고쳤고, sectionId 도 같은 경로로 읽게 했다. 결과 FAIL 12→8 · 위반 37→33 · 오탐 후보 5→1. 남은 1
+        건은 회수를 chunk 조회 기록이 아니라 계산-검증 레코드의 source_locator + artifact 쌍으로 적은 로그 형태이고, 이를 받으려면 조회 기록 필드
+        이름 목록을 늘려야 하는데 로그 스키마가 표준화돼 있지 않아 그 목록의 완전성을 보장하기 어렵다 — 로그 생성 단계의 문제로 구분하고 게이트 docstring에 당시의
+        입력 형식과 지원 범위를 기록했다. 회귀 시험: test_audit_gates.py 에 8 클래스 58 메서드(조회 기록 파싱 · 여섯 게이트 위반 검출/억제/ vacuous/unknown
+        · 여섯 게이트가 advisory 티어에 머무는지). 반증 가능성은 게이트를 일부러 회귀시켜(마커 미건너뜀 정규식 · 평평한 버킷만 보는 색인 · blocking 승격
+        · Rule 22 항상 PASS · IE 이름 경계를 유니코드 \\w 로 되돌림) 각각 FAIL이 나는 것으로 확인했다. 그 확인 과정에서 통과-방향 시험 자체의 구조적
+        결함이 드러났다: 3상태 게이트에서 vacuous 는 passed 를 함께 세우므로, `passed` 와 `violations == []` 만 단언하는 시험은 게이트가
+        판정 재료를 못 알아봐 **검사 대상이 전혀 구성되지 않은** 회귀에도 PASS로 남는다 (그 시험이 이 회귀를 검출한 건수는 0 이다). 시험 파일 전체를 AST 로
+        훑어 같은 형태 11 건을 찾았고, note 단언으로 판정 분기를 이미 확인한 2 건을 뺀 9 건을 `passed` + `not vacuous` + note 지목의 3단
+        단언으로 보강했다(Rule 3 1 · Rule 8 2 · Rule 14/18 4 · Rule 22 2). 보강의 효과는 게이트별로 검사 대상 산출 helper가 빈 결과를
+        반환하도록 바꿔 실측했다 (_zero_hit_probe_labels · _capability_spec_probe_hits · _clause_citation_res · _vocab_gap_terms).
+        같은 주입에서 보강 이전 단언 집합은 FAIL 0/9, 보강 이후는 FAIL 9/9 (전부 not-vacuous 단언에서 걸림), helper 복원 시 다시 0/9 로
+        돌아온다.
+counts:
+  taxonomy_entries: 56
+  doctrine_rules: 34   # 번호 1~35, 결번 27
+  gate_functions: 56   # source_of_truth.gates(audit_answer.py) 의 check_* 정의 수. R53~R55 의 게이트는 이 파일 밖 독립 스크립트(scripts/capability/feature-planning/)라 여기 포함되지 않는다
+  blocking_tokens: 35  # _BLOCKING_RULE_TOKENS 등재 수. R53~R55 의 토큰은 이 표가 아니라 게이트 출력·exit code 로 강제된다
+  entries_total: 62    # 그중 6 건은 taxonomy_id: null (doctrine Rule 을 직접 구현한 advisory 게이트)
+  entries_with_gate: 42
+  entries_blocking: 32
+  entries_advisory: 10
+  entries_unenforced: 20
+  doctrine_rules_without_gate: 7

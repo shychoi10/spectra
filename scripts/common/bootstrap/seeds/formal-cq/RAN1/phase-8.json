@@ -1,0 +1,604 @@
+{
+  "metadata": {
+    "version": "2.0",
+    "phase": "Phase-8",
+    "description": "CR Vector DB CQ 테스트 데이터셋 (Spec §4)",
+    "total_cqs": 55,
+    "categories": {
+      "scenario_1": "기술 키워드로 CR 변경 내용 검색",
+      "scenario_2": "Work Item별 변경 내용 집계 검색",
+      "scenario_3": "TS + 키워드 조합 검색",
+      "scenario_4": "Category별 변경 내용 검색",
+      "scenario_5": "CR → TS Section 역추적",
+      "scenario_6": "CR ↔ TS 교차 시맨틱 검색 (Cross-DB)",
+      "scenario_7": "Reason/Summary/Consequences 변경 목적 검색",
+      "filter": "메타데이터 필터링 테스트",
+      "edge": "엣지 케이스 테스트",
+      "header_body": "2-청크 구조 검증",
+      "kg_link": "KG 연결 무결성 테스트",
+      "strategy": "전략별 분할 결과 검증"
+    },
+    "warning": "criteria_gold 밖에서 expected_tdocs 가 남은 CQ(S6-01 · S6-02)는 Neo4j title CONTAINS 로 고른 정답이고 검증기는 Qdrant 임베딩으로 찾는다. 재검증 시 docs/tsg/build/known-limitations/vdb_semantic_search_evaluation.md 참조",
+    "criteria_gold": "match_mode=criteria_gold 인 CQ 는 정답을 이 파일에 적지 않는다. 검증기가 실행할 때 scripts/tsg/RAN/formal/common/cr_cq_gold.py 의 CRITERIA 기준을 Neo4j phase-4 CR 메타데이터와 Qdrant 헤더 청크에 대 보아 정답 집합을 만들고, TDoc 단위 상위 10 개의 정밀도를 무작위 기저율 문턱(k_min) 과 견주어 판정한다. 옛 expected_tdocs 는 같은 임베딩의 검색 결과나 제목 CONTAINS 몇 건에서 골라 검색 품질을 재지 못해 지웠다."
+  },
+  "cqs": [
+    {
+      "cq_id": "S1-01",
+      "category": "scenario_1",
+      "query": "SBFD resource allocation",
+      "match_mode": "criteria_gold",
+      "filters": {},
+      "description": "Spec §4.3 1-1: SBFD resource allocation → CR0673 (duplex_evo)"
+    },
+    {
+      "cq_id": "S1-02",
+      "category": "scenario_1",
+      "query": "wake-up signal DRX configuration",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "workItem": "NR_LPWUS-Core"
+      },
+      "description": "Spec §4.3 1-2: wake-up signal DRX → CR0708 (38.213), CR0674 (38.214) LPWUS + WI 필터"
+    },
+    {
+      "cq_id": "S1-03",
+      "category": "scenario_1",
+      "query": "beam prediction AI/ML",
+      "match_mode": "criteria_gold",
+      "filters": {},
+      "description": "Spec §4.3 1-3: beam prediction AI/ML → CR0672 (R1-2504992), CR0690 (R1-2506667)"
+    },
+    {
+      "cq_id": "S1-04",
+      "category": "scenario_1",
+      "query": "multi-carrier scheduling",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "workItem": "NR_MC_enh2-Core"
+      },
+      "description": "Spec §4.3 1-4: multi-carrier scheduling → CR0675 (MC_enh2) + WI 필터"
+    },
+    {
+      "cq_id": "S1-05",
+      "category": "scenario_1",
+      "query": "NTN intra-slot PDCCH repetition enhancement",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "specNumber": "38.213",
+        "workItem": "NR_NTN_Ph3-Core"
+      },
+      "description": "Spec §4.3 1-5: NTN PDCCH repetition → CR0712 or CR0723 (NTN_Ph3) + Spec+WI 필터"
+    },
+    {
+      "cq_id": "S1-06",
+      "category": "scenario_1",
+      "query": "HARQ process extension 32",
+      "match_mode": "criteria_gold",
+      "filters": {},
+      "description": "Spec §4.3 1-6: HARQ process extension 32 → CR0222r1 (R1-2506679, TEI19)"
+    },
+    {
+      "cq_id": "S2-01",
+      "category": "scenario_2",
+      "query": "CSI related changes",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "workItem": "NR_MIMO_Ph5-Core"
+      },
+      "description": "Spec §4.3 2-1: CSI 관련 변경 + NR_MIMO_Ph5-Core 필터"
+    },
+    {
+      "cq_id": "S2-02",
+      "category": "scenario_2",
+      "query": "all change summary",
+      "match_mode": "any",
+      "expected_tdocs": [],
+      "filters": {
+        "workItem": "NR_NTN_Ph3-Core"
+      },
+      "min_score": 0.1,
+      "chunk_type": "body",
+      "description": "Spec §4.3 2-2: NTN Phase 3 전체 변경 → 7건 CR"
+    },
+    {
+      "cq_id": "S2-03",
+      "category": "scenario_2",
+      "query": "SRS related changes",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "workItem": "TEI19"
+      },
+      "description": "Spec §4.3 2-3: SRS 관련 변경 + TEI19 필터"
+    },
+    {
+      "cq_id": "S2-04",
+      "category": "scenario_2",
+      "query": "energy saving related changes",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "workItem": "Netw_Energy_NR_enh-Core"
+      },
+      "description": "Spec §4.3 2-4: energy saving 관련 변경 + Netw_Energy 필터"
+    },
+    {
+      "cq_id": "S3-01",
+      "category": "scenario_3",
+      "query": "PDCCH monitoring",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "specNumber": "38.213"
+      },
+      "description": "Spec §4.3 3-1: PDCCH monitoring + 38.213 필터"
+    },
+    {
+      "cq_id": "S3-02",
+      "category": "scenario_3",
+      "query": "resource allocation changes",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "specNumber": "38.214"
+      },
+      "description": "Spec §4.3 3-2: resource allocation + 38.214 필터"
+    },
+    {
+      "cq_id": "S3-03",
+      "category": "scenario_3",
+      "query": "HARQ process",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "specNumber": "38.212"
+      },
+      "description": "Spec §4.3 3-3: HARQ process + 38.212 필터"
+    },
+    {
+      "cq_id": "S3-04",
+      "category": "scenario_3",
+      "query": "CAS muting",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "specNumber": "38.211"
+      },
+      "description": "Spec §4.3 3-4: CAS muting + 38.211 필터"
+    },
+    {
+      "cq_id": "S4-01",
+      "category": "scenario_4",
+      "query": "beam management new feature",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "category": "B"
+      },
+      "description": "Spec §4.3 4-1: beam management + category=B 필터"
+    },
+    {
+      "cq_id": "S4-02",
+      "category": "scenario_4",
+      "query": "mobility correction",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "category": "F"
+      },
+      "description": "Spec §4.3 4-2: mobility correction + category=F 필터"
+    },
+    {
+      "cq_id": "S4-03",
+      "category": "scenario_4",
+      "query": "MIMO Phase 5 feature introduction",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "category": "B",
+        "workItem": "NR_MIMO_Ph5-Core"
+      },
+      "description": "Spec §4.3 4-3: MIMO Phase 5 + category=B + workItem 복합 필터"
+    },
+    {
+      "cq_id": "S5-01",
+      "category": "scenario_5",
+      "query": "changes to section 5.2.1.1",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "clausesAffected": "5.2.1.1",
+        "specNumber": "38.214"
+      },
+      "description": "Spec §4.3 5-1: 38.214-5.2.1.1 변경 → CR0672, CR0673, CR0677 등 5건"
+    },
+    {
+      "cq_id": "S5-02",
+      "category": "scenario_5",
+      "query": "HARQ-ACK sub-codebook DCI format 1_3 multi-PDSCH unicast",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "clausesAffected": "9.1.2.1",
+        "specNumber": "38.213"
+      },
+      "description": "Spec §4.3 5-2: 38.213-9.1.2.1 변경 → CR0709 (MC_enh2)"
+    },
+    {
+      "cq_id": "S5-03",
+      "category": "scenario_5",
+      "query": "why was this section modified",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "clausesAffected": "5.1.2.1",
+        "specNumber": "38.214"
+      },
+      "description": "Spec §4.3 5-1 변형: 헤더에서 변경 이유 검색"
+    },
+    {
+      "cq_id": "S6-01",
+      "category": "scenario_6",
+      "query": "SBFD resource allocation",
+      "match_mode": "cross_db_cr_to_ts",
+      "expected_tdocs": [
+        "R1-2504993"
+      ],
+      "expected_section_prefix": "38.214-5.2.1",
+      "cr_filters": {},
+      "ts_collection": "ran1_ts_sections",
+      "min_score": 0.2,
+      "chunk_type": "body",
+      "description": "Spec §4.3 6-1: CR R1-2504993 (SBFD, clausesAffected:5.2.1.1, spec:38.214) → ran1_ts_sections에서 38.214-5.2.1 section 검색"
+    },
+    {
+      "cq_id": "S6-02",
+      "category": "scenario_6",
+      "query": "SBFD resource allocation procedure",
+      "match_mode": "cross_db_ts_to_cr",
+      "expected_tdocs": [
+        "R1-2504993"
+      ],
+      "ts_section_filter": {
+        "specNumber": "38.214",
+        "sectionNumber": "5.2.1.1"
+      },
+      "ts_collection": "ran1_ts_sections",
+      "cr_collection": "ran1_cr_chunks",
+      "min_score": 0.2,
+      "chunk_type": "body",
+      "description": "Spec §4.3 6-2: ran1_ts_sections 38.214-5.2.1.1 텍스트 → ran1_cr_chunks에서 해당 section 변경한 CR 검색"
+    },
+    {
+      "cq_id": "S7-01",
+      "category": "scenario_7",
+      "query": "HARQ process 수를 32개로 확장한 이유",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "chunkType": "header"
+      },
+      "description": "Spec §4.3 7-1: HARQ extension 이유 → CR0222r1 (R1-2506679) 헤더"
+    },
+    {
+      "cq_id": "S7-02",
+      "category": "scenario_7",
+      "query": "NTN에서 PDCCH repetition이 도입된 배경",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "chunkType": "header"
+      },
+      "description": "Spec §4.3 7-2: NTN PDCCH repetition 배경 → NTN CR 헤더"
+    },
+    {
+      "cq_id": "S7-03",
+      "category": "scenario_7",
+      "query": "에너지 절감을 위한 UE 동작 변경 목적",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "chunkType": "header"
+      },
+      "description": "Spec §4.3 7-3: 에너지 절감 UE 변경 목적 → Netw_Energy 헤더"
+    },
+    {
+      "cq_id": "S7-04",
+      "category": "scenario_7",
+      "query": "reason for introducing AI/ML beam management",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "chunkType": "header"
+      },
+      "description": "시나리오 7 추가: AI/ML beam management 도입 이유 → CR0672 (R1-2504992) 헤더"
+    },
+    {
+      "cq_id": "F-01",
+      "category": "filter",
+      "query": "CSI",
+      "match_mode": "filter_only",
+      "expected_tdocs": [],
+      "filters": {
+        "specNumber": "38.214"
+      },
+      "min_score": 0.0,
+      "verify_filter": "specNumber",
+      "description": "Spec §4.4 F-1: specNumber=38.214 필터 → 38.214 청크만 반환"
+    },
+    {
+      "cq_id": "F-02",
+      "category": "filter",
+      "query": "HARQ",
+      "match_mode": "filter_only",
+      "expected_tdocs": [],
+      "filters": {
+        "workItem": "TEI19"
+      },
+      "min_score": 0.0,
+      "verify_filter": "workItem",
+      "description": "Spec §4.4 F-2: workItem=TEI19 필터"
+    },
+    {
+      "cq_id": "F-03",
+      "category": "filter",
+      "query": "correction",
+      "match_mode": "filter_only",
+      "expected_tdocs": [],
+      "filters": {
+        "category": "F"
+      },
+      "min_score": 0.0,
+      "verify_filter": "category",
+      "description": "Spec §4.4 F-3: category=F 필터"
+    },
+    {
+      "cq_id": "F-04",
+      "category": "filter",
+      "query": "beam",
+      "match_mode": "filter_only",
+      "expected_tdocs": [],
+      "filters": {
+        "meeting": "RAN1#121"
+      },
+      "min_score": 0.0,
+      "verify_filter": "meeting",
+      "description": "Spec §4.4 F-4: meeting=RAN1#121 필터"
+    },
+    {
+      "cq_id": "F-05",
+      "category": "filter",
+      "query": "reason for change",
+      "match_mode": "filter_only",
+      "expected_tdocs": [],
+      "filters": {
+        "chunkType": "header"
+      },
+      "min_score": 0.0,
+      "verify_filter": "chunkType",
+      "description": "Spec §4.4 F-5: chunkType=header 필터"
+    },
+    {
+      "cq_id": "F-06",
+      "category": "filter",
+      "query": "PDCCH",
+      "match_mode": "filter_only",
+      "expected_tdocs": [],
+      "filters": {
+        "chunkType": "body"
+      },
+      "min_score": 0.0,
+      "verify_filter": "chunkType",
+      "description": "Spec §4.4 F-06: chunkType=body 필터"
+    },
+    {
+      "cq_id": "E-01",
+      "category": "edge",
+      "query": "xyzabc123",
+      "match_mode": "low_score",
+      "expected_tdocs": [],
+      "filters": {},
+      "max_score": 0.35,
+      "description": "Spec §4.5 E-1: 존재하지 않는 키워드 → 낮은 유사도"
+    },
+    {
+      "cq_id": "E-02",
+      "category": "edge",
+      "query": "the UE shall",
+      "match_mode": "noise_check",
+      "expected_tdocs": [],
+      "filters": {},
+      "min_score": 0.1,
+      "description": "Spec §4.5 E-2: 매우 일반적인 키워드 → 노이즈 수준 확인"
+    },
+    {
+      "cq_id": "E-03",
+      "category": "edge",
+      "query": "LP-WUS measurement definition",
+      "match_mode": "strategy_a_check",
+      "expected_tdocs": [],
+      "filters": {
+        "specNumber": "38.215"
+      },
+      "min_score": 0.2,
+      "description": "Spec §4.5 E-3: Strategy A CR → 헤더 청크만 반환 (본문 없음)"
+    },
+    {
+      "cq_id": "E-04",
+      "category": "edge",
+      "query": "multi-carrier scheduling bandwidth part",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "workItem": "NR_MC_enh2-Core"
+      },
+      "description": "Spec §4.5 E-4: Strategy D 분할 청크 → CR0675 (MC_enh2) + WI 필터"
+    },
+    {
+      "cq_id": "E-05",
+      "category": "edge",
+      "query": "빔 예측 AI/ML 변경",
+      "match_mode": "criteria_gold",
+      "filters": {},
+      "description": "Spec §4.5 E-5: 한국어 질문 → AIML CR0672 (R1-2504992), CR0690 (R1-2506667)"
+    },
+    {
+      "cq_id": "E-06",
+      "category": "edge",
+      "query": "In Rel-19, which CRs modified the CSI reporting procedure?",
+      "match_mode": "criteria_gold",
+      "filters": {},
+      "description": "Spec §4.5 E-6: 긴 자연어 쿼리 → MIMO_Ph5 관련 CR"
+    },
+    {
+      "cq_id": "E-07",
+      "category": "edge",
+      "query": "MIMO Phase 5 CSI",
+      "match_mode": "filter_only",
+      "expected_tdocs": [],
+      "filters": {
+        "category": "B",
+        "workItem": "NR_MIMO_Ph5-Core",
+        "specNumber": "38.214"
+      },
+      "min_score": 0.0,
+      "description": "Spec §4.5 E-7: 복합 3필터 → 해당 조건 청크만"
+    },
+    {
+      "cq_id": "H-01",
+      "category": "header_body",
+      "query": "SBFD 도입 이유",
+      "match_mode": "header_higher",
+      "expected_tdocs": [],
+      "filters": {},
+      "min_score": 0.2,
+      "description": "Spec §4.6 H-1: 변경 이유 쿼리 → header > body 유사도"
+    },
+    {
+      "cq_id": "H-02",
+      "category": "header_body",
+      "query": "SBFD resource allocation procedure",
+      "match_mode": "body_higher",
+      "expected_tdocs": [],
+      "filters": {},
+      "min_score": 0.2,
+      "description": "Spec §4.6 H-2: 변경 내용 쿼리 → body > header 유사도"
+    },
+    {
+      "cq_id": "H-03",
+      "category": "header_body",
+      "query": "MIMO Phase 5 변경 이유",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "chunkType": "header"
+      },
+      "description": "Spec §4.6 H-3: header only → Reason/Summary 매칭"
+    },
+    {
+      "cq_id": "H-04",
+      "category": "header_body",
+      "query": "MIMO Phase 5 CSI reporting change details",
+      "match_mode": "criteria_gold",
+      "filters": {
+        "chunkType": "body"
+      },
+      "description": "Spec §4.6 H-4: body only → 변경 본문 매칭"
+    },
+    {
+      "cq_id": "K-01",
+      "category": "kg_link",
+      "query": "METADATA_CHECK",
+      "match_mode": "metadata_check",
+      "expected_tdocs": [],
+      "filters": {},
+      "check_type": "tdocNumber_exists_in_kg",
+      "description": "Spec §4.7 K-1: 모든 청크 tdocNumber → Neo4j CR 노드 존재"
+    },
+    {
+      "cq_id": "K-02",
+      "category": "kg_link",
+      "query": "METADATA_CHECK",
+      "match_mode": "metadata_check",
+      "expected_tdocs": [],
+      "filters": {},
+      "check_type": "specNumber_exists_in_kg",
+      "description": "Spec §4.7 K-2: 모든 청크 specNumber → Neo4j Spec 노드 존재"
+    },
+    {
+      "cq_id": "K-03",
+      "category": "kg_link",
+      "query": "METADATA_CHECK",
+      "match_mode": "metadata_check",
+      "expected_tdocs": [],
+      "filters": {},
+      "check_type": "sectionIds_in_phase7",
+      "description": "Spec §4.7 K-3: sectionIds[] → Phase-7 ts_sections 존재"
+    },
+    {
+      "cq_id": "K-04",
+      "category": "kg_link",
+      "query": "METADATA_CHECK",
+      "match_mode": "metadata_check",
+      "expected_tdocs": [],
+      "filters": {},
+      "check_type": "crPackId_exists_in_kg",
+      "description": "Spec §4.7 K-4: crPackId → Neo4j CRPack 노드 존재"
+    },
+    {
+      "cq_id": "K-05",
+      "category": "kg_link",
+      "query": "METADATA_CHECK",
+      "match_mode": "metadata_check",
+      "expected_tdocs": [],
+      "filters": {},
+      "check_type": "clausesAffected_consistency",
+      "description": "Spec §4.7 K-5: clausesAffected → Phase-4 modifiesSection 일치"
+    },
+    {
+      "cq_id": "ST-01",
+      "category": "strategy",
+      "query": "STRATEGY_CHECK",
+      "match_mode": "strategy_check",
+      "expected_strategy": "A",
+      "expected_count": 18,
+      "description": "Strategy A → 18건 (전 Release 확장 후 body 없는 CR 포함)"
+    },
+    {
+      "cq_id": "ST-02",
+      "category": "strategy",
+      "query": "STRATEGY_CHECK",
+      "match_mode": "strategy_check",
+      "expected_strategy": "B",
+      "expected_count": 1258,
+      "description": "Strategy B → 1258건 (전 Release CR 확장 반영)"
+    },
+    {
+      "cq_id": "ST-03",
+      "category": "strategy",
+      "query": "STRATEGY_CHECK",
+      "match_mode": "strategy_check",
+      "expected_strategy": "C",
+      "expected_count": 503,
+      "description": "Strategy C → 503건 (전 Release CR 확장 반영)"
+    },
+    {
+      "cq_id": "ST-04",
+      "category": "strategy",
+      "query": "STRATEGY_CHECK",
+      "match_mode": "strategy_check",
+      "expected_strategy": "D",
+      "expected_count": 102,
+      "description": "Strategy D → 102건 (전 Release CR 확장 반영)"
+    },
+    {
+      "cq_id": "ST-05",
+      "category": "strategy",
+      "query": "TOTAL_CHECK",
+      "match_mode": "total_check",
+      "expected_range": [
+        10000,
+        13000
+      ],
+      "description": "전체 청크 수 11,859개 (전 Release 1,881 CR 확장 반영, ±15%)"
+    },
+    {
+      "cq_id": "ST-06",
+      "category": "strategy",
+      "query": "MAX_TOKEN_CHECK",
+      "match_mode": "max_token_check",
+      "max_body_tokens": 11000,
+      "description": "모든 본문 청크 ≤ 11000 토큰 (대형 CR 허용)"
+    },
+    {
+      "cq_id": "ST-07",
+      "category": "strategy",
+      "query": "MIN_TOKEN_CHECK",
+      "match_mode": "min_token_check",
+      "min_body_tokens": 50,
+      "description": "Spec §4.8 S-7: 모든 청크 ≥ 50 토큰 (Strategy A 제외)"
+    }
+  ]
+}
