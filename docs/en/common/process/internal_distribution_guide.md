@@ -4,7 +4,9 @@
 
 *Build a knowledge base from standards materials for your own work and use it with an approved agent*
 
-[@shychoi10](https://github.com/shychoi10), a Staff Engineer in Samsung Electronics’ System LSI Business, maintains this repository under the [spectra-ontology](https://github.com/spectra-ontology) organization. SPECTRA was developed with support from Samsung Electronics.
+The [spectra-ontology](https://github.com/spectra-ontology) organization owns this GitHub repository.
+[@shychoi10](https://github.com/shychoi10), a Staff Engineer in Samsung Electronics’ System LSI Business, is the SPECTRA project owner and maintainer.
+SPECTRA was developed with support from Samsung Electronics.
 
 | Distribution details | Fill in before sharing |
 |---|---|

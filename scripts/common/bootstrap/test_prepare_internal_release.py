@@ -1676,6 +1676,25 @@ for call in (lambda: qualify_producer_chunks(chunks, "RAN1", "38.211", "Rel19", 
         self.assertTrue(english_doc_links)
         self.assertTrue(all(target.startswith('docs/en/') for target in english_doc_links))
 
+    def test_public_repository_and_project_roles_match_in_both_languages(self):
+        repository = Path(__file__).resolve().parents[3]
+        generated = release.generated_files({'files': []})
+        organization = 'https://github.com/spectra-ontology'
+        public_url = organization + '/spectra'
+        for readme, docs, ownership, role in (
+                ('README.md', 'docs/en/common/process', 'organization owns this GitHub repository',
+                 'project owner and maintainer'),
+                ('README.ko.md', 'docs/common/process', '조직이 소유합니다', '프로젝트 소유자이자 관리자')):
+            with self.subTest(readme=readme):
+                folder = repository / docs
+                self.assertIn(public_url, release.MARKDOWN_LINK.findall(generated[readme]))
+                self.assertIn(f'git clone {public_url}.git', (folder / 'internal_install_guide.md').read_text())
+                for page in (generated[readme], (folder / 'internal_distribution_guide.md').read_text(),
+                             (folder / 'internal_project_overview.md').read_text()):
+                    self.assertIn(f'[spectra-ontology]({organization}) {ownership}', page)
+                    self.assertTrue(any(role in line and 'https://github.com/shychoi10' in
+                                        release.MARKDOWN_LINK.findall(line) for line in page.splitlines()))
+
     def test_regeneration_skill_links_to_shipped_case_contract(self):
         repository = Path(__file__).resolve().parents[3]
         relative = "skills/spectra-answer/SKILL.md"

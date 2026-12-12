@@ -10,7 +10,8 @@ SPECTRA는 **3GPP 표준을 원문 근거와 함께 해석하고, 기능 구현�
 
 <a id="project-acknowledgments"></a>
 
-삼성전자 System LSI 사업부 소속 Staff Engineer인 [@shychoi10](https://github.com/shychoi10)이 [spectra-ontology](https://github.com/spectra-ontology) 조직에서 이 저장소를 관리합니다.
+이 GitHub 저장소는 [spectra-ontology](https://github.com/spectra-ontology) 조직이 소유합니다.
+SPECTRA의 프로젝트 소유자이자 관리자는 삼성전자 System LSI 사업부 소속 Staff Engineer인 [@shychoi10](https://github.com/shychoi10)입니다.
 SPECTRA는 삼성전자의 지원을 받아 개발되었습니다.
 
 하나의 기능을 이해하려면 동작 조건, 제안과 결정의 경위, 관련 계층의 요구사항과 판본별 변경을

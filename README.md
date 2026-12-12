@@ -10,7 +10,8 @@ then use Claude Code or Codex to check the evidence behind an answer, plan a
 feature, or trace what changed in a meeting or release.
 
 SPECTRA is an internal project of **Samsung Electronics’ System LSI Business**.
-[@shychoi10](https://github.com/shychoi10), a Staff Engineer in Samsung Electronics’ System LSI Business, maintains this repository under the [spectra-ontology](https://github.com/spectra-ontology) organization.
+The [spectra-ontology](https://github.com/spectra-ontology) organization owns this GitHub repository.
+[@shychoi10](https://github.com/shychoi10), a Staff Engineer in Samsung Electronics’ System LSI Business, is the SPECTRA project owner and maintainer.
 SPECTRA was developed with support from Samsung Electronics.
 
 [Getting started](docs/en/common/process/internal_agent_workflow.md) ·

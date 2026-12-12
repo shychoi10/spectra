@@ -970,7 +970,8 @@ then use Claude Code or Codex to check the evidence behind an answer, plan a
 feature, or trace what changed in a meeting or release.
 
 SPECTRA is an internal project of **Samsung Electronics’ System LSI Business**.
-[@shychoi10](https://github.com/shychoi10), a Staff Engineer in Samsung Electronics’ System LSI Business, maintains this repository under the [spectra-ontology](https://github.com/spectra-ontology) organization.
+The [spectra-ontology](https://github.com/spectra-ontology) organization owns this GitHub repository.
+[@shychoi10](https://github.com/shychoi10), a Staff Engineer in Samsung Electronics’ System LSI Business, is the SPECTRA project owner and maintainer.
 SPECTRA was developed with support from Samsung Electronics.
 
 [Getting started](docs/en/common/process/internal_agent_workflow.md) ·
@@ -1161,7 +1162,8 @@ licensing and attribution.
 Claude Code 또는 Codex와 함께 업무 범위와 분석 방법을 발전시킬 수 있습니다.
 
 SPECTRA는 **삼성전자 System LSI 사업부의 사내 프로젝트**입니다.
-삼성전자 System LSI 사업부 소속 Staff Engineer인 [@shychoi10](https://github.com/shychoi10)이 [spectra-ontology](https://github.com/spectra-ontology) 조직에서 이 저장소를 관리합니다.
+이 GitHub 저장소는 [spectra-ontology](https://github.com/spectra-ontology) 조직이 소유합니다.
+SPECTRA의 프로젝트 소유자이자 관리자는 삼성전자 System LSI 사업부 소속 Staff Engineer인 [@shychoi10](https://github.com/shychoi10)입니다.
 SPECTRA는 삼성전자의 지원을 받아 개발되었습니다.
 
 **필요한 규격·Release나 회의 한두 개를 골라 작게 시작합니다.** 첫 질문과 사용할 자원을
