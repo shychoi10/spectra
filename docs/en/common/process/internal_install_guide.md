@@ -476,7 +476,7 @@ Get the source from the public Git repository, your company's Git repository,
 or a distribution archive. Each installation retrieves its own original
 files and models and builds its own databases. The manifest lists the distributed files.
 
-**For the public repository**, run `git clone https://github.com/shychoi10/spectra.git`
+**For the public repository**, run `git clone https://github.com/spectra-ontology/spectra.git`
 in an Ubuntu terminal, then `cd spectra`. Continue with [file verification in §3.3](#release-source-check).
 For a company-managed copy, get the URL and access from the deployment owner. Use
 any branch or tag specified in the announcement.

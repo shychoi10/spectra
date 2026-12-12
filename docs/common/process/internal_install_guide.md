@@ -446,7 +446,7 @@ WARN으로 남깁니다. 원문뿐 아니라 모델·가상환경·다운로드 
 소스는 공개 Git, 회사에서 운영하는 Git, 또는 배포용 압축본으로 받습니다. 원문·파싱 결과·DB·모델은
 각 PC에서 준비합니다. 배포 매니페스트에는 포함된 소스 파일과 식별정보가 기록돼 있습니다.
 
-**공개 Git에서 받을 때**는 Ubuntu 터미널에서 `git clone https://github.com/shychoi10/spectra.git`을
+**공개 Git에서 받을 때**는 Ubuntu 터미널에서 `git clone https://github.com/spectra-ontology/spectra.git`을
 실행하고 `cd spectra`로 이동합니다. [3.3절의 배포 파일 확인](#release-source-check)으로 이어가세요.
 회사 Git의 주소와 접근 권한은 배포 담당자에게 받습니다. 지정받은 브랜치나 태그가 있다면 그 판본을 사용하세요.
 

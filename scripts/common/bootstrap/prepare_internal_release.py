@@ -970,7 +970,7 @@ then use Claude Code or Codex to check the evidence behind an answer, plan a
 feature, or trace what changed in a meeting or release.
 
 SPECTRA is an internal project of **Samsung Electronics’ System LSI Business**.
-Its owner and maintainer, [@shychoi10](https://github.com/shychoi10), is a Staff Engineer in Samsung Electronics’ System LSI Business.
+[@shychoi10](https://github.com/shychoi10), a Staff Engineer in Samsung Electronics’ System LSI Business, maintains this repository under the [spectra-ontology](https://github.com/spectra-ontology) organization.
 SPECTRA was developed with support from Samsung Electronics.
 
 [Getting started](docs/en/common/process/internal_agent_workflow.md) ·
@@ -1002,7 +1002,7 @@ its own databases.
 
 ## Start here
 
-Get the code from the [public SPECTRA repository](https://github.com/shychoi10/spectra).
+Get the code from the [public SPECTRA repository](https://github.com/spectra-ontology/spectra).
 For a company-managed Git copy, use the URL your deployment owner provides.
 
 1. **Pick a question and a machine.** On a personal PC, leave RAM and disk space
@@ -1161,7 +1161,7 @@ licensing and attribution.
 Claude Code 또는 Codex와 함께 업무 범위와 분석 방법을 발전시킬 수 있습니다.
 
 SPECTRA는 **삼성전자 System LSI 사업부의 사내 프로젝트**입니다.
-저장소의 소유자이자 관리자인 [@shychoi10](https://github.com/shychoi10)은 삼성전자 System LSI 사업부 소속 Staff Engineer입니다.
+삼성전자 System LSI 사업부 소속 Staff Engineer인 [@shychoi10](https://github.com/shychoi10)이 [spectra-ontology](https://github.com/spectra-ontology) 조직에서 이 저장소를 관리합니다.
 SPECTRA는 삼성전자의 지원을 받아 개발되었습니다.
 
 **필요한 규격·Release나 회의 한두 개를 골라 작게 시작합니다.** 첫 질문과 사용할 자원을
@@ -1214,7 +1214,7 @@ SPECTRA는 삼성전자의 지원을 받아 개발되었습니다.
 
 ## 처음 받았다면 여기서 시작하세요
 
-소스는 [SPECTRA 공개 저장소](https://github.com/shychoi10/spectra)에서 받습니다.
+소스는 [SPECTRA 공개 저장소](https://github.com/spectra-ontology/spectra)에서 받습니다.
 회사에서 별도 Git 저장소를 운영한다면 배포 담당자가 안내한 주소를 사용하세요.
 
 1. **목표와 실행 환경을 정하고 소스를 받습니다.** 첫 질문이나 보고서 한 건을 정하고,

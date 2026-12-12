@@ -4,7 +4,7 @@
 
 *표준 자료를 각자의 업무 지식 기반으로 구축하고, 승인 에이전트와 함께 활용하는 방법*
 
-저장소의 소유자이자 관리자인 [@shychoi10](https://github.com/shychoi10)은 삼성전자 System LSI 사업부 소속 Staff Engineer입니다.
+삼성전자 System LSI 사업부 소속 Staff Engineer인 [@shychoi10](https://github.com/shychoi10)이 [spectra-ontology](https://github.com/spectra-ontology) 조직에서 이 저장소를 관리합니다.
 SPECTRA는 삼성전자의 지원을 받아 개발되었습니다.
 
 | 배포 정보 | 입력란 |

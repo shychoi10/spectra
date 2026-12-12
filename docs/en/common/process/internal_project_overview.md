@@ -10,7 +10,7 @@ It uses these materials to produce answers, feature plans, and analysis reports,
 
 <a id="project-acknowledgments"></a>
 
-The repository owner and maintainer, [@shychoi10](https://github.com/shychoi10), is a Staff Engineer in Samsung Electronics’ System LSI Business. SPECTRA was developed with support from Samsung Electronics.
+[@shychoi10](https://github.com/shychoi10), a Staff Engineer in Samsung Electronics’ System LSI Business, maintains this repository under the [spectra-ontology](https://github.com/spectra-ontology) organization. SPECTRA was developed with support from Samsung Electronics.
 
 Understanding a feature requires examining its operating conditions, the history of proposals and decisions, requirements across layers, and changes between versions.
 SPECTRA lets you explore the connections between **specified behavior, the context of decisions, and the items that implementation requires you to verify**.

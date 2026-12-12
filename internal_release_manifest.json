@@ -1,6 +1,6 @@
 {
   "state": "local_source_candidate",
-  "measured_at": "2026-12-12T00:57:33.917165+00:00",
+  "measured_at": "2026-12-12T01:11:40.562547+00:00",
   "policy": {
     "roots": [
       "scripts/common",
@@ -576,8 +576,8 @@
     },
     {
       "path": "docs/common/process/internal_distribution_guide.md",
-      "bytes": 27500,
-      "sha256": "bac3b46b517d6f48d7f1f98ceacd7af561cefb9e7510009fec511148736c1bd3",
+      "bytes": 27554,
+      "sha256": "562738d35e27e8ab1e4756cabacffd0eccb88c3c1b2d640766d084db6f056119",
       "in_source_index": true
     },
     {
@@ -588,8 +588,8 @@
     },
     {
       "path": "docs/common/process/internal_install_guide.md",
-      "bytes": 158528,
-      "sha256": "bedf036e471720f9703ba05be056d058e2a8f1fb549f9ef1442ed7141ca0cbbc",
+      "bytes": 158535,
+      "sha256": "ed833ad5c32d9c114319cc99e54055879f55b68f88f0a31eb2a9caa89806cfc2",
       "in_source_index": true
     },
     {
@@ -600,8 +600,8 @@
     },
     {
       "path": "docs/common/process/internal_project_overview.md",
-      "bytes": 17296,
-      "sha256": "a26466bb2271693b5702f9bd1bb7d817eb8626466b587a7ac2c852bba42c035e",
+      "bytes": 17350,
+      "sha256": "f48e3ad47910a98b7af6c118fa8690c94429a558702109cb6e529ab7d440de23",
       "in_source_index": true
     },
     {
@@ -936,8 +936,8 @@
     },
     {
       "path": "docs/en/common/process/internal_distribution_guide.md",
-      "bytes": 27866,
-      "sha256": "df5f57b5cc8c85047f63cbeb92418ab85afdd9a874372723a763825409b9b9a3",
+      "bytes": 27932,
+      "sha256": "a6c0eedb69a7da040174008a53bceb1a12a4aeae69d180e9ca530701bb041116",
       "in_source_index": true
     },
     {
@@ -948,8 +948,8 @@
     },
     {
       "path": "docs/en/common/process/internal_install_guide.md",
-      "bytes": 147398,
-      "sha256": "4046fbd98c5b29067b02194acd22569f9104efdce5cad513a1698e82b2c20998",
+      "bytes": 147405,
+      "sha256": "66dd7200e636c1f2a2409ed9aecf8598a7c3ef80578de0663e6b989c7c9e640e",
       "in_source_index": true
     },
     {
@@ -960,8 +960,8 @@
     },
     {
       "path": "docs/en/common/process/internal_project_overview.md",
-      "bytes": 18184,
-      "sha256": "97eb29614f8cd93595dfd84498497d94782b0f357e7bc199f56e719b77f93cbf",
+      "bytes": 18250,
+      "sha256": "bbffa91de46bc7c95decde549a5c59e0f448ab9ec72a170d76ff85fb85a55c93",
       "in_source_index": true
     },
     {
@@ -6990,8 +6990,8 @@
     },
     {
       "path": "scripts/common/bootstrap/prepare_internal_release.py",
-      "bytes": 227788,
-      "sha256": "52aebff50d0a80e2bf38b2f08a7dda44b2bd72a2a9c2608c4a72a232a1635a3f",
+      "bytes": 227933,
+      "sha256": "60347862e6bd45a573fbc4e6e19e7316b523f9da9efa40c663c9ff3f5d4cb2df",
       "in_source_index": true
     },
     {
@@ -124797,13 +124797,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 10498,
-      "sha256": "f436f7bde30605578c9aa0efd18d9cd41d4d9870f01ea32873d8df17e0ec6dcf"
+      "bytes": 10582,
+      "sha256": "f27f6199addb385c89efda4b1f30c51f56ecf2f050b332800569c5d47ac31ed2"
     },
     {
       "path": "README.ko.md",
-      "bytes": 23362,
-      "sha256": "4fc594ffdec4b3c1058e7968b3a254972533700341bc71162045771457753bf4"
+      "bytes": 23423,
+      "sha256": "e03a34c2b925bf2b0e61a87d457b33c9442e56fce299ba79b75050ac9001d19b"
     },
     {
       "path": "docs/README.md",

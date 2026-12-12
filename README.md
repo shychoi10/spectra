@@ -10,7 +10,7 @@ then use Claude Code or Codex to check the evidence behind an answer, plan a
 feature, or trace what changed in a meeting or release.
 
 SPECTRA is an internal project of **Samsung Electronics’ System LSI Business**.
-Its owner and maintainer, [@shychoi10](https://github.com/shychoi10), is a Staff Engineer in Samsung Electronics’ System LSI Business.
+[@shychoi10](https://github.com/shychoi10), a Staff Engineer in Samsung Electronics’ System LSI Business, maintains this repository under the [spectra-ontology](https://github.com/spectra-ontology) organization.
 SPECTRA was developed with support from Samsung Electronics.
 
 [Getting started](docs/en/common/process/internal_agent_workflow.md) ·
@@ -42,7 +42,7 @@ its own databases.
 
 ## Start here
 
-Get the code from the [public SPECTRA repository](https://github.com/shychoi10/spectra).
+Get the code from the [public SPECTRA repository](https://github.com/spectra-ontology/spectra).
 For a company-managed Git copy, use the URL your deployment owner provides.
 
 1. **Pick a question and a machine.** On a personal PC, leave RAM and disk space
