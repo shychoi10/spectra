@@ -1,5 +1,7 @@
 # Claude Code·Codex로 SPECTRA 시작하기
 
+[English](../../en/common/process/internal_agent_workflow.md) · **한국어**
+
 SPECTRA는 개인 PC나 할당받은 서버 환경에서 공식 표준·회의 자료와 이메일을 받아 지식 그래프(KG)와 벡터 DB(Vector DB)를 구축합니다.
 기본 경로는 VS Code 등에서 연 현재 Claude Code·Codex 대화가 저장소를 읽고 설치·구축 명령을 실행하는 방식입니다.
 이 자료에서 근거를 찾아 질문에 답하고 기능 기획·보고서를 작성하며, 필요한 별도 CLI 연결은 [에이전트 안내](internal_agent_guide.md)를 따릅니다.
@@ -167,10 +169,11 @@ OS 패키지·회사 CA 설치, 그룹 변경과 daemon 기동처럼 `sudo`가 �
 직접 터미널에서 실행합니다. 에이전트는 필요한 명령을 제시하고 결과를 확인하며, 비밀번호는
 대화에 받지 않습니다. 일반 사용자 권한의 조회·설정·검증은 에이전트가 수행하며, 설치·구축도 같은
 일반 사용자로 진행합니다. [설치 안내 2.2절](internal_install_guide.md#22-docker를-연결한다)의
-WSL2 Desktop/Engine 경로 또는 운영자가 준비한 Docker 연결을 확인하고, **현재 에이전트의 실행 세션**에서 일반 `docker info`와
-`docker compose version`이 모두 성공하는지 확인합니다. 그룹 등록 뒤에는 설치 안내 2.2절에 따라
-새 로그인 세션에서 에이전트도 다시 시작합니다. 새 세션의 `id -nG`에서
-`docker`가 보조 그룹으로 반영됐는지 확인합니다. 새 터미널에도 변경 전 그룹 목록이 남아 있으면
+WSL2 Desktop/Engine 경로 또는 운영자가 준비한 Docker 연결을 확인합니다. **에이전트가 설치를
+실행할 일반 사용자 세션**에서 `docker info`와 `docker compose version`이 모두 성공해야 합니다.
+Desktop 통합에서 이 두 명령이 동작하면 보조 그룹 등록 없이 진행할 수 있습니다. 소켓 접근을 위해
+`docker` 그룹을 등록했다면 새 로그인 세션에서 에이전트를 시작하고, `id -nG`에서 보조 그룹이
+반영됐는지 확인합니다. 새 터미널에도 변경 전 그룹 목록이 남아 있으면
 WSL 환경에서는 설치 안내에 따라 해당 배포판을 종료한 뒤 다시 시작합니다. `sg docker -c`와 `newgrp docker`는
 주 GID를 바꾸므로 설치·구축과 에이전트 시작에 사용하지 않습니다. 실행 사용자의 주 GID와
 계정의 기본 GID가 같은지도 설치 안내 2.2절에서 확인합니다. daemon의 이미지 다운로드는
@@ -270,7 +273,7 @@ Docker·가상환경 준비 전에도 실행할 수 있습니다. 첫 설치나 
 전용 DAG를 확인합니다. 실제 CQ 결과는 선택한 경로의 검증 단계에서 확인합니다.
 
 CPU 설치에는 `--profile cpu`, GPU 설치에는 `--profile gpu`를 사용합니다. CPU Python은
-`scripts/common/bootstrap/.venv-cpu/bin/python`, GPU Python은 `.venv/bin/python`입니다.
+`scripts/common/bootstrap/.venv-cpu/bin/python`, GPU Python은 `scripts/common/bootstrap/.venv/bin/python`입니다.
 선택한 절대 경로를 `PY`로 유지하고 다른 프로필의 예제 경로로 덮어쓰지 않습니다.
 저장 공간이 적으면 WG 하나를 선택하는 것만으로 충분하다고 판단하지 말고 대표 입력 검증과
 제한 구축을 먼저 검토합니다. `--min-free-gb`·`--max-new-gb`·`--min-memory-gb`의 의미와
@@ -305,9 +308,13 @@ CPU 설치에는 `--profile cpu`, GPU 설치에는 `--profile gpu`를 사용합�
 ### 긴 수집은 터미널에서 실행하고 요약으로 확인한다
 
 에이전트는 확정한 범위·자원 한도로 자료 수집·구축 명령을 시작합니다. 오래 걸리는 명령은
-프로세스를 유지할 수 있는 명령 도구나 일반 터미널의 Bash를 사용하고, 다음 읽기 전용 요약으로
-진행을 확인합니다. 해당 에이전트의 도구가 장시간 실행을 유지하지 못하면 사용자에게 확정한
-명령의 터미널 실행을 요청하고, 이후 상태 확인과 실패 원인 판단은 에이전트가 이어갑니다.
+프로세스를 유지할 수 있는 명령 도구나 일반 터미널의 Bash를 사용합니다. 해당 에이전트의
+도구가 장시간 실행을 유지하지 못하면 사용자에게 확정한 명령의 터미널 실행을 요청하고,
+이후 상태 확인과 실패 원인 판단은 에이전트가 이어갑니다.
+
+**고정 소량 검증**은 실행 터미널에서 진행을 확인하고, 종료 후 해당 `result.json`으로 판정합니다.
+[설치 안내 5.1절](internal_install_guide.md#51-대표-자료로-소량-구축을-검증한다)에서 결과 확인 절차를 따릅니다.
+**업무용 구축**에는 아래 읽기 전용 요약을 사용합니다.
 
 ```bash
 "$PY" -B scripts/common/bootstrap/run_bootstrap.py --status

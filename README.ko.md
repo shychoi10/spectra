@@ -9,7 +9,8 @@
 Claude Code 또는 Codex와 함께 업무 범위와 분석 방법을 발전시킬 수 있습니다.
 
 SPECTRA는 **삼성전자 System LSI 사업부의 사내 프로젝트**입니다.
-이 저장소의 소유자이자 관리자는 [@shychoi10](https://github.com/shychoi10)입니다.
+저장소의 소유자이자 관리자인 [@shychoi10](https://github.com/shychoi10)은 삼성전자 System LSI 사업부 소속 Staff Engineer입니다.
+SPECTRA는 삼성전자의 지원을 받아 개발되었습니다.
 
 **필요한 규격·Release나 회의 한두 개를 골라 작게 시작합니다.** 첫 질문과 사용할 자원을
 기준으로 자료를 선택하고, 결과를 확인하며 다음 구축 범위를 정합니다.
@@ -70,12 +71,18 @@ SPECTRA는 **삼성전자 System LSI 사업부의 사내 프로젝트**입니다
    [자원 예산을 정하는 방법](docs/common/process/internal_agent_workflow.md#resource-budget)을 따릅니다. **개인 PC**는 다른 업무와 함께 쓸 자원을
    남기고 작은 범위부터 시작합니다. **서버**는 운영자와 할당 자원·독립 환경을 확인한 뒤 필요한
    범위를 정합니다. 기본 예시는 Windows + WSL2 Ubuntu + Docker이며 Linux Ubuntu 직접 설치도
-   안내합니다. [소스 받기](docs/common/process/internal_install_guide.md#32-사내-git에서-받는-경우)와
+   안내합니다. [소스 받기](docs/common/process/internal_install_guide.md#3-전달-파일을-받고-저장소-루트로-이동)와
    [환경 준비](docs/common/process/internal_install_guide.md#2-windows와-ubuntu-준비)를 따르고,
    CPU/GPU에 맞는 설치 프로필을 고릅니다. `sudo`가 필요한 준비는 사용자 또는 운영자가 실행하고,
    에이전트는 명령 제시와 결과 확인을 맡습니다.
 
 2. **대표 자료로 연결을 확인하고 첫 질문을 해봅니다.** 미리보기에서 설치기가 배포 파일을 자동 검사합니다.
+   저장소 루트의 Bash에서 다음 명령을 실행합니다. 이 명령은 파일을 쓰거나 네트워크에 접속하지 않습니다.
+
+   ```bash
+   PYTHON=python3.10 bash scripts/common/bootstrap/install.sh --smoke --profile cpu --preview
+   ```
+
    [설치 안내 5.1절](docs/common/process/internal_install_guide.md#51-대표-자료로-소량-구축을-검증한다)의
    고정 TS·회의 목록·TDoc·최종 회의록·CR·TR·메일을 소량 수신해 파싱·Neo4j·로컬 임베딩·Qdrant·검색과 갱신을
    확인합니다. [Phase-1~11의 대표 검증 범위](docs/common/process/internal_install_guide.md#smoke-phase-coverage)와

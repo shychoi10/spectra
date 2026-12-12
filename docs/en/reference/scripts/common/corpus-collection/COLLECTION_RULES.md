@@ -41,7 +41,7 @@ Find step details under [`docs/tsg/{tsg_group}/{category}.md`](docs/README.md) o
 
 | Step | Scripts | Outputs |
 |---|---|---|
-| 1 Meetings | `src/scripts/meetings/{tsg}/...` | `meetings/{tsg}/{WG}/{MTG}/Docs/*.zip` |
+| 1 RAN meetings (SPECTRA build) | [SPECTRA RAN meeting collection guide](docs/tsg_ran/meetings.md) | `data/corpus/tsg/RAN/formal/meetings/{WG}/source/{MEETING}/` |
 | 2 CRs | `src/scripts/change-requests/` (01 crawl, 02 classify, 03 list, 04 aria2c; supplements 03b and 04b; validation through `verify_pipeline_integrity.py`) | `change-requests/{tsg}/{WG}/{Rel}/{wg_docs\|TSG}/*.zip` |
 | 3 Specifications | `src/scripts/specs/collect_release_finals.py`, validated with `verify_release_finals.py` | `specs/{tsg}/{WG}/{spec}/Rel-NN/*.zip` |
 | 4 Emails | `src/scripts/emails/` (01, 02, 03, 06, 07, 08, 09 in order) | `emails/{tsg}/{WG}/{archives.jsonl, messages/, attachments/}` |

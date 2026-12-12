@@ -1,7 +1,10 @@
 # 사내 설치 안내
 
+[English](../../en/common/process/internal_install_guide.md) · **한국어**
+
 자신의 실행 환경에서 공식 3GPP·ETSI 원문을 내려받아 **온톨로지·지식 그래프·벡터 DB를 구축하는
 순서**를 안내합니다. 구축한 자료로 승인 에이전트와 질문·기능 기획·보고서 작업을 수행합니다.
+프로젝트 관리자와 삼성전자의 지원은 [프로젝트 소개](internal_project_overview.md#project-acknowledgments)에 나와 있습니다.
 
 먼저 [개인 PC/서버 분기](internal_agent_workflow.md#installation-target)에서 실행 환경과 공유 여부를
 정합니다. Windows·WSL2 환경은 2.1절부터, Linux Ubuntu 직접 설치는 2.2절의 Ubuntu 도구·Engine
@@ -358,7 +361,7 @@ NVIDIA Windows 드라이버·WSL 커널 조건을 따르세요. GPU가 없으면
 
 **CPU를 사용할 때는 `--profile cpu`를 선택합니다.** 공식 CPU 전용 torch 휠을 사용하며,
 나머지 패키지의 고정 판본은 GPU 경로와 공유합니다. 지원 환경은 CPython 3.10·Linux x86_64·
-glibc 2.28 이상입니다. CPU 환경은 `scripts/common/bootstrap/.venv-cpu`, GPU 환경은 `.venv`에
+glibc 2.28 이상입니다. CPU 환경은 `scripts/common/bootstrap/.venv-cpu`, GPU 환경은 `scripts/common/bootstrap/.venv`에
 따로 설치합니다. CPU 프로필은 CUDA 의존 패키지가 섞인 환경을 거절하며 CPU 장치로 실행합니다.
 `--allow-cpu`는 기존 GPU 패키지 환경에서 소량 검증의 CPU 실행을 허용할 때 사용합니다.
 새 환경에서 프로필을 생략하면 GPU가 기본이며, 활성 환경이나 기존 환경이 하나면 그 프로필을
@@ -435,6 +438,8 @@ WARN으로 표시합니다. 설치기에서 Python·패키지를 준비하고 �
 소량 검증 기준으로 안내합니다. 소량 검증의 최대 사용량은 별도 측정 대상이므로 디스크 항목은
 WARN으로 남깁니다. 원문뿐 아니라 모델·가상환경·다운로드 캐시·이미지·DB의 공간도 확인하세요.
 이 옵션은 환경 점검용이며 smoke 구축 자체는 설치기 5.1절의 명령으로 수행합니다.
+
+<a id="release-source"></a>
 
 ## 3. 전달 파일을 받고 저장소 루트로 이동
 
@@ -514,7 +519,9 @@ test -e .git && test -f scripts/common/bootstrap/install.sh || exit 1
 파일이 일치하지 않으면 오류에 표시된 저장소 경로와 파일을 확인합니다. Git에서 받았다면
 `git rev-parse --short HEAD`와 `git status --short --untracked-files=no`로 현재 버전과 수정된
 파일을 확인합니다. 로컬 수정, 파일 누락 또는 줄바꿈 변환이 있다면 기존 폴더를 보존하고
-[3.2절](#32-사내-git에서-받는-경우)대로 새 폴더에 받습니다. 동일한 버전이 필요하면 해당 브랜치·태그를 지정합니다.
+새 폴더에 받습니다. 공개 Git은 [3절의 공개 저장소 명령](#release-source), 사내 Git은
+[3.2절의 사내 저장소 명령](#32-사내-git에서-받는-경우)을 사용합니다.
+동일한 버전이 필요하면 해당 브랜치·태그를 지정합니다.
 압축본은 [3.1절](#31-압축본을-받은-경우)대로 새 폴더에 풉니다. 새 폴더에서 미리보기를
 다시 실행합니다. 깨끗하게 받은 배포본에서도 같은 파일이 실패하면 배포 담당자에게
 브랜치·태그, 커밋 ID와 오류에 표시된 파일 경로를 전달합니다.
@@ -555,7 +562,7 @@ CLI의 서비스 접근도 확인합니다. 로컬 임베딩은 가중치를 받
 `doctor.py`의 `--plan`은 모델이 아직 없으면 경고만 표시하며 모델을 받지 않습니다.
 
 ```bash
-PY="$PWD/scripts/common/bootstrap/.venv-cpu/bin/python" # GPU 프로필은 .venv/bin/python
+PY="$PWD/scripts/common/bootstrap/.venv-cpu/bin/python" # GPU 프로필은 scripts/common/bootstrap/.venv/bin/python
 "$PY" -B scripts/common/bootstrap/doctor.py --smoke --plan
 ```
 
@@ -847,8 +854,8 @@ E5 메일 질문 검수를 포함한다면 5.3절의 E0 수신·정규화와 검
 **준비:** 미리보기는 Python 3.10이 준비된 저장소 루트에서 Docker 연결 전에도 실행할 수 있습니다.
 실제 소량 검증 전에는 PC·소스·네트워크 준비와 [Docker 공통 완료 확인](#docker-ready)을
 **설치기를 실행할 세션**에서 마칩니다. 4.3절의 별도 CLI 설정은 자동 위임을 선택한 업무에만
-적용합니다. 그룹이 아직 적용되지 않았다면
-[2.2절의 재로그인·UID/GID 확인](#docker-group-session)을 마치고 새 에이전트에서 실행합니다.
+적용합니다. Docker 접근에 보조 그룹이 필요하고 아직 반영되지 않았다면
+[2.2절의 재로그인·UID/GID 확인](#docker-group-session)을 마치고 새 세션에서 에이전트를 다시 시작합니다.
 `--smoke`는 고정 TS, 회의 목록·최종 회의록·TDoc, CR·TR, 메일의 작은 대표 입력을 받아
 원래 파서·적재기·로컬 BGE-M3·Neo4j·Qdrant를 연결합니다. 최초 구축과 Phase-10 회의·Phase-11 TS 갱신 경로를
 같은 독립 환경에서 차례로 확인합니다. 입력과 다운로드 상한은
@@ -958,7 +965,8 @@ Neo4j·Qdrant의 포트와 고정 컨테이너·볼륨 이름이 비어 있는 �
 검증 후에는 같은 DB를 임의 삭제하지 말고 결과 확인과 필요한 기능 작업에 사용합니다.
 `--scope`·`--allow-open`·`--retry-step`은 실제 범위 구축용이므로 `--smoke`와 함께 쓰지 않습니다.
 
-**결과 확인:** 검증 결과는 `logs/common/bootstrap/smoke-<UTC시각>/result.json`에 남습니다.
+**진행 및 결과 확인:** 실행 중에는 설치기를 시작한 터미널에서 단계를 확인합니다.
+종료 후 검증 결과는 `logs/common/bootstrap/smoke-<UTC시각>/result.json`에서 확인합니다.
 가상환경·패키지·대표 회의 목록 점검·모델 준비 중에 실패하면 이 파일이 아직 생성되지 않을 수 있습니다.
 이 경우에는 터미널에 표시된 준비 단계의 오류를 먼저 확인합니다.
 그 JSON의 `status`, 고정 입력의 URL·SHA, `steps`의 실제 종료 코드와 `original_gates`·
@@ -1018,7 +1026,7 @@ shape로 대조합니다. 적재 후 `graph-contract`는 실제 DB의 허브·Re
 (
 set -euo pipefail
 SPECTRA_RELEASE_ROOT="$PWD"
-PY="$SPECTRA_RELEASE_ROOT/scripts/common/bootstrap/.venv-cpu/bin/python" # GPU 프로필은 .venv/bin/python
+PY="$SPECTRA_RELEASE_ROOT/scripts/common/bootstrap/.venv-cpu/bin/python" # GPU 프로필은 scripts/common/bootstrap/.venv/bin/python
 SMOKE_RESULT='' # 방금 실행의 source_only_work_root 상위에 있는 result.json 절대 경로
 : "${SMOKE_RESULT:?이번 실행의 결과 파일을 지정하세요}"
 SMOKE_COMMAND=(-c '"$PY" -B scripts/common/bootstrap/prepare_agent_task.py --help')
@@ -1052,8 +1060,11 @@ env -u NEO4J_USER -u NEO4J_PASSWORD \
 
 **검증 자원 정리:** 원문·로그·실행용 코드 폴더와 DB는 결과 확인과 기능 사용을 마칠 때까지 보존합니다.
 검증 전용 환경을 폐기할 때는 결과·입력 SHA와 필요한 최소 기록을 보존하고, 사용을 마친
-**해당 검증의 실행 폴더와 직접 만든 컨테이너·볼륨만** 정리합니다. 공유 이미지·다른 DB는 유지합니다. `result.json`의 daemon 식별정보와 실제 컨테이너 ID·볼륨 소유를
-확인한 뒤 정리하며, 고정 이름만 보고 전역 삭제하지 않습니다.
+**해당 검증의 실행 폴더와 직접 만든 컨테이너·볼륨만** 정리합니다. 공유 이미지와 다른 DB는 유지합니다.
+`result.json`의 `namespace.daemon_id`와 `created_services`의 컨테이너 ID·연결된 볼륨을 현재
+Docker에서 조회한 정보와 대조합니다. 이후 단계가 실패해도 확인한 컨테이너 ID는 기록에 남습니다.
+연결된 볼륨은 목록에서 확인하고, 삭제하기 전에 소유를 별도로 확인합니다. 컨테이너 기동 전에 생성된
+볼륨은 기록에 없을 수 있습니다. 소유를 확인할 수 없는 자원은 운영자가 확인할 때까지 그대로 둡니다.
 다시 실행할 때는 새 PC/독립 Docker namespace를 사용하거나, 운영자가 이전 검증의 소유 DB만
 명시적으로 정리한 뒤 새 실행 폴더에서 시작합니다. 자동 삭제·재개 옵션은 제공하지 않습니다.
 추가 업무 자료가 필요하면 다음 절에서 범위를 선택하고 별도 빈 DB 환경에서 구축합니다.
@@ -1465,7 +1476,7 @@ SCOPE_ARGS=(--build-mode full --scope RAN2 --min-company-tdocs 1)
 폴더 이름을 확인한 뒤 아래 조건을 사용하세요. 목록 조회는 파일을 만들지 않습니다.
 
 ```bash
-PY="$PWD/scripts/common/bootstrap/.venv-cpu/bin/python" # GPU 프로필은 .venv/bin/python
+PY="$PWD/scripts/common/bootstrap/.venv-cpu/bin/python" # GPU 프로필은 scripts/common/bootstrap/.venv/bin/python
 "$PY" -B scripts/common/bootstrap/prepare_scope.py --list-meetings RAN1
 ```
 
@@ -1639,7 +1650,7 @@ TS 한 규격과 TDoc 한 회의의 완성된 명령, 기존 선택을 유지하
 | 출력 구간 | 하는 일 / 기대 결과 |
 |---|---|
 | `1. 파이썬` | 선택한 Python 판본과 CPU/GPU 프로필 호환성 확인 |
-| `2. 가상환경과 패키지` | CPU는 `scripts/common/bootstrap/.venv-cpu`, GPU는 `.venv`를 생성하거나 기존 판본을 재검사. 고정 pip·패키지 설치와 `pip check`. 전송이 끊기면 자동 재개 또는 검증된 wheelhouse 경로 사용 |
+| `2. 가상환경과 패키지` | CPU는 `scripts/common/bootstrap/.venv-cpu`, GPU는 `scripts/common/bootstrap/.venv`를 생성하거나 기존 판본을 재검사. 고정 pip·패키지 설치와 `pip check`. 전송이 끊기면 자동 재개 또는 검증된 wheelhouse 경로 사용 |
 | `3. .env` | 템플릿에서 0600 파일 생성. 비어 있는 Neo4j 비밀번호만 무작위 생성하며 값을 화면에 표시하지 않음 |
 | `4. 범위` | `초기 입력 N개를 준비했다`와 선택 WG 출력. 이미 같은 파일은 재사용 |
 | `5. 점검` | `OK · WARN · FAIL` 집계. 모델이 아직 캐시에 없으면 실제 구축 때 자동으로 받는다고 안내합니다. 모델 접속 실패와 이미 있는 파일의 불일치는 별도로 확인합니다 |
@@ -1729,7 +1740,7 @@ OK … · WARN … · FAIL 0
 직접 인용·편집 결과·전수 coverage와 독립 검토가 수용되어야 생성합니다. `unresolved`나 거절을
 빈 CSV·가짜 `NoChange`로 바꾸지 말고, 그 단계의 필요한 자료와 승인 에이전트 결과를 확인합니다.
 
-**진행 확인:** 구축 실행 시 생성되는 상태 파일은 `logs/common/bootstrap/state.json`, 단계 출력은
+**업무용 구축 진행 확인:** 상태 파일은 `logs/common/bootstrap/state.json`, 단계 출력은
 `logs/common/bootstrap/steps/<단계>@<WG>.log`입니다. 아직 실행하지 않은 단계의 로그는 없습니다.
 일부 모델·패키지 캐시와 상태 파일은 재개용 입력이므로 진행 중 정리하지 않습니다.
 
@@ -1752,8 +1763,9 @@ RAN1~5의 Phase-7 TS 임베딩 진행 출력은 모델 초기화·계산·휴식
 
 ## 8. 중단·실패와 재개
 
+업무용 구축 기록에 `running`·`failed`가 남으면 아래 단계 재시도를 사용합니다.
 별도 CLI를 호출하는 판정 단계의 연결 오류는 [4.3절](#agent-connection-recovery)에서 확인합니다.
-아래 단계 재시도는 실제 구축 기록에 `running`·`failed`가 남은 경우에 사용합니다.
+소량 검증을 다시 실행하려면 [5.1절의 전용 자원 정리 절차](#51-대표-자료로-소량-구축을-검증한다)를 따릅니다.
 
 먼저 같은 저장소 루트로 돌아와 이전과 같은 환경 설정과 Python을 준비하세요.
 `PROFILE_ARGS`·`RESOURCE_ARGS`에도 최초 실행의 프로필과 자원 한도를 그대로 지정합니다.
@@ -1766,7 +1778,7 @@ checkpoint는 재개를 위해 저장한 파일·DB 상태의 확인 기록입�
 ### 정상 실패: 기록을 읽고 지정한 단계만 재시도
 
 ```bash
-PY="$PWD/scripts/common/bootstrap/.venv-cpu/bin/python" # GPU 프로필은 .venv/bin/python
+PY="$PWD/scripts/common/bootstrap/.venv-cpu/bin/python" # GPU 프로필은 scripts/common/bootstrap/.venv/bin/python
 "$PY" -B scripts/common/bootstrap/run_bootstrap.py --status
 # 아래 이름은 예시다. 자신의 실패 로그에 표시된 단계@WG를 사용한다.
 PYTHON=python3.10 bash scripts/common/bootstrap/install.sh "${PROFILE_ARGS[@]}" "${RESOURCE_ARGS[@]}" \
@@ -1889,7 +1901,7 @@ curl --fail --silent --show-error --noproxy localhost,127.0.0.1 http://localhost
 | 비공개 Git의 `Repository not found`·401·403 | 실제 URL과 초대 수락·읽기 권한, WSL Git이 사용하는 계정·저장된 자격증명 확인. 조직 SSO 적용 시 승인 상태도 확인. [GitHub clone 오류 안내](https://docs.github.com/en/enterprise-cloud%40latest/repositories/creating-and-managing-repositories/troubleshooting-cloning-errors) 참조 |
 | `No module named yaml` 등 | 5.1절의 소량 검증 계획 또는 6절의 업무 구축 계획(`--plan`)으로 가상환경을 준비한 뒤, 패키지가 필요한 도구를 설치 프로필의 `"$PY"`로 다시 실행합니다. 소량 검증 미리보기는 시스템 Python으로 실행합니다 |
 | `StopIteration`과 프로젝트 루트 발견 실패 | 폴더 루트와 `.git` 유무 확인. 숨김 파일을 유지한 공식 압축본을 다시 풀거나 `git clone` 사용 |
-| Python 판본 경고·거절 | `PYTHON=python3.10`과 기존 `.venv`의 실제 Python 판본 확인. 진행한 구축의 환경을 임의 교체하지 않고 재개 계약부터 검토 |
+| Python 판본 경고·거절 | `PYTHON=python3.10`과 선택한 가상환경의 실제 Python 판본 확인. 진행한 구축의 환경을 임의 교체하지 않고 재개 계약부터 검토 |
 | venv 생성 실패 | `python3.10-venv` 설치와 디스크·쓰기 권한 확인 |
 | 패키지 전송 중단 | `Attempting to resume incomplete download`는 자동 재개 안내이며, 설치 뒤 `pip-check` 결과를 확인. 반복 실패하면 회사 CA·프록시·`PIP_CERT` 확인 후 같은 고정 패키지 목록과 캐시로 재실행. `SPECTRA_PYTHON_DOWNLOAD_MODE=bounded`로 해시 검증 다운로드·wheelhouse 기반 설치 방식을 선택 가능 |
 | wheel 수신 중 `range_status_200` | 프록시가 부분 다운로드 요청에 전체 응답(HTTP 200)을 보내는 경우입니다. 해시 검증 다운로드의 기본 `auto`는 Range 없는 전체 다운로드로 전환합니다. 처음부터 전체 다운로드를 선택하려면 [완성된 실행 예시와 확인 절차](#wheel-full-download)를 따릅니다 |

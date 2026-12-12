@@ -4,6 +4,8 @@
 
 *Build a knowledge base from standards materials for your own work and use it with an approved agent*
 
+The repository owner and maintainer, [@shychoi10](https://github.com/shychoi10), is a Staff Engineer in Samsung Electronics’ System LSI Business. SPECTRA was developed with support from Samsung Electronics.
+
 | Distribution details | Fill in before sharing |
 |---|---|
 | Internal Git URL | |
@@ -170,7 +172,7 @@ For the first Phase 10 or 11 update, prepare actual task processing history. An 
 
 Distinguish an E0 update of downloaded email originals from a complete update of normalization, email KG, and VDB. Compare embedding models in separate collections and confirm that both the loader and retriever follow the pinned model and revision, and the proper text and query input contracts. Check that new documents are also indexed using the new settings after the switch.
 
-Before changing anything, back up **code, configuration, sources, databases, and processing history from the same point in time**. When source materials change, review existing answers and plans against the new evidence and save a new revision. In handover notes, record the selected scope, working root and Python path, model and collection, completed stages and actual checks, and where to resume. Run long collection jobs in an ordinary Bash terminal and have the agent check progress through the bounded `run_bootstrap.py --status` output. For execution and error inspection procedures, see [section 3 of the agent workflow](internal_agent_workflow.md#3-check-what-configuration-and-planning-mean).
+Before changing anything, back up **code, configuration, sources, databases, and processing history from the same point in time**. When source materials change, review existing answers and plans against the new evidence and save a new revision. In handover notes, record the selected scope, working root and Python path, model and collection, completed stages and actual checks, and where to resume. Run long collection jobs in an ordinary Bash terminal. For a work build, check the `run_bootstrap.py --status` summary. For a smoke test, follow the terminal and check the run's `result.json` after it exits. For execution and error inspection procedures, see [section 3 of the agent workflow](internal_agent_workflow.md#3-check-what-configuration-and-planning-mean).
 
 ## 7. How do I distribute this within the company?
 

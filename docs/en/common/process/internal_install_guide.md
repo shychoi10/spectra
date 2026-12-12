@@ -4,6 +4,7 @@
 
 This guide explains **how to download official 3GPP and ETSI source documents in your own environment and build
 the ontology, knowledge graph, and vector DB**. Use the resulting materials with approved agents for questions, feature planning, and reports.
+See the [project overview](internal_project_overview.md#project-acknowledgments) for ownership, maintenance, and Samsung Electronics’ support.
 
 First choose the environment and whether it is shared using the [personal PC/server decision](internal_agent_workflow.md#installation-target).
 For Windows/WSL2, start at Section 2.1; for direct Linux Ubuntu installation, start with the Ubuntu tools and Engine
@@ -371,7 +372,7 @@ the system doing the work.
 and shares the other pinned package versions with the GPU profile. The supported
 environment is CPython 3.10 on Linux x86_64 with glibc 2.28 or later. The CPU
 profile installs under `scripts/common/bootstrap/.venv-cpu`; the GPU environment
-uses `.venv`. The CPU profile refuses environments with CUDA dependencies mixed
+uses `scripts/common/bootstrap/.venv`. The CPU profile refuses environments with CUDA dependencies mixed
 in and uses the CPU device. Use `--allow-cpu` to permit a CPU smoke test within an
 existing GPU package environment. If no profile is specified for a fresh
 environment, the default is GPU. The active environment or sole existing
@@ -467,6 +468,8 @@ for the model, virtual environment, caches, images, and databases as well as the
 originals. This command checks the environment. Run the actual smoke build
 through the installer in §5.1.
 
+<a id="release-source"></a>
+
 ## 3. Obtain the distribution and enter its repository root
 
 Get the source from the public Git repository, your company's Git repository,
@@ -556,7 +559,8 @@ If a file does not match, check the repository and file path reported. For Git
 copies, use `git rev-parse --short HEAD` and
 `git status --short --untracked-files=no` to check the release and local changes.
 If there are edits, missing files, or line-ending conversions, preserve the
-existing directory and obtain a new copy as in [§3.2](#32-if-you-received-an-internal-git-url).
+existing directory and obtain a new copy in a fresh directory. Use the
+[public clone command in §3](#release-source) or the [internal Git command in §3.2](#32-if-you-received-an-internal-git-url).
 Specify the branch or tag if the same release is required. For an archive,
 extract it into a new directory as in [§3.1](#31-if-you-received-an-archive). Rerun
 preview there. If the same file still fails in a clean copy, send the deployment
@@ -602,7 +606,7 @@ accesses the meeting listing. The `--plan` option to `doctor.py` warns if the
 model is missing rather than downloading it.
 
 ```bash
-PY="$PWD/scripts/common/bootstrap/.venv-cpu/bin/python" # GPU profile uses .venv/bin/python
+PY="$PWD/scripts/common/bootstrap/.venv-cpu/bin/python" # GPU profile uses scripts/common/bootstrap/.venv/bin/python
 "$PY" -B scripts/common/bootstrap/doctor.py --smoke --plan
 ```
 
@@ -958,9 +962,10 @@ Python 3.10 is ready, even before Docker is connected. Before the actual smoke
 test, prepare the PC, source, and network, and run the
 [common Docker completion check](#docker-ready) in **the session that will run the
 installer**. The separate CLI settings in §4.3 apply only to work where you chose
-automated delegation. If the group has not been applied, finish
-[the new-login and UID/GID check in §2.2](#docker-group-session) and start a fresh
-agent session. `--smoke` obtains small, fixed inputs for a TS, a meeting list,
+automated delegation. If Docker access requires a supplementary group and the current session lacks it,
+complete [the new-login and UID/GID check in §2.2](#docker-group-session) and start the agent in that session.
+
+`--smoke` obtains small, fixed inputs for a TS, a meeting list,
 a final meeting report, a TDoc, a CR, a TR, and an email. It connects the
 production parsers and loaders, local BGE-M3, Neo4j, and Qdrant. It verifies the
 initial build, a Phase-10 meeting update, and a Phase-11 TS update in sequence
@@ -1101,8 +1106,8 @@ and volume names for Neo4j and Qdrant. Preserve the verification databases for
 review and any practice that needs them. `--scope`, `--allow-open`, and
 `--retry-step` are for work builds and are not used with `--smoke`.
 
-**Check the result.** The result is written to
-`logs/common/bootstrap/smoke-<UTC-timestamp>/result.json`. A failure while preparing
+**Check progress and the result.** Follow the stages in the terminal that started the installer.
+After it exits, check `logs/common/bootstrap/smoke-<UTC-timestamp>/result.json`. A failure while preparing
 the virtual environment, packages, the meeting-listing preflight, or model may
 occur before this file exists. In that case, check the terminal for the
 preparation error. In the JSON, check `status`, the pinned inputs' URLs and
@@ -1178,7 +1183,7 @@ last JSON printed by the installer and fill in the absolute path to
 (
 set -euo pipefail
 SPECTRA_RELEASE_ROOT="$PWD"
-PY="$SPECTRA_RELEASE_ROOT/scripts/common/bootstrap/.venv-cpu/bin/python" # GPU profile uses .venv/bin/python
+PY="$SPECTRA_RELEASE_ROOT/scripts/common/bootstrap/.venv-cpu/bin/python" # GPU profile uses scripts/common/bootstrap/.venv/bin/python
 SMOKE_RESULT='' # Absolute path to result.json, next to the source_only_work_root directory
 : "${SMOKE_RESULT:?Specify the result file from this run}"
 SMOKE_COMMAND=(-c '"$PY" -B scripts/common/bootstrap/prepare_agent_task.py --help')
@@ -1218,10 +1223,14 @@ directory, and databases until you finish validating and using the results.
 For decommissioning a verification environment, retain the result, input SHAs,
 and any minimum necessary records. Clean up only **that run's directory and
 containers and volumes you created**. Preserve shared images and other
-databases. Before cleaning, check the daemon identity in `result.json`,
-actual container IDs, and volume ownership. Do not delete resources globally
-based on fixed names alone. For another smoke run, use a new machine or isolated
-Docker namespace, or have the operator explicitly clean up only the databases
+databases. In `result.json`, find `namespace.daemon_id` and the container IDs and
+attached volumes under `created_services`. Compare them with the current Docker environment.
+Verified container IDs stay in the record even if a later stage fails. Use the mount list to
+identify attached volumes and verify their ownership separately before deletion. Volumes created
+before container startup may be absent from the record. Leave any unconfirmed resource in place
+for the operator to inspect.
+For another smoke run, use a new machine or isolated Docker namespace, or have
+the operator explicitly clean up only the databases
 owned by the old verification run before starting in a fresh run directory.
 Automatic deletion or resume is not available. For more work data, choose
 the scope in the next section and build in a separate, empty database
@@ -1664,7 +1673,7 @@ their exact names against the baseline catalog and use the options below. Listin
 create files.
 
 ```bash
-PY="$PWD/scripts/common/bootstrap/.venv-cpu/bin/python" # GPU profile uses .venv/bin/python
+PY="$PWD/scripts/common/bootstrap/.venv-cpu/bin/python" # GPU profile uses scripts/common/bootstrap/.venv/bin/python
 "$PY" -B scripts/common/bootstrap/prepare_scope.py --list-meetings RAN1
 ```
 
@@ -1850,7 +1859,7 @@ afterward.
 | Output section | What it does and what to expect |
 |---|---|
 | `1. 파이썬` (Python) | Checks the selected Python version and CPU or GPU profile compatibility |
-| `2. 가상환경과 패키지` (Virtual environment and packages) | Creates or checks `scripts/common/bootstrap/.venv-cpu` for CPU or `.venv` for GPU. Installs pinned pip and packages and runs `pip check`. Interrupted transfers can resume automatically or use a verified wheelhouse |
+| `2. 가상환경과 패키지` (Virtual environment and packages) | Creates or checks `scripts/common/bootstrap/.venv-cpu` for CPU or `scripts/common/bootstrap/.venv` for GPU. Installs pinned pip and packages and runs `pip check`. Interrupted transfers can resume automatically or use a verified wheelhouse |
 | `3. .env` | Creates a file with mode 0600 from the template. Generates a random Neo4j password only when the existing value is empty and does not print it |
 | `4. 범위` (Scope) | Prints the number of prepared baseline inputs (`초기 입력 N개를 준비했다`) and selected WGs. Reuses identical files |
 | `5. 점검` (Checks) | Counts `OK · WARN · FAIL`. If the model is not cached, it tells you it will be downloaded during the build. Model connection failures and mismatched existing files are separate checks |
@@ -1946,7 +1955,7 @@ results, complete coverage, and independent review. If the result is `unresolved
 rejected, check the data requirements and approved agent's output for that stage. Do not
 substitute an empty CSV or a fabricated `NoChange`.
 
-**Check progress.** The run saves state in `logs/common/bootstrap/state.json` and stage
+**Check work-build progress.** The run saves state in `logs/common/bootstrap/state.json` and stage
 output in `logs/common/bootstrap/steps/<stage>@<WG>.log`. Stages that have not started have
 no log. Some model and package caches and state files are needed on resume. Keep them
 while the run is in progress.
@@ -1973,9 +1982,9 @@ the selected input, not a completion time for the whole build.
 
 ## 8. Stop, recover, and resume
 
-For a connection failure in a decision stage that invokes a separate CLI, see
-[§4.3](#agent-connection-recovery). Use the steps below if the actual build history contains
-a `running` or `failed` stage.
+Use the steps below if the work-build history contains a `running` or `failed` stage.
+For a connection failure in a decision stage that invokes a separate CLI, see [§4.3](#agent-connection-recovery).
+To rerun smoke, follow the [verification resource cleanup in §5.1](#51-verify-a-small-build-with-representative-data).
 
 Return to the same repository root and use the same environment settings and Python.
 Set `PROFILE_ARGS` and `RESOURCE_ARGS` to the profile and limits from the original run.
@@ -1989,7 +1998,7 @@ resume.
 ### After an ordinary failure, read the record and retry the affected stage
 
 ```bash
-PY="$PWD/scripts/common/bootstrap/.venv-cpu/bin/python" # GPU profile uses .venv/bin/python
+PY="$PWD/scripts/common/bootstrap/.venv-cpu/bin/python" # GPU profile uses scripts/common/bootstrap/.venv/bin/python
 "$PY" -B scripts/common/bootstrap/run_bootstrap.py --status
 # Use the stage@WG from your failure log. The value below is an example.
 PYTHON=python3.10 bash scripts/common/bootstrap/install.sh "${PROFILE_ARGS[@]}" "${RESOURCE_ARGS[@]}" \
@@ -2122,7 +2131,7 @@ automatic delegation. Follow the relevant feature document for the detailed proc
 | `Repository not found`, 401, or 403 from a private Git repository | Check the actual URL, invitation acceptance and read access, and the account and saved credentials Git uses in WSL. Check organization SSO approval if applicable. See [GitHub's clone error guide](https://docs.github.com/en/enterprise-cloud%40latest/repositories/creating-and-managing-repositories/troubleshooting-cloning-errors) |
 | `No module named yaml` or similar | Prepare the virtual environment with the smoke plan in §5.1 or the work build plan (`--plan`) in §6. Re-run package-dependent tools using the profile's `"$PY"`. Run smoke preview with system Python |
 | `StopIteration` and project root detection fails | Check the directory root and whether `.git` exists. Extract the official archive again with hidden files intact or use `git clone` |
-| Python version warning or refusal | Check `PYTHON=python3.10` and the actual Python version in the existing `.venv`. Review the resume contract before changing the environment of a started build |
+| Python version warning or refusal | Check `PYTHON=python3.10` and the actual Python version in the selected virtual environment. Review the resume contract before changing the environment of a started build |
 | Virtual environment creation fails | Check that `python3.10-venv` is installed and that there is disk space and write access |
 | Package transfer interrupted | `Attempting to resume incomplete download` reports automatic resume. Check `pip-check` after installation. If failures repeat, check the company CA, proxy, and `PIP_CERT` and retry with the same pinned package list and cache. Use `SPECTRA_PYTHON_DOWNLOAD_MODE=bounded` to choose hash-verified downloads and a wheelhouse-based install |
 | `range_status_200` during wheel download | A proxy can return the entire file (HTTP 200) to a partial download request. For hash-verified downloads, the default `auto` switches to a full download without Range. To select full downloads from the start, follow the [complete examples and checks](#wheel-full-download) |

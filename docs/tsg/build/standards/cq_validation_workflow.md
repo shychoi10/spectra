@@ -60,7 +60,9 @@ Step 마다 근거를 꺼내는 Cypher 는 `scripts/common/cq/workflow/workflow_
 저장소 루트에서 설치 가상환경을 선택하고, 앞에서 작성한 JSON 파일을 지정한다.
 
 ```bash
-PY="$PWD/scripts/common/bootstrap/.venv/bin/python"
+PY="$PWD/scripts/common/bootstrap/.venv-cpu/bin/python" # CPU 프로필
+# GPU 프로필로 설치했다면 다음 경로를 사용합니다.
+# PY="$PWD/scripts/common/bootstrap/.venv/bin/python"
 "$PY" -B scripts/common/cq/workflow/validate_workflow_cq.py \
   logs/common/cq-workflow/new_algorithm_workflow_cq_sets.json
 ```

@@ -6,9 +6,13 @@ SPECTRA 저장소 안에 있지만 폴더 구조와 규칙이 따로 있다. 이
 
 ## 시작하기
 
+SPECTRA 저장소 루트에서 Python 3.10 이상의 가상환경을 활성화한 뒤 아래 명령을 실행합니다. SPECTRA 구축에 쓸 회의 자료는 [Phase 0 안내](../../../docs/tsg/build/phase-0/step_1_meetings.md)를 따릅니다.
+
 ```bash
+cd scripts/common/corpus-collection
+
 # 환경 준비
-pip install -e .  # 또는 uv sync
+python -m pip install -e .  # 또는 uv sync
 
 # 프로젝트 구조와 관리 원칙
 cat docs/directory-structure.md

@@ -14,12 +14,12 @@ Use a work checkout with the meeting's KG and the VDB required by the report typ
 
 ## Write and resume task packs in the current conversation
 
-Set `PY` once to the absolute path of the release virtual environment Python as described in the [installation guide](../../../common/process/internal_install_guide.md#51-%EA%B3%B5%EC%8B%9D-ts-%ED%95%9C-%EA%B0%9C%EB%A1%9C-%EC%B2%98%EC%9D%8C-%EA%B2%80%EC%A6%9D%ED%95%9C%EB%8B%A4). Keep using that variable throughout the guides below. Work from the code checkout that has the needed meeting data and the `.env` for the correct databases. The smoke test's `source_only_work_root` is for practicing a question or a PUSCH feature plan on representative materials. Run meeting reports from a work checkout with the KG and VDB required by the chosen report type.
+Set `PY` to the absolute path of the installed Python for your CPU or GPU profile as described in the [user manual](../../../common/process/internal_user_manual.md#after-building-a-work-scope). Keep using that variable throughout the guides below. Work from the code checkout that has the needed meeting data and the `.env` for the correct databases. The smoke test's `source_only_work_root` is for practicing a question or a PUSCH feature plan on representative materials. Run meeting reports from a work checkout with the KG and VDB required by the chosen report type.
 
 In default `session` mode, the agent in the current VS Code conversation makes the judgments. If you enabled automated delegation earlier, return to the default as follows.
 
 ```bash
-: "${PY:?Keep the absolute PY path set in the installation guide}"
+: "${PY:?Set PY to the absolute path of the installed Python}"
 unset SPECTRA_REPORT_AGENT_MODE
 ```
 
@@ -64,7 +64,7 @@ Apply these rules to run records and JSON.
 | Item | Value |
 |:-----|:-----|
 | Script | `scripts/capability/answer/reports/generate_meeting_report.py` |
-| Guide | `docs/capability/answer/reports/meeting_report_guide.md` |
+| Guide | [Meeting analysis guide](meeting_report_guide.md) |
 | Data sources | Neo4j KG |
 | Writing mode | Current conversation (`session`) by default, optional CLI delegation, or incomplete data draft with `--no-llm` |
 
@@ -74,7 +74,7 @@ Apply these rules to run records and JSON.
 | Item | Value |
 |:-----|:-----|
 | Script | `scripts/capability/answer/reports/generate_trend_report.py --persona manager` |
-| Guide | `docs/capability/answer/reports/meeting_brief_guide.md` |
+| Guide | [Meeting briefing guide](meeting_brief_guide.md) |
 | Data sources | Neo4j KG and Qdrant VDB (`tdoc_chunks`, `cr_chunks`) |
 | Writing mode | Current conversation (`session`) by default, optional CLI delegation, or incomplete data draft with `--no-llm` |
 
@@ -84,7 +84,7 @@ Apply these rules to run records and JSON.
 | Item | Value |
 |:-----|:-----|
 | Script | `scripts/capability/answer/reports/generate_premeeting_review.py` |
-| Guide | `docs/capability/answer/reports/premeeting_review_guide.md` |
+| Guide | [Pre-meeting review guide](premeeting_review_guide.md) |
 | Data sources | Neo4j KG and Qdrant VDB (`ts_sections`, `cr_chunks`, `tr_sections`) |
 | Writing mode | Current conversation (`session`) by default, optional CLI delegation, or incomplete data draft with `--no-llm` |
 
@@ -98,7 +98,7 @@ Apply these rules to run records and JSON.
 | Item | Value |
 |:-----|:-----|
 | Script | `scripts/capability/answer/reports/generate_trend_report.py` |
-| Guide | `docs/capability/answer/reports/trend_report_guide.md` |
+| Guide | [Trend analysis guide](trend_report_guide.md) |
 | Data sources | Neo4j KG and Qdrant VDB (`tdoc_chunks`, `ts_sections`, `tr_sections` for the strategy view) |
 | Writing mode | Current conversation (`session`) by default, optional CLI delegation, or incomplete data draft with `--no-llm` |
 
@@ -108,7 +108,7 @@ Apply these rules to run records and JSON.
 | Item | Value |
 |:-----|:-----|
 | Script | `scripts/capability/answer/reports/generate_trend_report.py --persona engineer` |
-| Guide | `docs/capability/answer/reports/spec_impact_guide.md` |
+| Guide | [Specification impact guide](spec_impact_guide.md) |
 | Data sources | Neo4j KG and Qdrant VDB (`ts_sections`, `cr_chunks`, `tr_sections`) |
 | Writing mode | Current conversation (`session`) by default, optional CLI delegation, or incomplete data draft with `--no-llm` |
 
@@ -122,7 +122,7 @@ Apply these rules to run records and JSON.
 | Item | Value |
 |:-----|:-----|
 | Script | `scripts/capability/answer/reports/generate_csi_port_report.py` |
-| Guide | `docs/capability/answer/reports/csi_port_guide.md` |
+| Guide | [CSI port analysis guide](csi_port_guide.md) |
 | Data sources | Neo4j KG and four Qdrant VDB collections |
 | Writing mode | Current conversation (`session`) by default, optional CLI delegation, or incomplete data draft with `--no-llm` |
 
@@ -132,7 +132,7 @@ Apply these rules to run records and JSON.
 | Item | Value |
 |:-----|:-----|
 | Script | `scripts/capability/answer/reports/generate_feature_decision_report.py` |
-| Guide | `docs/capability/answer/reports/feature_decision_guide.md` |
+| Guide | [Bandwidth and SCS decision guide](feature_decision_guide.md) |
 | Data sources | Neo4j KG and Qdrant VDB (`tdoc_chunks`, `ts_sections`, `cr_chunks`, `tr_sections`) |
 | Writing mode | Current conversation (`session`) by default, optional CLI delegation, or incomplete data draft with `--no-llm` |
 
@@ -142,7 +142,7 @@ Apply these rules to run records and JSON.
 | Item | Value |
 |:-----|:-----|
 | Script | `scripts/capability/answer/reports/generate_modulation_decision_report.py` |
-| Guide | `docs/capability/answer/reports/modulation_decision_guide.md` |
+| Guide | [Modulation decision guide](modulation_decision_guide.md) |
 | Data sources | Neo4j KG and four Qdrant VDB collections |
 | Writing mode | Current conversation (`session`) by default, optional CLI delegation, or incomplete data draft with `--no-llm` |
 
@@ -157,7 +157,7 @@ Apply these rules to run records and JSON.
 |:-----|:-----|
 | Script | `scripts/capability/answer/reports/generate_block_report.py` |
 | Validator | `scripts/capability/answer/reports/validate_block_report.py` |
-| Guide | `docs/capability/answer/reports/block_report_guide.md` |
+| Guide | [Modem block analysis guide](block_report_guide.md) |
 | Configuration | `ontology/config/block_keyword_mapping.json` |
 | Data sources | Neo4j KG (Phases 1–5) and four Qdrant VDB collections (Phases 6–9) |
 | Writing mode | Current conversation (`session`) by default, optional CLI delegation, or incomplete data draft with `--no-llm` |

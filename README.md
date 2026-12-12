@@ -10,7 +10,8 @@ then use Claude Code or Codex to check the evidence behind an answer, plan a
 feature, or trace what changed in a meeting or release.
 
 SPECTRA is an internal project of **Samsung Electronics’ System LSI Business**.
-This repository is owned and maintained by [@shychoi10](https://github.com/shychoi10).
+Its owner and maintainer, [@shychoi10](https://github.com/shychoi10), is a Staff Engineer in Samsung Electronics’ System LSI Business.
+SPECTRA was developed with support from Samsung Electronics.
 
 [Getting started](docs/en/common/process/internal_agent_workflow.md) ·
 [Adoption guide](docs/en/common/process/internal_distribution_guide.md) ·
@@ -50,9 +51,14 @@ For a company-managed Git copy, use the URL your deployment owner provides.
    operator. The [installation guide](docs/en/common/process/internal_install_guide.md#2-prepare-windows-and-ubuntu)
    covers Windows with WSL2 and Docker, as well as Ubuntu directly.
 2. **Preview and verify a fixed sample.** From the repository root in Bash, run
-   the preview below. It checks the distribution and shows the planned scope
-   without writing files or making network requests. After preparing the
-   environment, follow the [smoke test procedure](docs/en/common/process/internal_install_guide.md#51-verify-a-small-build-with-representative-data)
+   this preview to check the distribution and see the planned scope without
+   writing files or making network requests.
+
+   ```bash
+   PYTHON=python3.10 bash scripts/common/bootstrap/install.sh --smoke --profile cpu --preview
+   ```
+
+   Follow the [smoke test procedure](docs/en/common/process/internal_install_guide.md#51-verify-a-small-build-with-representative-data)
    to run it against a fresh database environment. The fixed sample includes a
    TS, meeting material, a TDoc, a CR, a TR, and email. In `result.json`, look
    for a top-level `PASS`, which includes the final integration check.
@@ -67,9 +73,9 @@ For a company-managed Git copy, use the URL your deployment owner provides.
    scope and resource limits before building, then expand once the results
    answer your first question.
 
-```bash
-bash scripts/common/bootstrap/install.sh --smoke --profile cpu --preview
-```
+For a bounded build, `--preview` checks your scope and resource settings. `--plan`
+prepares the virtual environment, packages, and initial inputs. It writes files
+and uses the network. Follow the [build procedure](docs/en/common/process/internal_install_guide.md#52-select-the-data-for-your-work) for the execution command.
 
 Open the repository root in Claude Code or Codex and use the
 [agent workflow](docs/en/common/process/internal_agent_workflow.md#your-first-instruction).

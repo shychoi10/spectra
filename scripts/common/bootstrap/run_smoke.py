@@ -32,6 +32,7 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / 'scripts/common'))
 DEFAULT_MANIFEST = HERE / 'config' / 'smoke_manifest.json'
 QDRANT_PROJECT_NAME = 'qdrant'
+QDRANT_COMPOSE_FILE = Path('scripts/common/infra/qdrant/docker-compose.yml')
 SAMPLE_MODULES = {
     'formal_samples': ('formal.', 'smoke_formal.py'),
     'email': ('email.', 'smoke_email.py'),
@@ -197,6 +198,42 @@ def check_namespace():
             'neo4j_uri': axis.bolt_uri('RAN1')}
 
 
+def inspect_created_service(step, root, daemon_id, neo4j_password):
+    """Confirm container ownership before recording IDs and attached volumes."""
+    from bootstrap.bootstrap_runtime import Refused as BootstrapRefused, check_docker_access
+    from common import axis
+
+    name = axis.neo4j_instance('RAN1')['container'] if step == 'infra.neo4j' else QDRANT_PROJECT_NAME
+    try:
+        require(check_docker_access() == daemon_id, 'Docker daemon identity changed during smoke')
+    except BootstrapRefused as error:
+        raise Refused('could not confirm the smoke Docker daemon: ' + str(error)) from None
+
+    try:
+        inspected = subprocess.run(['docker', 'container', 'inspect', name], capture_output=True, timeout=15)
+        require(inspected.returncode == 0, f'could not inspect smoke container {name}')
+        actual, = json.loads(inspected.stdout)
+        configuration = actual['Config']
+        if step == 'infra.neo4j':
+            # The provisioner passes a fresh credential generated for this work directory.
+            # Compare it in memory and keep it out of the result and diagnostic messages.
+            owned = 'NEO4J_AUTH=neo4j/' + neo4j_password in (configuration.get('Env') or [])
+        else:
+            compose = root.resolve() / QDRANT_COMPOSE_FILE
+            labels = configuration.get('Labels') or {}
+            owned = all(labels.get('com.docker.compose.' + key) == value for key, value in {
+                'project': QDRANT_PROJECT_NAME, 'service': QDRANT_PROJECT_NAME,
+                'project.working_dir': str(compose.parent), 'project.config_files': str(compose),
+            }.items())
+        require(owned, f'could not establish that smoke created container {name}')
+        return {'name': name, 'container_id': actual['Id'], 'image': configuration['Image'],
+                'image_id': actual['Image'],
+                'volumes': [{'name': mount['Name'], 'destination': mount['Destination']}
+                            for mount in actual['Mounts'] if mount['Type'] == 'volume']}
+    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError, AttributeError):
+        raise Refused(f'could not read Docker identity for smoke container {name}') from None
+
+
 def work_identity(root):
     """Internal steps only run inside the source copy created by --execute."""
     marker = root / '.smoke-work.json'
@@ -320,7 +357,7 @@ def execution_steps(data, samples=None):
         ('graph-contract', ['scripts/common/bootstrap/run_smoke.py', '--_step', 'graph-contract']),
         ('p7-parse', ['scripts/common/bootstrap/run_smoke.py', '--_step', 'p7-parse']),
         ('infra.qdrant', ['docker', 'compose', '--project-name', QDRANT_PROJECT_NAME,
-                          '-f', 'scripts/common/infra/qdrant/docker-compose.yml', 'up', '-d']),
+                          '-f', QDRANT_COMPOSE_FILE.as_posix(), 'up', '-d']),
         ('p7.embed', ['scripts/tsg/RAN/formal/RAN1/phase-7/qdrant/01_load_qdrant.py']),
         ('p7.check.text', ['scripts/tsg/RAN/formal/RAN1/phase-7/validation/02_spot_check_text.py']),
         ('p7.check.kg', ['scripts/tsg/RAN/formal/RAN1/phase-7/validation/03_validate_kg_connection.py']),
@@ -399,7 +436,8 @@ def phase_coverage(data, steps, receipts=None):
         states = []
         for name in names:
             row = observed.get(name)
-            state = 'PENDING' if row is None else ('PASS' if row.get('exit') == 0 else 'FAIL')
+            state = ('PENDING' if row is None else
+                     'PASS' if row.get('exit') == 0 and not row.get('evidence_error') else 'FAIL')
             if state == 'PASS' and name in evidence_steps:
                 try:
                     validate_step_evidence(evidence_identity(declared[name]), row.get('evidence'))
@@ -663,7 +701,8 @@ def execute(args, data):
     result = {'schema': 1, 'profile': data['id'], 'started_at': utc(), 'status': 'running',
               'scope': data['scope'], 'namespace': namespace, 'CUDA': cuda_available,
               'python_executable': sys.executable,
-              'full_bootstrap_executed': False, 'original_CQ_definitions_changed': False, 'steps': []}
+              'full_bootstrap_executed': False, 'original_CQ_definitions_changed': False,
+              'steps': [], 'created_services': []}
     output = args.work_dir / 'result.json'
     env = os.environ.copy(); env['PYTHONDONTWRITEBYTECODE'] = '1'; env['PYTHONUNBUFFERED'] = '1'
     # Inherit only the validated client ID from the release .env, not the file itself.
@@ -696,6 +735,7 @@ def execute(args, data):
             print('smoke:', name, flush=True)
             log = args.work_dir / (name + '.log'); started = time.monotonic()
             command = argv if argv[0] == 'docker' else [sys.executable, '-B', *argv]
+            service_error = None
             with log.open('xb') as stream:
                 os.chmod(log, 0o600)
                 process = subprocess.Popen(command, cwd=root, env=env, stdout=stream,
@@ -716,8 +756,21 @@ def execute(args, data):
                 except BaseException:
                     stop_process_group(process, grace_seconds=10)
                     raise
+                finally:
+                    if name in ('infra.neo4j', 'infra.qdrant'):
+                        # A provisioner may create a container before reporting failure.
+                        # Save cleanup evidence before checking its exit status or readiness.
+                        try:
+                            result['created_services'].append(inspect_created_service(
+                                name, root, namespace['daemon_id'], env['NEO4J_PASSWORD']))
+                        except Refused as error:
+                            service_error = str(error)
+                            result.setdefault('service_evidence_errors', {})[name] = service_error
+                        save(output, result)
             result['steps'].append({'id': name, 'exit': process.returncode, 'seconds': time.monotonic()-started,
                                     'log': log.name, 'log_sha256': sha(log)})
+            if service_error:
+                result['steps'][-1]['evidence_error'] = service_error
             # Internal adapters emit a versioned final receipt. Original CLI
             # output keeps its own format and is checked by subsequent readbacks.
             step_identity = evidence_identity(argv)
@@ -746,13 +799,6 @@ def execute(args, data):
                     time.sleep(.5)
         result['phase_coverage'] = require_complete_coverage(data, steps, result['steps'])
         result['feature_scope'] = prepare_feature_scope(root, data, sha(args.manifest))
-        result['created_services'] = []
-        for name in namespace['containers']:
-            actual = json.loads(subprocess.check_output(['docker', 'inspect', name], timeout=15))[0]
-            result['created_services'].append({'name': name, 'container_id': actual['Id'],
-                'image': actual['Config']['Image'], 'image_id': actual['Image'],
-                'volumes': [{'name': m['Name'], 'destination': m['Destination']}
-                            for m in actual['Mounts'] if m['Type'] == 'volume']})
         result.update(status='PASS', finished_at=utc(), source_only_work_root=str(root),
                       original_gates=['p3.jsonld.validate', 'p7.check.text', 'p7.check.kg'],
                       bounded_gates=['p3.shacl', 'graph-contract', 'p7.check.relevance'],

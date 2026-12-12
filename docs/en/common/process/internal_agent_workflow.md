@@ -169,10 +169,10 @@ The user runs preparation requiring `sudo` directly in a terminal, including OS 
 group changes, and daemon startup. The agent provides the necessary commands and checks the results; passwords
 are not supplied in the conversation. The agent performs ordinary-user inspection, configuration, and validation, and installation and builds use
 the same ordinary user. Check the WSL2 Desktop/Engine path in [installation guide Section 2.2](internal_install_guide.md#22-connect-docker)
-or the administrator-prepared Docker connection. Confirm that ordinary `docker info` and
-`docker compose version` both succeed in **the current agent execution session**. After group registration,
-restart the agent in a new login session as described in installation guide Section 2.2. In the new session, check that
-`docker` appears as a supplementary group in `id -nG`. If a new terminal still has the old group list,
+or the administrator-prepared Docker connection. Both `docker info` and `docker compose version` must succeed
+in **the ordinary-user session where the agent will run the installer**. If both commands work with Desktop
+integration, you can proceed without registering a supplementary group. If you registered the `docker` group
+for socket access, start the agent in a new login session and confirm the group with `id -nG`. If a new terminal still has the old group list,
 terminate and restart that WSL distribution as described in the installation guide. `sg docker -c` and `newgrp docker`
 change the primary GID, so do not use them for installation, builds, or agent startup. Also check that the running user's primary GID
 matches the account's default GID in installation guide Section 2.2. The daemon downloads images separately from
@@ -271,9 +271,9 @@ selections for a bounded build. When resuming an existing run, reuse the saved c
 `--check-scope` checks the CQs' meeting prerequisites for full work builds, and material-specific selection conditions and
 the dedicated DAG for bounded builds. Check actual CQ results in the validation stage of the selected path.
 
-Use `--profile cpu` for CPU installation and `--profile gpu` for GPU installation. CPU Python is
-`scripts/common/bootstrap/.venv-cpu/bin/python`; GPU Python is `.venv/bin/python`.
-Keep the selected absolute path as `PY` rather than overwriting it with an example path for another profile.
+Use `--profile cpu` with `scripts/common/bootstrap/.venv-cpu/bin/python` or
+`--profile gpu` with `scripts/common/bootstrap/.venv/bin/python`. Keep the selected absolute path as `PY`
+when running later commands.
 When storage is limited, do not assume that selecting one WG is sufficient; consider representative-input validation and
 a bounded build first. Follow the installation guide for the meanings of `--min-free-gb`, `--max-new-gb`, and `--min-memory-gb`
 and resumption after a resource stop. State when total usage has not been measured.
@@ -307,9 +307,13 @@ and resumption after a resource stop. State when total usage has not been measur
 ### Run long collections in a terminal and check summaries
 
 The agent starts collection and build commands using the agreed scope and resource limits. Use
-a command tool that can keep the process running, or Bash in a normal terminal, for long commands. Check progress with
-the following read-only summary. If the agent's tool cannot maintain long-running execution, ask the user to run the agreed
-command in a terminal. The agent then continues checking state and diagnosing failures.
+a command tool that can keep the process running, or Bash in a normal terminal, for long commands.
+If the agent's tool cannot maintain long-running execution, ask the user to run the agreed command
+in a terminal. The agent then continues checking state and diagnosing failures.
+
+**For a fixed smoke run**, follow progress in its original terminal and check its own `result.json` at exit
+as described in [installation guide §5.1](internal_install_guide.md#51-verify-a-small-build-with-representative-data).
+**For a work build**, use the read-only summary below.
 
 ```bash
 "$PY" -B scripts/common/bootstrap/run_bootstrap.py --status

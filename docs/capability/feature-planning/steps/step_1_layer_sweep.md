@@ -138,25 +138,34 @@ DOCX 전체를 결속합니다. ZIP의 크기·SHA를 보유한 입력 pin이 �
 같은 컬렉션의 과거 판본은 별도로 보존하고, 이 조회는 현재 원문 P7이 지정한 자식 절의
 전체 chunkId 집합에 결속합니다. 그 집합의 누락·동일 ID 복수 점·11필드 불일치는 실패입니다.
 
-기존 체크포인트에는 `python scripts/capability/feature-planning/layer_sweep.py --case-id "my-feature-case" --structural-only`로 같은 생산
-경로를 적용합니다. `my-feature-case`는 사용자의 기존 케이스 ID로 바꿉니다. Step 0~4와 모델을 재실행하지 않고 새 근거 기록과 본문만 추가하며,
-동일한 성공 근거 기록은 중복 추가하지 않습니다. 본문과 체크포인트는 각각 원자적으로
-저장하고 본문을 먼저 승격하므로 두 저장 사이에 중단되어도 재실행할 수 있습니다.
+기존 체크포인트에 근거를 추가하려면 [사용자 안내 2절](../../../common/process/internal_user_manual.md#2-설치-환경과-구축-범위-확인)에서 설정한 절대 Python 경로 `PY`를 사용합니다. 현재 케이스의 DB 설정이 들어 있는 실행용 코드 폴더의 루트에서 실행하고, `my-feature-case`는 기존 케이스 ID로 바꿉니다.
+
+```bash
+"$PY" -B scripts/capability/feature-planning/layer_sweep.py \
+  --case-id "my-feature-case" --structural-only
+```
+
+기존 체크포인트에 근거 기록과 본문을 추가합니다. 성공 기록을 재사용하며 Step 0~4 전체 실행과 모델 호출을 생략합니다. 캐시와 체크포인트를 파일별로 원자적으로 저장합니다. 캐시를 먼저 저장하므로 두 저장 사이에 중단돼도 같은 명령으로 다시 시도할 수 있습니다.
+
 필요한 spec만 보충하려면 `--structural-spec "38.331"`처럼 대상 번호를 지정하고, 여러 spec은 이 옵션을 반복합니다. 이는 추가 조회의
 범위이며, 기존 전 축 census·프로브·처분을 보존합니다. 각 새 근거 기록은 실제 spec과 원문
 판본·전체 자식 집합을 계속 기록합니다.
 
 ### 현행 원장 인용의 전체 본문 캐시 보강
 
-스터디·정의 자리·값 범위 채널의 회수 기록에 메타데이터나 본문 구간만 저장된 경우,
-`layer_sweep.py --case-id "my-feature-case" --cache-receipted-bodies --case-dir "현행 케이스 경로"
---expected-bodies-sha256 "검토한 캐시 SHA256" --expected-log-sha256 "검토한 회수 기록 SHA256"`으로
-현행 원장의 누락된 `(collection, chunkId)` 전체 본문을 읽기 조회해 캐시에 추가합니다.
-과거 실행·동결 케이스를 일괄 갱신하는 명령으로 사용하지 않습니다. 기존 캐시 항목과
-검색 기록·점수·처분은 유지하며, 빈 본문·상이한 복수 본문·조회 중 입력 또는 생산기 변경은
-게시 전에 실패합니다. 새 항목의 `cache_fill`은 실제 조회 시각·회수 채널·입력과 수신 본문
-SHA를 기록합니다. 이는 현재 조회로 보강한 기록이며 과거 Step 1 당시 저장한 본문이나
-원문 통독 완료로 소급 해석하지 않습니다. 보강 후 Step 6의 정식 재생성·결속·검증을 수행합니다.
+스터디·정의 위치·값 범위의 조회 기록에 메타데이터나 본문 일부만 남아 있다면 현재 원장 인용에 필요한 전체 본문을 조회합니다. `CASE_DIR`에 현재 케이스 폴더를 지정하고, 두 SHA-256 변수에는 각각 검토한 `logs/capability/feature-planning/my-feature-case/step1_bodies.json`과 케이스 폴더의 `retrieval_log.json` 해시를 지정합니다. 앞에서 설정한 `PY`와 기존 케이스 ID를 사용합니다.
+
+```bash
+"$PY" -B scripts/capability/feature-planning/layer_sweep.py \
+  --case-id "my-feature-case" --cache-receipted-bodies \
+  --case-dir "$CASE_DIR" \
+  --expected-bodies-sha256 "$REVIEWED_BODY_CACHE_SHA256" \
+  --expected-log-sha256 "$REVIEWED_RETRIEVAL_LOG_SHA256"
+```
+
+Qdrant에서 정확한 `(collection, chunkId)`로 읽고 누락된 본문을 로컬 캐시에 추가합니다. 현재 작업 중인 원장에 사용합니다.
+
+기존 캐시 항목과 조회 기록·점수·판정은 보존합니다. 본문이 비었거나 서로 다른 본문이 조회되면 중단합니다. 조회 도중 입력 또는 실행 코드가 바뀌어도 저장하지 않습니다. 새 항목의 `cache_fill`에는 이번 조회 시각, 조회 경로, 입력과 수신 본문의 SHA-256이 기록됩니다. 이 기록으로 현재 확보한 본문을 확인할 수 있습니다. 보강 뒤에는 Step 6에서 산출물을 다시 만들고 근거와 연결한 뒤 검증합니다.
 
 ### 축 성격별 주의점
 

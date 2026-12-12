@@ -218,7 +218,7 @@ Compare normalized IDs with actual folder names. Count source/parsed pairings, T
 
 ```bash
 # RAN5 enrichment output sample
-.venv/bin/python -B - <<'PYTHON'
+python3 -B - <<'PYTHON'
 import json
 from pathlib import Path
 

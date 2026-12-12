@@ -124,22 +124,38 @@ Recheck version, hierarchy, and text from that source using the P3/P7 parser rea
 
 The record uses the existing Step 1 probe channel. Older versions in the same collection remain separate. This lookup is bound to the full child-clause chunk ID set designated by the current source's P7 output. Missing IDs, duplicate points for the same ID, or mismatches in any of the 11 fields cause failure.
 
-To apply the same producer to an existing checkpoint, run `python scripts/capability/feature-planning/layer_sweep.py --case-id "my-feature-case" --structural-only`, replacing `my-feature-case` with the existing case ID. The path adds evidence records and body text without rerunning Steps 0–4 or calling the model. It does not duplicate already successful evidence records. Body and checkpoint writes are individually atomic, with the body published first so the run can restart if interrupted between the two writes.
+Run from the working source root with the case's database settings. Set the absolute `PY` path as in [§2 of the user manual](../../../common/process/internal_user_manual.md#2-check-your-installation-and-build-scope). Replace `my-feature-case` with the existing case ID.
+
+```bash
+"$PY" -B scripts/capability/feature-planning/layer_sweep.py \
+  --case-id "my-feature-case" --structural-only
+```
+
+This adds evidence records and body text to the existing checkpoint. It reuses successful evidence records and skips the full Steps 0–4 run and model calls. The command saves the body cache and checkpoint atomically, one file at a time. It saves the cache first, so you can rerun the command after an interruption between writes.
 
 Use `--structural-spec "38.331"` to add results for a single specification, or repeat the option for others. This limits the new lookup while preserving the previous census, probes, and decisions for all axes. New evidence continues to identify the actual specification, source version, and complete child set.
 
 ### Fill the body cache for citations in the current ledger
 
-If retrieval records from the study, definitions, or value-range channels retained only metadata or excerpts, use `layer_sweep.py --case-id "my-feature-case" --cache-receipted-bodies --case-dir "현행 케이스 경로"
---expected-bodies-sha256 "검토한 캐시 SHA256" --expected-log-sha256 "검토한 회수 기록 SHA256"`, substituting the current case directory and the reviewed cache and retrieval log hashes. This is a read-only lookup of the missing full bodies by `(collection, chunkId)`, which it adds to the cache for the current ledger. Use it for the current case, not to refresh historical or frozen cases in bulk.
+If the study, definitions, or value-range retrieval records retain only metadata or excerpts, fetch the missing full text for citations in the current ledger. Set `CASE_DIR` to the active case directory. Set the two SHA-256 variables to the hashes of the reviewed `logs/capability/feature-planning/my-feature-case/step1_bodies.json` and the case directory's `retrieval_log.json`, respectively. Use the same `PY` and existing case ID as above.
 
-Existing cache entries, retrieval records, scores, and dispositions are preserved. Empty bodies, contradictory bodies, or changes to the inputs or producer before the lookup completes prevent publication. A new entry's `cache_fill` records the actual lookup time, retrieval channel, input SHA, and received body SHA. It records a new lookup, rather than reconstructing what Step 1 stored or demonstrating a past review of the entire source. Regenerate, bind, and validate through Step 6 afterward.
+```bash
+"$PY" -B scripts/capability/feature-planning/layer_sweep.py \
+  --case-id "my-feature-case" --cache-receipted-bodies \
+  --case-dir "$CASE_DIR" \
+  --expected-bodies-sha256 "$REVIEWED_BODY_CACHE_SHA256" \
+  --expected-log-sha256 "$REVIEWED_RETRIEVAL_LOG_SHA256"
+```
+
+The command reads Qdrant by exact `(collection, chunkId)` and adds missing bodies to the local cache. Use it for the active ledger.
+
+The command preserves existing cache entries, retrieval records, scores, and dispositions. It stops before saving if the lookup returns empty or conflicting bodies, or if the inputs or code change during the lookup. A new entry's `cache_fill` records the lookup time, retrieval channel, and the SHA-256 hashes of the inputs and received body. After filling the cache, regenerate the output, link its evidence, and run validation through Step 6.
 
 ### Considerations by axis
 
 Axes use the same procedure with different collection contracts and styles of specification text. The following observed patterns explain why a zero can have different meanings.
 
-- **`rrc`.** Search prose `sections` and `asn1_chunks` together. The ASN.1 collection is authoritative for IEs. The chunk ID form `{spec}-asn1-{IE이름}-{seq}` includes the IE name. Checking this axis early can supply identifiers for pass two.
+- **`rrc`.** Search prose `sections` and `asn1_chunks` together. The ASN.1 collection is authoritative for IEs. The chunk ID form `{spec}-asn1-{IE-name}-{seq}` includes the IE name. Checking this axis early can supply identifiers for pass two.
 - **`ue_capability`.** Search `sections`, `capabilities`, and `ie_descriptions`. Match vocabulary in the structured `capability` object and cite the accompanying prose `text`. Capability names can differ from configuration IE names, so search the two forms.
 - **`phy_channels` and `phy_procedures`.** Normative text can use format, field, or conditional IE names without the feature acronym. Complete lane ③ before deciding that evidence is absent.
 - **`ng_ran_interfaces`.** Search both F1AP and XnAP and include `asn1_chunks`. Message and IE names supply `signalling_message_or_procedure` anchors.
@@ -157,9 +173,9 @@ This is a format example for one axis, rather than a report for a particular cas
  "lanes_exhausted":{"acronym":true,"expanded_or_descriptive":true,"anchor_identifier":true},
  "probes":[
    {"kind":"semantic","lexical_class":"abbreviation","lane":"acronym","round":1,
-    "query":"<갈래① 약어>","collection":"ran1_ts_sections","top":16,"hits":[]},
+    "query":"<lane 1 acronym>","collection":"ran1_ts_sections","top":16,"hits":[]},
    {"kind":"semantic","lexical_class":"anchor_identifier","lane":"anchor_identifier","round":2,
-    "query":"<갈래③ 앵커 IE 이름>","collection":"ran1_ts_sections","top":16,
+    "query":"<lane 3 anchor IE name>","collection":"ran1_ts_sections","top":16,
     "hits":[{"chunkId":"38.212-Rel-18-7.3.1.2.1-001","score":0.6063,"sectionNumber":"7.3.1.2.1",
              "disposition":"used","reason":""}]}],
  "census":[{"collection":"ran1_ts_sections","spec":"38.212","matched":2,"total":461}]}

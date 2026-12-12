@@ -20,12 +20,18 @@ import subprocess
 import sys
 import tempfile
 import tarfile
+from textwrap import dedent
 import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'common'))
 from axis import tree_path
 import prepare_internal_release as release
+
+
+def readme_shell_blocks(readme):
+    return [dedent(body) for _, body in re.findall(
+        r'^([ ]{0,3})```bash\n(.*?)\n^\1```$', readme, re.MULTILINE | re.DOTALL)]
 
 
 class ReleaseTests(unittest.TestCase):
@@ -1598,9 +1604,9 @@ for call in (lambda: qualify_producer_chunks(chunks, "RAN1", "38.211", "Rel19", 
         seed = 'scripts/common/bootstrap/seeds/meeting_list_ran1.txt'
         self.put(seed, (repository / seed).read_text())
         readme = release.generated_files({'files': []})['README.ko.md']
-        blocks = re.findall(r'```bash\n(.*?)\n```', readme, re.DOTALL)
-        self.assertEqual(len(blocks), 2)
-        for kind, block in zip(('TS', 'tdoc'), blocks):
+        blocks = readme_shell_blocks(readme)
+        self.assertEqual(len(blocks), 3)
+        for kind, block in zip(('TS', 'tdoc'), blocks[1:]):
             with self.subTest(kind=kind):
                 self.assertEqual(block.count('\\\n'), 3)
                 words = shlex.split(block.replace('\\\n', ''))
@@ -1656,11 +1662,14 @@ for call in (lambda: qualify_producer_chunks(chunks, "RAN1", "38.211", "Rel19", 
         self.assertIn('삼성전자 System LSI 사업부', korean)
         self.assertTrue(all('https://github.com/shychoi10' in release.MARKDOWN_LINK.findall(page)
                             for page in (english, korean)))
-        shell_blocks = r'```bash\n(.*?)\n```'
-        english_blocks = re.findall(shell_blocks, english, re.DOTALL)
+        self.assertIn('Staff Engineer', english)
+        self.assertIn('Staff Engineer', korean)
+        self.assertIn('developed with support from Samsung Electronics', english)
+        self.assertIn('삼성전자의 지원을 받아 개발', korean)
+        english_blocks = readme_shell_blocks(english)
         self.assertEqual(english_blocks[0],
-                         'bash scripts/common/bootstrap/install.sh --smoke --profile cpu --preview')
-        self.assertEqual(english_blocks[1:], re.findall(shell_blocks, korean, re.DOTALL))
+                         'PYTHON=python3.10 bash scripts/common/bootstrap/install.sh --smoke --profile cpu --preview')
+        self.assertEqual(english_blocks, readme_shell_blocks(korean))
         self.assertIn(release.REPOSITORY_README_ASSET, release.MARKDOWN_LINK.findall(english))
         english_doc_links = [target for target in release.MARKDOWN_LINK.findall(english)
                              if target.startswith('docs/') and '/assets/' not in target]
@@ -1702,7 +1711,7 @@ for call in (lambda: qualify_producer_chunks(chunks, "RAN1", "38.211", "Rel19", 
         self.assertEqual(release.MARKDOWN_LINK.findall(readme).count(
             "docs/common/process/internal_agent_workflow.md"), 1)
         self.assertEqual(readme, release.generated_files({'files': []})['README.ko.md'])
-        self.assertEqual(len(re.findall(r'```bash\n(.*?)\n```', readme, re.DOTALL)), 2)
+        self.assertEqual(len(readme_shell_blocks(readme)), 3)
         self.assertIn('--preview --profile cpu --build-mode bounded', readme)
         index = (out / "docs/README.md").read_text()
         for name in ("internal_update_guide", "internal_backup_guide", "internal_embedding_guide"):

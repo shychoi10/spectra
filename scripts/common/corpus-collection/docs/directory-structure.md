@@ -115,7 +115,6 @@ workspace/
 │       │   └── retry_{until_done,attachments}.sh
 │       ├── meetings/
 │       │   ├── ran_common.py
-│       │   ├── ran{2-5}/                      # 각 collect_urls.py (ran4·5는 analyze_missing.py 동반)
 │       │   └── clean_report_dirs.py           # Report/ 절대규칙4 코드 강제 (weekly_audit 편입)
 │       ├── change-requests/
 │       │   ├── 01_crawl_portal_ran.py
@@ -239,7 +238,7 @@ path = Path(f"data/data_raw/{category}/{tsg}/{wg}/...")
 
 ### Meetings
 - `{MEETING_CODE}/Docs/*.zip`, `{MEETING_CODE}/Report/*` 형태 (FTP 미러)
-- 과거 기록의 미팅 시작 번호입니다. 현재 `ran{2-5}/collect_urls.py`는 RAN2 #97, RAN3 #95, RAN4 #82, RAN5 #76을 설정하며 이 트리에 과거 검증기는 없습니다:
+- 아래 번호는 이전 수집 기록의 시작 회의입니다. 새 SPECTRA 업무 구축의 회의 범위는 [RAN 회의 수집 안내](tsg_ran/meetings.md)에 따라 지정하고 확인합니다.
   - RAN1 #88, RAN2 #97, RAN3 #95, RAN4 #82, RAN5 #76
   - TSG_RAN #75 이후
 

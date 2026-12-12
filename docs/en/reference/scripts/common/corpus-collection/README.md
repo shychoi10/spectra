@@ -6,9 +6,13 @@ This standalone project collects and manages records of 3GPP NR (5G) standardiza
 
 ## Getting started
 
+From the SPECTRA repository root, activate a Python 3.10 or later virtual environment before running the commands. The separate [Phase 0 guide](../../../../tsg/build/phase-0/step_1_meetings.md) covers the SPECTRA build's meeting downloads.
+
 ```bash
+cd scripts/common/corpus-collection
+
 # Prepare the environment
-pip install -e .  # or uv sync
+python -m pip install -e .  # or uv sync
 
 # Project structure and management rules
 cat docs/directory-structure.md

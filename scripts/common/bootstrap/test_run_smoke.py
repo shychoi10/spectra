@@ -34,6 +34,20 @@ class SmokeTests(unittest.TestCase):
     def adapter_receipt(identity, **measurement):
         return dict(measurement or {'measured': {'count': 1}}, evidence_schema=1, smoke_step=identity)
 
+    @staticmethod
+    def docker_container(name, root, password):
+        compose = root / smoke.QDRANT_COMPOSE_FILE
+        return {
+            'Id': name + '-fixture-id', 'Image': name + '-fixture-image-id',
+            'Config': {'Image': name + ':fixture', 'Env': ['NEO4J_AUTH=neo4j/' + password], 'Labels': {
+                'com.docker.compose.project': 'qdrant', 'com.docker.compose.service': 'qdrant',
+                'com.docker.compose.project.working_dir': str(compose.parent),
+                'com.docker.compose.project.config_files': str(compose),
+            }},
+            'Mounts': [{'Type': 'volume', 'Name': name + '-fixture-volume', 'Destination': '/data'},
+                       {'Type': 'bind', 'Source': str(root), 'Destination': '/import'}],
+        }
+
     def isolate_resources(self, stack, *, mock_listing=True):
         # These fixtures assert stage order and child environments. Resource guards
         # have their own synthetic tests; avoid daemon inspection and real checkpoints.
@@ -688,14 +702,96 @@ class SmokeTests(unittest.TestCase):
                 smoke.local_step('reference-identities', smoke.ROOT)
             docker.assert_not_called()
 
+    def test_created_service_requires_evidence_from_this_run_and_daemon(self):
+        root = Path('/fixture/smoke/source')
+        password = smoke.secrets.token_urlsafe(24)
+        inspection = types.SimpleNamespace(returncode=0, stdout=json.dumps([
+            self.docker_container('fixture', root, password)]).encode())
+        def read_docker(argv, **_kwargs):
+            return (types.SimpleNamespace(returncode=0, stdout='fixture-daemon\n')
+                    if argv[:2] == ['docker', 'info'] else inspection)
+
+        with patch.object(smoke.subprocess, 'run', side_effect=read_docker) as docker:
+            for step in ('infra.neo4j', 'infra.qdrant'):
+                with self.subTest(step=step), self.assertRaisesRegex(smoke.Refused, 'could not establish'):
+                    smoke.inspect_created_service(step, Path('/fixture/other/source'),
+                                                  'fixture-daemon', 'synthetic-new-run-password')
+            docker.reset_mock()
+            with self.assertRaisesRegex(smoke.Refused, 'daemon identity changed'):
+                smoke.inspect_created_service('infra.qdrant', root, 'other-daemon', password)
+            docker.assert_called_once_with(['docker', 'info', '--format', '{{.ID}}'],
+                                           capture_output=True, text=True, timeout=15)
+
+    def test_execute_records_container_before_next_step_and_after_later_provisioning_failure(self):
+        from common import axis
+
+        neo4j = axis.neo4j_instance('RAN1')['container']
+        created = {}
+
+        def source_copy(_source, *, copy_to):
+            copy_to.mkdir()
+            return {'files': 0}
+
+        def start_step(argv, *, cwd, env, stdout, **_kwargs):
+            password = env['NEO4J_PASSWORD']
+            if 'scripts/common/infra/provision_neo4j_instance.py' in argv:
+                created[neo4j] = self.docker_container(neo4j, cwd, password)
+            if '--_step' in argv:
+                identity = argv[argv.index('--_step') + 1]
+                stdout.write((json.dumps(self.adapter_receipt(identity)) + '\n').encode())
+                if identity == 'graph-ready':
+                    result = json.loads((cwd.parent / 'result.json').read_text())
+                    self.assertEqual([row['name'] for row in result['created_services']], [neo4j])
+            failed = argv[:2] == ['docker', 'compose']
+            if failed:
+                created['qdrant'] = self.docker_container('qdrant', cwd, password)
+            return types.SimpleNamespace(wait=lambda **_kwargs: 0, returncode=int(failed))
+
+        def inspect(argv, **_kwargs):
+            if argv[:2] == ['docker', 'info']:
+                return types.SimpleNamespace(returncode=0, stdout='fixture-daemon\n')
+            self.assertEqual(argv[:3], ['docker', 'container', 'inspect'])
+            return types.SimpleNamespace(returncode=0, stdout=json.dumps([created[argv[-1]]]).encode())
+
+        modules = {'doctor': types.SimpleNamespace(
+                       Report=lambda: types.SimpleNamespace(count=lambda _kind: 0),
+                       check_model=lambda _report: None),
+                   'torch': types.SimpleNamespace(cuda=types.SimpleNamespace(is_available=lambda: False))}
+        with tempfile.TemporaryDirectory() as temporary, ExitStack() as stack:
+            self.isolate_resources(stack)
+            stack.enter_context(patch.dict(sys.modules, modules))
+            stack.enter_context(patch.object(smoke, 'check_namespace', return_value={
+                'neo4j_uri': 'bolt://fixture.invalid:7687', 'daemon_id': 'fixture-daemon'}))
+            stack.enter_context(patch.object(smoke, 'check_release_source', side_effect=source_copy))
+            stack.enter_context(patch.object(smoke, 'download', return_value={'sha256': 'fixture-sha'}))
+            stack.enter_context(patch.object(smoke.subprocess, 'run', side_effect=inspect))
+            stack.enter_context(patch.object(smoke.subprocess, 'Popen', side_effect=start_step))
+            stack.enter_context(patch.object(smoke.secrets, 'token_urlsafe', return_value='synthetic-run-password'))
+            args = types.SimpleNamespace(work_dir=Path(temporary) / 'run', allow_cpu=True)
+            with self.assertRaisesRegex(smoke.Refused, 'original smoke step failed: infra.qdrant'):
+                smoke.execute(args, smoke.manifest(smoke.DEFAULT_MANIFEST))
+            receipt = (args.work_dir / 'result.json').read_text()
+        self.assertNotIn('synthetic-run-password', receipt)
+        self.assertEqual(json.loads(receipt)['status'], 'FAIL')
+        self.assertEqual(json.loads(receipt)['created_services'], [
+            {'name': name, 'container_id': name + '-fixture-id', 'image_id': name + '-fixture-image-id',
+             'image': name + ':fixture', 'volumes': [{'name': name + '-fixture-volume', 'destination': '/data'}]}
+            for name in (neo4j, 'qdrant')])
+
     def test_compose_project_matches_checked_volume_despite_inherited_override(self):
+        from common import axis
+
         inspected = []
         compose_calls = []
+        neo4j = axis.neo4j_instance('RAN1')['container']
+        created = {}
 
         def inspect_absent(argv, **_kwargs):
             inspected.append(argv)
             if argv[:2] == ['docker', 'info']:
                 return types.SimpleNamespace(returncode=0, stdout='fixture-daemon\n')
+            if argv == ['docker', 'container', 'inspect', neo4j] and neo4j in created:
+                return types.SimpleNamespace(returncode=0, stdout=json.dumps([created[neo4j]]).encode())
             return types.SimpleNamespace(returncode=1, stderr=b'No such object')
 
         def source_copy(_source, *, copy_to):
@@ -703,6 +799,8 @@ class SmokeTests(unittest.TestCase):
             return {'files': 0}
 
         def start_step(argv, **kwargs):
+            if 'scripts/common/infra/provision_neo4j_instance.py' in argv:
+                created[neo4j] = self.docker_container(neo4j, kwargs['cwd'], kwargs['env']['NEO4J_PASSWORD'])
             if argv[:2] == ['docker', 'compose']:
                 compose_calls.append((argv, kwargs['env']))
                 raise smoke.Refused('fixture stops before compose can access Docker')
@@ -760,7 +858,7 @@ class SmokeTests(unittest.TestCase):
             self.assertEqual({key: os.environ[key] for key in inherited}, inherited)
 
         self.assertEqual(len(compose_calls), 1)
-        self.assertEqual(sum(argv[:2] == ['docker', 'info'] for argv in inspected), 1)
+        self.assertEqual(sum(argv[:2] == ['docker', 'info'] for argv in inspected), 2)
         argv, env = compose_calls[0]
         self.assertEqual(env['COMPOSE_PROJECT_NAME'], 'existing-project')
         project = argv[argv.index('--project-name') + 1]

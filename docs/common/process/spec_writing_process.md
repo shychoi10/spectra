@@ -16,8 +16,9 @@ Phase-1 이후 각 Phase의 설계 문서(Spec)를 작성하고 검증할 때 �
 - 동일 Phase의 다른 WG 문서와 줄 수 차이가 ±5% 이내이고 `diff -u`로 확인한 본문 동일 줄 비율이
    30% 이상이면 복사 잔존 여부를 조사하고 해당 WG의 근거로 다시 작성합니다. 이 비율은 문서 검토 기준이며 자동 코드 검사 통과를 뜻하지 않습니다.
 - Spec 작성 후 `python3 scripts/common/validation/spec_residue_audit.py --wg RAN{N} --phase {P} --strict`와
-   `wg_defaults_audit.py --strict`를 실행하고 결과를 확인한다. `spec_residue_audit.py`는 선택한 WG·Phase의
-   `design-spec/**/*.md`에서 규격 번호·도메인 용어·TDoc 접두·회의 폴더·Neo4j 포트·Qdrant 컬렉션을 검사한다.
+   `wg_defaults_audit.py --strict`를 실행하고 결과를 확인한다. `spec_residue_audit.py`는
+   `docs/tsg/RAN/formal/RAN{N}/phase-{P}/design-spec/**/*.md`에서 규격 번호·도메인 용어·TDoc 접두·회의 폴더·Neo4j 포트·Qdrant 컬렉션을 검사한다.
+   대응하는 영어 설계 문서는 별도로 읽고 대조한다.
    비교·참고 문맥과 코드 블록은 자동 제외하므로, 검사 결과 0건은 문서 전체의 검토 완료를 뜻하지 않는다.
    README·step 문서, 숫자만 남은 통계와 비교 서술은 별도로 통독해 원본 자료 및 현재 구현과 대조한다.
    두 검사를 통과하고 해당 수동 검토를 마친 뒤 완료 상태를 기록한다.

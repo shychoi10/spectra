@@ -266,7 +266,7 @@ bis 표기를 같이 센다. **기본 범위는 `DEFAULT_SCOPE = ("RAN2","RAN3",
 
 ```bash
 # RAN5 enhance 출력 샘플
-.venv/bin/python -B - <<'PYTHON'
+python3 -B - <<'PYTHON'
 import json
 from pathlib import Path
 

@@ -12,12 +12,12 @@ SPECTRA의 Knowledge Graph와 Vector DB를 활용하여 생성할 수 있는 보
 
 ## 현재 대화의 작업팩 작성과 재개
 
-먼저 [설치 안내](../../../common/process/internal_install_guide.md#51-공식-ts-한-개로-처음-검증한다)에서 배포본 venv의 절대 경로 `PY`를 한 번 설정합니다. 아래 가이드에서도 이 변수를 유지합니다. 현재 폴더는 필요한 회의 자료와 DB에 맞는 `.env`가 있는 실행용 코드 폴더입니다. 소량 검증에서 유지한 `source_only_work_root`는 대표 자료를 사용한 질문·PUSCH 기능 연습에 사용하며, 회의 보고서는 해당 유형의 회의 KG·VDB 요건을 갖춘 업무용 코드 폴더에서 실행합니다.
+[사용자 안내](../../../common/process/internal_user_manual.md#업무용-범위를-구축한-경우)에 따라 CPU 또는 GPU 프로필로 설치한 Python의 절대 경로를 `PY`에 지정합니다. 아래 가이드에서도 이 변수를 유지합니다. 현재 폴더는 필요한 회의 자료와 DB에 맞는 `.env`가 있는 실행용 코드 폴더입니다. 소량 검증에서 유지한 `source_only_work_root`는 대표 자료를 사용한 질문·PUSCH 기능 연습에 사용하며, 회의 보고서는 해당 유형의 회의 KG·VDB 요건을 갖춘 업무용 코드 폴더에서 실행합니다.
 
 기본 `session` 모드에서는 현재 VS Code 대화의 에이전트가 판단을 수행합니다. 이전에 자동 위임 모드를 설정했다면 다음과 같이 기본값으로 돌아옵니다.
 
 ```bash
-: "${PY:?설치 안내에서 설정한 절대 경로 PY를 유지하세요}"
+: "${PY:?설치한 Python의 절대 경로를 PY에 지정하세요}"
 unset SPECTRA_REPORT_AGENT_MODE
 ```
 
@@ -62,7 +62,7 @@ export SPECTRA_AGENT_RUNNER_CONFIG=scripts/common/bootstrap/config/approved_agen
 | 항목 | 내용 |
 |:-----|:-----|
 | 스크립트 | `scripts/capability/answer/reports/generate_meeting_report.py` |
-| 가이드 | `docs/capability/answer/reports/meeting_report_guide.md` |
+| 가이드 | [회의 기술 분석 안내](meeting_report_guide.md) |
 | 데이터 소스 | Neo4j KG |
 | 작성 방식 | 기본: 현재 대화 (`session`) / 선택: CLI 자동 위임 / `--no-llm`: 미완료 데이터 초안 |
 
@@ -72,7 +72,7 @@ export SPECTRA_AGENT_RUNNER_CONFIG=scripts/common/bootstrap/config/approved_agen
 | 항목 | 내용 |
 |:-----|:-----|
 | 스크립트 | `scripts/capability/answer/reports/generate_trend_report.py --persona manager` |
-| 가이드 | `docs/capability/answer/reports/meeting_brief_guide.md` |
+| 가이드 | [회의 브리핑 안내](meeting_brief_guide.md) |
 | 데이터 소스 | Neo4j KG + Qdrant VDB (`tdoc_chunks`, `cr_chunks`) |
 | 작성 방식 | 기본: 현재 대화 (`session`) / 선택: CLI 자동 위임 / `--no-llm`: 미완료 데이터 초안 |
 
@@ -82,7 +82,7 @@ export SPECTRA_AGENT_RUNNER_CONFIG=scripts/common/bootstrap/config/approved_agen
 | 항목 | 내용 |
 |:-----|:-----|
 | 스크립트 | `scripts/capability/answer/reports/generate_premeeting_review.py` |
-| 가이드 | `docs/capability/answer/reports/premeeting_review_guide.md` |
+| 가이드 | [회의 전 TDoc 검토 안내](premeeting_review_guide.md) |
 | 데이터 소스 | Neo4j KG + Qdrant VDB (`ts_sections`, `cr_chunks`, `tr_sections`) |
 | 작성 방식 | 기본: 현재 대화 (`session`) / 선택: CLI 자동 위임 / `--no-llm`: 미완료 데이터 초안 |
 
@@ -96,7 +96,7 @@ export SPECTRA_AGENT_RUNNER_CONFIG=scripts/common/bootstrap/config/approved_agen
 | 항목 | 내용 |
 |:-----|:-----|
 | 스크립트 | `scripts/capability/answer/reports/generate_trend_report.py` |
-| 가이드 | `docs/capability/answer/reports/trend_report_guide.md` |
+| 가이드 | [표준화 추이 분석 안내](trend_report_guide.md) |
 | 데이터 소스 | Neo4j KG + Qdrant VDB (`tdoc_chunks`, `ts_sections`, `tr_sections`; strategy 기준) |
 | 작성 방식 | 기본: 현재 대화 (`session`) / 선택: CLI 자동 위임 / `--no-llm`: 미완료 데이터 초안 |
 
@@ -106,7 +106,7 @@ export SPECTRA_AGENT_RUNNER_CONFIG=scripts/common/bootstrap/config/approved_agen
 | 항목 | 내용 |
 |:-----|:-----|
 | 스크립트 | `scripts/capability/answer/reports/generate_trend_report.py --persona engineer` |
-| 가이드 | `docs/capability/answer/reports/spec_impact_guide.md` |
+| 가이드 | [규격 변경 영향 분석 안내](spec_impact_guide.md) |
 | 데이터 소스 | Neo4j KG + Qdrant VDB (`ts_sections`, `cr_chunks`, `tr_sections`) |
 | 작성 방식 | 기본: 현재 대화 (`session`) / 선택: CLI 자동 위임 / `--no-llm`: 미완료 데이터 초안 |
 
@@ -120,7 +120,7 @@ export SPECTRA_AGENT_RUNNER_CONFIG=scripts/common/bootstrap/config/approved_agen
 | 항목 | 내용 |
 |:-----|:-----|
 | 스크립트 | `scripts/capability/answer/reports/generate_csi_port_report.py` |
-| 가이드 | `docs/capability/answer/reports/csi_port_guide.md` |
+| 가이드 | [CSI 포트 분석 안내](csi_port_guide.md) |
 | 데이터 소스 | Neo4j KG + Qdrant VDB (4개) |
 | 작성 방식 | 기본: 현재 대화 (`session`) / 선택: CLI 자동 위임 / `--no-llm`: 미완료 데이터 초안 |
 
@@ -130,7 +130,7 @@ export SPECTRA_AGENT_RUNNER_CONFIG=scripts/common/bootstrap/config/approved_agen
 | 항목 | 내용 |
 |:-----|:-----|
 | 스크립트 | `scripts/capability/answer/reports/generate_feature_decision_report.py` |
-| 가이드 | `docs/capability/answer/reports/feature_decision_guide.md` |
+| 가이드 | [대역폭·SCS 의사결정 안내](feature_decision_guide.md) |
 | 데이터 소스 | Neo4j KG + Qdrant VDB (`tdoc_chunks`, `ts_sections`, `cr_chunks`, `tr_sections`) |
 | 작성 방식 | 기본: 현재 대화 (`session`) / 선택: CLI 자동 위임 / `--no-llm`: 미완료 데이터 초안 |
 
@@ -140,7 +140,7 @@ export SPECTRA_AGENT_RUNNER_CONFIG=scripts/common/bootstrap/config/approved_agen
 | 항목 | 내용 |
 |:-----|:-----|
 | 스크립트 | `scripts/capability/answer/reports/generate_modulation_decision_report.py` |
-| 가이드 | `docs/capability/answer/reports/modulation_decision_guide.md` |
+| 가이드 | [변조 방식 의사결정 안내](modulation_decision_guide.md) |
 | 데이터 소스 | Neo4j KG + Qdrant VDB (4개) |
 | 작성 방식 | 기본: 현재 대화 (`session`) / 선택: CLI 자동 위임 / `--no-llm`: 미완료 데이터 초안 |
 
@@ -155,7 +155,7 @@ export SPECTRA_AGENT_RUNNER_CONFIG=scripts/common/bootstrap/config/approved_agen
 |:-----|:-----|
 | 스크립트 | `scripts/capability/answer/reports/generate_block_report.py` |
 | 검증기 | `scripts/capability/answer/reports/validate_block_report.py` |
-| 가이드 | `docs/capability/answer/reports/block_report_guide.md` |
+| 가이드 | [모뎀 블록 분석 안내](block_report_guide.md) |
 | 설정 | `ontology/config/block_keyword_mapping.json` |
 | 데이터 소스 | Neo4j KG (Phase 1-5) + Qdrant VDB 4개 (Phase 6-9) |
 | 작성 방식 | 기본: 현재 대화 (`session`) / 선택: CLI 자동 위임 / `--no-llm`: 미완료 데이터 초안 |

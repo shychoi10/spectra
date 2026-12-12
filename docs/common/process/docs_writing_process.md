@@ -122,7 +122,7 @@ docs 작성 후 다음 정합성 확인. 한 항목이라도 불일치이면 doc
 | Appendix A 수치 | spec Appendix A 값 == README/step3 보고 수치 (전수 대조). spec에 "미측정"만 표기되어 있으면 구현 완료 후 실측치로 spec Appendix A 갱신 후 docs 작성. |
 | 클래스/관계 수 | spec Step 4/5 정의 수 == docs 클래스/관계 표 |
 | CQ 수 | spec CQ 정의 수 == docs CQ 결과 수 (PASS+FAIL+WARN+DEFER 합) |
-| 다른 WG 내용이 남아 있는지 자동 검사 | `python3 scripts/common/validation/spec_residue_audit.py --wg RAN{N} --phase {P} --strict`를 실행한다. 대상은 선택한 WG·Phase의 `design-spec/**/*.md`이며, CORE_SPEC/DOMAIN_TERM/TDOC_PREFIX/TSGR_FOLDER/NEO4J_PORT/QDRANT_COLL 6종을 검사한다. `--target` 인자는 지원하지 않는다. |
+| 다른 WG 내용이 남아 있는지 자동 검사 | `python3 scripts/common/validation/spec_residue_audit.py --wg RAN{N} --phase {P} --strict`를 실행한다. 이 명령은 `docs/tsg/RAN/formal/RAN{N}/phase-{P}/design-spec/**/*.md`에서 CORE_SPEC/DOMAIN_TERM/TDOC_PREFIX/TSGR_FOLDER/NEO4J_PORT/QDRANT_COLL 6종을 검사한다. 대응하는 영어 설계 문서는 별도로 읽고 대조한다. CLI에서 WG와 Phase를 지정한다. |
 | 자동 검사 뒤 문서 통독 | 비교·참고 문맥과 코드 블록은 위 검사에서 제외된다. README·step 문서, 숫자만 남은 통계와 비교 서술도 별도로 읽고 원본 자료·현재 구현과 대조한다. 자동 검사 결과 0건과 문서 전체 검토 완료를 구분해 기록한다. |
 
 > **근거**: F5 (RAN3 phase-1 EXPECTED_TOTAL=116614 RAN2 값이 spec/docs 모두에 잔존했어도 현재 docs 가이드로는 검출 불가). spec ↔ docs 정합성 검증이 필수 단계로 명시되어야 함.

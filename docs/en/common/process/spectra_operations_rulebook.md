@@ -48,9 +48,10 @@ For each Phase in RAN2 through RAN5:
 
 Use the [Markdown document format](spec_writing_process.md#markdown-document-format). Reuse a script or output that already serves the same purpose. Keep analysis in the established outputs rather than adding separate `quality_check` or `pre_analysis` JSON. Maintain documents in their Phase directories. A source or script absent in RAN1 can still be required by another WG.
 
-| Item | Canonical location |
+| Item | Location |
 |---|---|
-| CQs | `logs/tsg/RAN/formal/RAN{N}/phase-{N}/cq_test_dataset.json` |
+| CQ definitions | `scripts/common/bootstrap/seeds/formal-cq/{WG}/phase-{P}.json` |
+| Local CQ execution inputs | `logs/tsg/RAN/formal/{WG}/phase-{P}/cq_test_dataset.json`, prepared from the definitions during setup |
 | Relationship and property names | `ontology/schema/tdoc-ontology.ttl` |
 | Parsed meeting reports | `ontology/output/tsg/RAN/formal/parsed_reports/RAN{N}/*.json`, separated per WG and maintained without version suffixes |
 

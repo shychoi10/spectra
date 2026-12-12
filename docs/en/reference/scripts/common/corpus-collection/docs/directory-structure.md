@@ -115,7 +115,6 @@ workspace/
 │       │   └── retry_{until_done,attachments}.sh
 │       ├── meetings/
 │       │   ├── ran_common.py
-│       │   ├── ran{2-5}/                        # collect_urls.py for each, analyze_missing.py for RAN4 and RAN5
 │       │   └── clean_report_dirs.py              # Enforces Report/ Rule 4, included in weekly_audit
 │       ├── change-requests/
 │       │   ├── 01_crawl_portal_ran.py
@@ -242,7 +241,7 @@ path = Path(f"data/data_raw/{category}/{tsg}/{wg}/...")
 ### Meetings
 
 - `{MEETING_CODE}/Docs/*.zip` and `{MEETING_CODE}/Report/*` mirror FTP.
-- These starting meeting numbers come from earlier records. Current `ran{2-5}/collect_urls.py` sets RAN2 #97, RAN3 #95, RAN4 #82, and RAN5 #76. The old verifier is absent from this tree.
+- Earlier collection records used the starting numbers below. For a new SPECTRA work build, select and verify the meetings using the [current RAN meeting collection guide](tsg_ran/meetings.md).
   - RAN1 #88, RAN2 #97, RAN3 #95, RAN4 #82, RAN5 #76.
   - TSG_RAN #75 onward.
 

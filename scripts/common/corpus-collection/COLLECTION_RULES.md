@@ -38,7 +38,7 @@
 
 | Step | 스크립트 | 출력 |
 |---|---|---|
-| 1 Meetings | `src/scripts/meetings/{tsg}/...` | `meetings/{tsg}/{WG}/{MTG}/Docs/*.zip` |
+| 1 RAN 회의 (SPECTRA 구축) | [SPECTRA RAN 회의 수집 안내](docs/tsg_ran/meetings.md) | `data/corpus/tsg/RAN/formal/meetings/{WG}/source/{MEETING}/` |
 | 2 CR | `src/scripts/change-requests/` (01 크롤→02 분류→03 목록→04 aria2c, 보강 03b·04b, 검증 `verify_pipeline_integrity.py`) | `change-requests/{tsg}/{WG}/{Rel}/{wg_docs\|TSG}/*.zip` |
 | 3 Specs | `src/scripts/specs/collect_release_finals.py` (검증 `verify_release_finals.py`) | `specs/{tsg}/{WG}/{spec}/Rel-NN/*.zip` |
 | 4 Emails | `src/scripts/emails/` (01→02→03→06→07→08→09) | `emails/{tsg}/{WG}/{archives.jsonl, messages/, attachments/}` |

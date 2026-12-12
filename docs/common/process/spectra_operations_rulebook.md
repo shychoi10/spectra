@@ -73,11 +73,10 @@ Spec 형식은 같은 문서의 [Markdown 문서 형식](spec_writing_process.md
 추가하지 않습니다. 문서는 해당 Phase 폴더에서 관리하며, RAN1의 파일 유무만으로 필요한
 처리를 생략하지 않습니다.
 
-각 항목의 정본은 다음과 같습니다.
-
-| 항목 | 정본 |
+| 항목 | 위치 |
 |---|---|
-| CQ | `logs/tsg/RAN/formal/RAN{N}/phase-{N}/cq_test_dataset.json` |
+| CQ 정의 | `scripts/common/bootstrap/seeds/formal-cq/{WG}/phase-{P}.json` |
+| 로컬 CQ 실행 입력 | `logs/tsg/RAN/formal/{WG}/phase-{P}/cq_test_dataset.json`, 설치 준비 단계에서 CQ 정의로 생성 |
 | 관계·속성 이름 | `ontology/schema/tdoc-ontology.ttl` |
 | 회의 보고서 파싱 결과 | `ontology/output/tsg/RAN/formal/parsed_reports/RAN{N}/*.json` — WG별로 구분하며 버전 접미사 없이 관리 |
 

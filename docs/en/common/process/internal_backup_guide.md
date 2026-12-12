@@ -677,7 +677,7 @@ export RESTORED_NEO_URI=bolt://127.0.0.1:17688
 export RESTORED_QDRANT_URL=http://127.0.0.1:16334
 ```
 
-**If you retained the original database and it has not changed since backup**, compare both the original and restored databases with the pre-backup metrics. In a fresh shell, set the actual names and URLs for the original environment, keeping them distinct from the restore containers.
+**If you retained the original database and it has not changed since backup**, compare both the original and restored databases with the pre-backup metrics. Run the comparison in the same Bash session as the restore. If you opened a new shell, repeat the shared setup from section 2, including the `backup_validation` function and `BACKUP_DIR`, then set the names and URLs of the existing restore containers. Set the original container names and URLs separately.
 
 ```bash
 export NEO_CONTAINER=neo4j-tdoc

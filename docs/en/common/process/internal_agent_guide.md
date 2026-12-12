@@ -79,7 +79,7 @@ Set `TASK_PACK` to the actual directory containing `task.json`.
 The query changes no files and calls no agent.
 
 ```bash
-TASK_PACK='작업팩의 실제 폴더 경로'
+TASK_PACK='/path/to/your/task-pack'
 "$PY" -B scripts/common/bootstrap/prepare_agent_task.py --status "$TASK_PACK"
 ```
 
@@ -118,7 +118,7 @@ flowchart TD
 Once evidence for full TRs is prepared, pass the selected `--wg` and `--mode pack` to `prepare_tr_mappings.py`.
 In the current conversation, write `claims.json` according to `author-task.md`, then use `--mode build` for the same WG
 to validate the authored result and refresh the hash-bound `review-task.md`.
-If a separate runner has not been selected, it stops at `독립 검토 결과 대기`.
+If a separate runner has not been selected, it stops at `독립 검토 결과 대기` (waiting for the independent review).
 Perform an independent review in a separate session without the authoring context, save `review.json` in the same evidence-pack directory,
 and resume construction with the same scope.
 Checks cover source quotations, exhaustive-review scope, WorkItem keys, author/reviewer hashes, and per-row acceptance.

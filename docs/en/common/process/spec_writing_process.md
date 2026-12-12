@@ -13,7 +13,7 @@ Use this process for each Phase's design document (Spec) from Phase 1 onward. As
 - Do not use a bulk replacement such as `sed -i 's/RAN1/RAN2/g'`.
 - Read other WG documents for their structure. Copying body text and changing a subset of identifiers does not create a new design.
 - If a document is within ±5% of the line count of another WG's Spec for the same Phase and `diff -u` shows that at least 30% of body lines match exactly, check for copied material and rewrite it from the target WG's evidence. This is a document review criterion, not an automated code check.
-- After writing, run `python3 scripts/common/validation/spec_residue_audit.py --wg RAN{N} --phase {P} --strict` and `wg_defaults_audit.py --strict` and check their results. The first checks `design-spec/**/*.md` for the selected WG and Phase for specification numbers, domain terms, TDoc prefixes, meeting folders, Neo4j ports, and Qdrant collections. It excludes comparisons, reference contexts, and code blocks. Zero findings do not stand for a full document review. Read the README, Step documents, bare numeric statistics, and comparisons separately against the original source and current implementation. Mark the work complete after both checks pass and the manual review is done.
+- After writing, run `python3 scripts/common/validation/spec_residue_audit.py --wg RAN{N} --phase {P} --strict` and `wg_defaults_audit.py --strict` and check their results. The first scans `docs/tsg/RAN/formal/RAN{N}/phase-{P}/design-spec/**/*.md` for specification numbers, domain terms, TDoc prefixes, meeting folders, Neo4j ports, and Qdrant collections. Review the corresponding English design documents separately. It excludes comparisons, reference contexts, and code blocks. Zero findings do not stand for a full document review. Read the README, Step documents, bare numeric statistics, and comparisons separately against the original source and current implementation. Mark the work complete after both checks pass and the manual review is done.
 
 ## Principles
 
@@ -497,13 +497,13 @@ A finding of 48,560 `Decision:` patterns was taken as the only RAN3 resolution f
 
 1. When you find a new pattern, scan the full input for the existing patterns as well.
 2. Word counts (`findall`) and line-start patterns (`^Agreement:`) are separate searches. Do both.
-3. To substantiate a claim of absence during a pre-scan, use a whole-input line-start search such as `grep "^패턴"` (replace the placeholder with the pattern) and inspect its count.
+3. To substantiate a claim of absence during a pre-scan, use a whole-input line-start search such as `grep '^PATTERN'` (replace `PATTERN` with the expression) and inspect its count.
 4. A large result such as 48K decisions can distract from routine checks. Verify the alternatives.
 
 **Required pre-scan evidence before concluding data is absent:**
 
-- [ ] No hits across all inputs for the line-start pattern (`^키워드:`, where the placeholder is the keyword).
-- [ ] No hits across all inputs for the whole word (`\b키워드\b`).
+- [ ] No hits across all inputs for the line-start pattern (`^KEYWORD:`, where the placeholder is the keyword).
+- [ ] No hits across all inputs for the whole word (`\bKEYWORD\b`).
 - [ ] No hits for at least three variants, such as capitalization, abbreviations, and synonyms.
 
 Report absence only if all three checks return zero.

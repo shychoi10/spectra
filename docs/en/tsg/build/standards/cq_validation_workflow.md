@@ -62,7 +62,9 @@ Put each step's evidence query in `WORKFLOW_CYPHER_QUERIES[workflow_id][step]` i
 From the repository root, select your installation's virtual environment and pass the JSON you prepared.
 
 ```bash
-PY="$PWD/scripts/common/bootstrap/.venv/bin/python"
+PY="$PWD/scripts/common/bootstrap/.venv-cpu/bin/python" # CPU profile
+# For a GPU installation, use the GPU virtual environment instead.
+# PY="$PWD/scripts/common/bootstrap/.venv/bin/python"
 "$PY" -B scripts/common/cq/workflow/validate_workflow_cq.py \
   logs/common/cq-workflow/new_algorithm_workflow_cq_sets.json
 ```

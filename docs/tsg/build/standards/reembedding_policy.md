@@ -30,7 +30,9 @@
 저장소 루트에서 설치 가상환경의 Python을 선택한 뒤 검사한다. 아래 두 검사는 현재 로컬 Qdrant와 입력 자료를 조회한다. 토큰 수 검사에는 기본 BGE-M3 모델의 로컬 토크나이저도 필요하다. 다른 인코더를 쓰는 컬렉션은 해당 인코더의 토크나이저와 한도로 별도 점검한다.
 
 ```bash
-PY="$PWD/scripts/common/bootstrap/.venv/bin/python"
+PY="$PWD/scripts/common/bootstrap/.venv-cpu/bin/python" # CPU 프로필
+# GPU 프로필로 설치했다면 다음 경로를 사용합니다.
+# PY="$PWD/scripts/common/bootstrap/.venv/bin/python"
 # HARD_MAX 변경 시: 위반 청크와 컬렉션별 위반 수를 확인한다.
 "$PY" -B scripts/common/validation/validate_chunk_quality.py --all
 

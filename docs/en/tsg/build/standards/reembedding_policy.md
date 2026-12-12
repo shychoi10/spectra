@@ -32,7 +32,9 @@ Prefer selective reprocessing when you can identify the affected documents. For 
 From the repository root, select the Python interpreter in the installation virtual environment before running these checks. The two commands inspect the current local Qdrant service and inputs. Token counts require a local tokenizer for the default BGE-M3 model. Check a collection using another encoder separately, with that encoder's own tokenizer and limits.
 
 ```bash
-PY="$PWD/scripts/common/bootstrap/.venv/bin/python"
+PY="$PWD/scripts/common/bootstrap/.venv-cpu/bin/python" # CPU profile
+# For a GPU installation, use the GPU virtual environment instead.
+# PY="$PWD/scripts/common/bootstrap/.venv/bin/python"
 # After changing HARD_MAX, inspect noncompliant chunks and counts by collection.
 "$PY" -B scripts/common/validation/validate_chunk_quality.py --all
 

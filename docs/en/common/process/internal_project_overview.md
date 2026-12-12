@@ -8,6 +8,10 @@ SPECTRA is **a project for interpreting 3GPP standards with source evidence and 
 It connects meeting contributions and decisions, technical specifications, change requests, technical reports, and email.
 It uses these materials to produce answers, feature plans, and analysis reports, while recording the sources behind each judgment.
 
+<a id="project-acknowledgments"></a>
+
+The repository owner and maintainer, [@shychoi10](https://github.com/shychoi10), is a Staff Engineer in Samsung Electronics’ System LSI Business. SPECTRA was developed with support from Samsung Electronics.
+
 Understanding a feature requires examining its operating conditions, the history of proposals and decisions, requirements across layers, and changes between versions.
 SPECTRA lets you explore the connections between **specified behavior, the context of decisions, and the items that implementation requires you to verify**.
 

@@ -85,7 +85,7 @@ This check compares the candidate manifest SHAs against the actual files and run
 It runs all `test_*.py` directly under `formal/common`; CQ checks use the distributed seeds,
 and document-evidence checks use synthetic inputs generated during the tests.
 Development tests for existing-DB migrations and email analyses outside the distribution scope run separately in their capability directories.
-If needed, retain results including the candidate SHA with `--report <새_로컬_JSON_경로>`.
+If needed, retain results including the candidate SHA with `--report /path/to/new-local-report.json`.
 Use this record together with the actual installation, model, and DB verification results from the following tasks to decide the delivery scope.
 
 <a id="새-가상환경의-설치통합-검증"></a>
